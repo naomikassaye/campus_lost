@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_lost/core/router/app_routes.dart';
 import 'package:campus_lost/core/widgets/app_shell.dart';
 import 'package:campus_lost/core/widgets/placeholder_page.dart';
+import 'package:campus_lost/core/widgets/splash_screen.dart';
 
+import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/presentation/login_screen.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/presentation/feed_screen.dart';
@@ -15,27 +18,92 @@ import 'package:campus_lost/features/my_activity/presentation/my_activity_screen
 import 'package:campus_lost/features/profile/presentation/profile_screen.dart';
 import 'package:campus_lost/features/review_claims/presentation/review_claims_screen.dart';
 
-final routerProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
-    initialLocation: AppRoutes.login,
-    redirect: (context, state) {
-      final user = ref.read(currentUserProvider);
-      final location = state.matchedLocation;
+/// Determines the destination from the authentication state and
+/// requested address. Returns null when no redirect is needed.
+String? authRedirect({
+  required AuthUser? user,
+  required bool isRestoring,
+  required Uri uri,
+}) {
+  final path = uri.path;
+  final onSplash = path == AppRoutes.splash;
+  final onLogin = path == AppRoutes.login;
+  final from = _internalPath(uri.queryParameters['from']);
 
-      if (user == null && location != AppRoutes.login) {
-        return AppRoutes.login;
-      }
-      if (user != null && location == AppRoutes.login) {
-        return AppRoutes.feed;
-      }
-      if (location == AppRoutes.reviewClaims &&
-          user != null &&
-          !user.isCustodian) {
-        return AppRoutes.feed;
-      }
-      return null;
-    },
+  if (isRestoring) {
+    if (onSplash) return null;
+
+    return _withFrom(AppRoutes.splash, onLogin ? from : uri.toString());
+  }
+
+  if (user == null) {
+    if (onLogin) return null;
+
+    return _withFrom(AppRoutes.login, onSplash ? from : uri.toString());
+  }
+
+  if (onSplash || onLogin) {
+    return from ?? AppRoutes.feed;
+  }
+
+  if (path == AppRoutes.reviewClaims && !user.isCustodian) {
+    return AppRoutes.feed;
+  }
+
+  return null;
+}
+
+/// Accepts internal destinations and rejects external addresses
+/// and authentication routes that could cause redirect loops.
+String? _internalPath(String? value) {
+  if (value == null ||
+      !value.startsWith('/') ||
+      value.startsWith('//') ||
+      value.contains('\\')) {
+    return null;
+  }
+
+  final uri = Uri.tryParse(value);
+
+  if (uri == null || uri.hasScheme || uri.hasAuthority) {
+    return null;
+  }
+
+  if (uri.path == AppRoutes.login || uri.path == AppRoutes.splash) {
+    return null;
+  }
+
+  return value;
+}
+
+String _withFrom(String base, String? target) {
+  final from = _internalPath(target);
+
+  if (from == null) return base;
+
+  return Uri(path: base, queryParameters: {'from': from}).toString();
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Keep one router and refresh its redirect when auth changes.
+  final refresh = ValueNotifier<int>(0);
+
+  ref.listen(currentUserProvider, (_, _) => refresh.value++);
+  ref.listen(authRestoringProvider, (_, _) => refresh.value++);
+
+  final router = GoRouter(
+    initialLocation: AppRoutes.feed,
+    refreshListenable: refresh,
+    redirect: (context, state) => authRedirect(
+      user: ref.read(currentUserProvider),
+      isRestoring: ref.read(authRestoringProvider),
+      uri: state.uri,
+    ),
     routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
@@ -96,4 +164,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     errorBuilder: (context, state) =>
         const PlaceholderPage(title: 'Page not found'),
   );
+
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
+
+  return router;
 });

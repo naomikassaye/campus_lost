@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 
@@ -8,9 +10,8 @@ class _Account {
   final String password;
 }
 
-// TODO: replace with Firebase Auth in Milestone 2.
-// Note: Plaintext passwords and in-memory storage are strictly for Milestone 1
-// mock testing and will not be used in production.
+/// In-memory authentication fake for development and testing.
+/// Plaintext mock passwords must never be used in production.
 class InMemoryAuthRepository implements AuthRepository {
   InMemoryAuthRepository() {
     for (final account in _seed) {
@@ -39,9 +40,35 @@ class InMemoryAuthRepository implements AuthRepository {
   ];
 
   final Map<String, _Account> _accounts = {};
+
+  final StreamController<AuthUser?> _changes =
+      StreamController<AuthUser?>.broadcast();
+
+  AuthUser? _current;
   int _nextId = 100;
 
   String _key(String email) => email.trim().toLowerCase();
+
+  void _setCurrent(AuthUser? user) {
+    _current = user;
+    _changes.add(user);
+  }
+
+  @override
+  Stream<AuthUser?> authStateChanges() => Stream<AuthUser?>.multi((listener) {
+    listener.add(_current);
+
+    final subscription = _changes.stream.listen(
+      listener.add,
+      onError: listener.addError,
+      onDone: listener.close,
+    );
+
+    listener.onCancel = subscription.cancel;
+  });
+
+  @override
+  Future<AuthUser?> restoreSession() async => _current;
 
   @override
   Future<AuthUser> signIn({
@@ -49,9 +76,12 @@ class InMemoryAuthRepository implements AuthRepository {
     required String password,
   }) async {
     final account = _accounts[_key(email)];
+
     if (account == null || account.password != password) {
       throw const AuthException('Incorrect email or password.');
     }
+
+    _setCurrent(account.user);
     return account.user;
   }
 
@@ -62,18 +92,26 @@ class InMemoryAuthRepository implements AuthRepository {
     required String password,
   }) async {
     final key = _key(email);
+
     if (_accounts.containsKey(key)) {
       throw const AuthException('An account with this email already exists.');
     }
+
     final user = AuthUser(
       id: 'user-${_nextId++}',
       fullName: fullName.trim(),
       email: key,
     );
+
     _accounts[key] = _Account(user, password);
+    _setCurrent(user);
+
     return user;
   }
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async => _setCurrent(null);
+
+  /// Releases the authentication stream resources.
+  Future<void> dispose() => _changes.close();
 }

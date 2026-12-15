@@ -8,6 +8,12 @@ import 'package:campus_lost/features/auth/presentation/providers/auth_providers.
 import 'package:campus_lost/features/auth/presentation/widgets/auth_form.dart';
 
 class _FakeAuthRepository implements AuthRepository {
+  @override
+  Stream<AuthUser?> authStateChanges() => Stream<AuthUser?>.value(null);
+
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
   int signInCalls = 0;
 
   @override
