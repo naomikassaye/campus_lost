@@ -43,6 +43,12 @@ String? authRedirect({
   }
 
   if (onSplash || onLogin) {
+    if (from != null &&
+        Uri.parse(from).path == AppRoutes.reviewClaims &&
+        !user.isCustodian) {
+      return AppRoutes.feed;
+    }
+
     return from ?? AppRoutes.feed;
   }
 
@@ -88,17 +94,41 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Keep one router and refresh its redirect when auth changes.
   final refresh = ValueNotifier<int>(0);
 
-  ref.listen(currentUserProvider, (_, _) => refresh.value++);
+  // Distinguish a terminated session from an initial signed-out visit.
+  bool sessionEnded = false;
+
+  ref.listen(currentUserProvider, (previous, next) {
+    if (previous != null && next == null) {
+      sessionEnded = true;
+    } else if (next != null) {
+      sessionEnded = false;
+    }
+
+    refresh.value++;
+  });
+
   ref.listen(authRestoringProvider, (_, _) => refresh.value++);
 
   final router = GoRouter(
     initialLocation: AppRoutes.feed,
     refreshListenable: refresh,
-    redirect: (context, state) => authRedirect(
-      user: ref.read(currentUserProvider),
-      isRestoring: ref.read(authRestoringProvider),
-      uri: state.uri,
-    ),
+    redirect: (context, state) {
+      final user = ref.read(currentUserProvider);
+      final isRestoring = ref.read(authRestoringProvider);
+
+      // Do not carry the previous user's destination into a new session.
+      if (sessionEnded && user == null && !isRestoring) {
+        sessionEnded = false;
+
+        if (state.uri.toString() != AppRoutes.login) {
+          return AppRoutes.login;
+        }
+
+        return null;
+      }
+
+      return authRedirect(user: user, isRestoring: isRestoring, uri: state.uri);
+    },
     routes: [
       GoRoute(
         path: AppRoutes.splash,

@@ -101,6 +101,15 @@ void main() {
       expect(_redirect(AppRoutes.reviewClaims, user: _student), AppRoutes.feed);
     });
 
+    test('ignores a remembered Review Claims destination for students', () {
+      final location = Uri(
+        path: AppRoutes.login,
+        queryParameters: {'from': AppRoutes.reviewClaims},
+      ).toString();
+
+      expect(_redirect(location, user: _student), AppRoutes.feed);
+    });
+
     test('lets custodians into Review Claims', () {
       expect(_redirect(AppRoutes.reviewClaims, user: _custodian), isNull);
     });

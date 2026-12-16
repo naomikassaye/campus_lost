@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: unused_import
+import 'package:campus_lost/features/profile/presentation/profile_screen.dart';
 
 import 'package:campus_lost/app.dart';
 import 'package:campus_lost/core/router/app_router.dart';
@@ -81,5 +83,51 @@ void main() {
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(container.read(currentUserProvider), isNull);
+  });
+  testWidgets('student starts on feed after custodian signs out from profile', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: CampusLostApp()));
+    await tester.pumpAndSettle();
+
+    final container = _container(tester);
+    final router = container.read(routerProvider);
+    final auth = container.read(authControllerProvider.notifier);
+
+    final custodianSignedIn = await auth.signIn(
+      email: 'custodian@aau.edu.et',
+      password: 'password123',
+    );
+
+    expect(custodianSignedIn, isTrue);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FeedScreen), findsOneWidget);
+    expect(container.read(currentUserProvider)?.isCustodian, isTrue);
+
+    router.go(AppRoutes.profile);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfileScreen), findsOneWidget);
+
+    await auth.signOut();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(container.read(currentUserProvider), isNull);
+
+    final studentSignedIn = await auth.signIn(
+      email: 'student@aau.edu.et',
+      password: 'password123',
+    );
+
+    expect(studentSignedIn, isTrue);
+    await tester.pumpAndSettle();
+
+    expect(container.read(currentUserProvider)?.isCustodian, isFalse);
+    expect(router.routerDelegate.currentConfiguration.uri.path, AppRoutes.feed);
+    expect(find.byType(FeedScreen), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(identical(router, container.read(routerProvider)), isTrue);
   });
 }
