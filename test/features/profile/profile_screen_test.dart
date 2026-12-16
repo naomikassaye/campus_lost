@@ -27,6 +27,12 @@ const _custodian = AuthUser(
 );
 
 class _FakeAuthRepository implements AuthRepository {
+  @override
+  Stream<AuthUser?> authStateChanges() => Stream<AuthUser?>.value(null);
+
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
   int signOutCalls = 0;
 
   @override

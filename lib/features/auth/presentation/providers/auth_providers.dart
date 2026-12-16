@@ -1,20 +1,38 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_lost/features/auth/data/in_memory_auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 
-final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => InMemoryAuthRepository(),
-);
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  final repository = InMemoryAuthRepository();
+
+  ref.onDispose(() {
+    unawaited(repository.dispose());
+  });
+
+  return repository;
+});
 
 final initialAuthUserProvider = Provider<AuthUser?>((ref) => null);
 
 class AuthState {
-  const AuthState({this.user, this.isLoading = false, this.error});
+  const AuthState({
+    this.user,
+    this.isLoading = false,
+    this.isRestoring = false,
+    this.error,
+  });
 
   final AuthUser? user;
   final bool isLoading;
+
+  /// True while a stored session is being restored at start-up.
+  /// The router shows the splash screen during restoration.
+  final bool isRestoring;
+
   final String? error;
 }
 
@@ -80,6 +98,12 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
 
 final currentUserProvider = Provider<AuthUser?>(
   (ref) => ref.watch(authControllerProvider.select((state) => state.user)),
+);
+
+/// Indicates whether a stored session is being restored.
+final authRestoringProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(authControllerProvider.select((state) => state.isRestoring)),
 );
 
 enum AuthMode { signIn, register }

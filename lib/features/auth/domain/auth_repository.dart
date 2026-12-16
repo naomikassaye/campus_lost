@@ -19,4 +19,10 @@ abstract interface class AuthRepository {
   });
 
   Future<void> signOut();
+
+  /// Emits the current user and subsequent authentication changes.
+  Stream<AuthUser?> authStateChanges();
+
+  /// Returns the user of an existing session, if any.
+  Future<AuthUser?> restoreSession();
 }

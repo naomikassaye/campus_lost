@@ -9,6 +9,12 @@ import 'package:campus_lost/features/auth/presentation/providers/auth_providers.
 
 class _ThrowingRepository implements AuthRepository {
   @override
+  Stream<AuthUser?> authStateChanges() => Stream<AuthUser?>.value(null);
+
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
   Future<AuthUser> signIn({
     required String email,
     required String password,

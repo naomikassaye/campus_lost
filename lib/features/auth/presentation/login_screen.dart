@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:campus_lost/core/router/app_routes.dart';
 import 'package:campus_lost/features/auth/presentation/widgets/auth_form.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -35,7 +33,9 @@ class LoginScreen extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 24),
-                  AuthForm(onAuthenticated: () => context.go(AppRoutes.feed)),
+                  // The router handles navigation after authentication
+                  // so the originally requested page is preserved.
+                  AuthForm(onAuthenticated: () {}),
                 ],
               ),
             ),
