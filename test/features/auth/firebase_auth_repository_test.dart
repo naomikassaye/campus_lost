@@ -11,6 +11,7 @@ import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 class _MockAuth extends Mock implements FirebaseAuth {}
 
 class _MockFirestore extends Mock implements FirebaseFirestore {}
+
 // ignore_for_file: subtype_of_sealed_class
 class _MockUsers extends Mock
     implements CollectionReference<Map<String, dynamic>> {}
@@ -55,12 +56,10 @@ void main() {
 
   setUp(() => firestore = FakeFirebaseFirestore());
 
-  Future<void> storeProfile(String role) =>
-      firestore.collection('users').doc('u1').set({
-        'fullName': 'Selam Kebede',
-        'email': _email,
-        'role': role,
-      });
+  Future<void> storeProfile(String role) => firestore
+      .collection('users')
+      .doc('u1')
+      .set({'fullName': 'Selam Kebede', 'email': _email, 'role': role});
 
   group('authExceptionFromFirebase', () {
     String message(String code) =>
@@ -182,11 +181,7 @@ void main() {
       final repo = FirebaseAuthRepository(auth: auth, firestore: firestore);
 
       expect(
-        repo.register(
-          fullName: 'Copy',
-          email: _email,
-          password: 'password123',
-        ),
+        repo.register(fullName: 'Copy', email: _email, password: 'password123'),
         _authError('An account with this email already exists.'),
       );
     });
@@ -234,10 +229,7 @@ void main() {
         firestore: _brokenFirestore(failRead: true),
       );
 
-      await expectLater(
-        repo.restoreSession(),
-        throwsA(isA<AuthException>()),
-      );
+      await expectLater(repo.restoreSession(), throwsA(isA<AuthException>()));
       expect(auth.currentUser, isNull);
     });
 

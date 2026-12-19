@@ -45,9 +45,9 @@ void main() {
     await tester.tap(find.byKey(const Key('auth-submit')));
     await tester.pumpAndSettle();
 
-    ProviderScope.containerOf(
-      tester.element(find.byType(MaterialApp)),
-    ).read(routerProvider).go(AppRoutes.reviewClaims);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(routerProvider)
+        .go(AppRoutes.reviewClaims);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('approve-claim-1')));

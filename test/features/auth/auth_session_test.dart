@@ -69,25 +69,28 @@ void main() {
     expect(container.read(currentUserProvider), isNull);
   });
 
-  test('an error while restoring ends restoring and shows the message', () async {
-    final failing = ProviderContainer.test(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(_FailingRestoreRepository()),
-      ],
-      retry: (retryCount, error) => null,
-    );
-    startController(failing);
-    expect(failing.read(authRestoringProvider), isTrue);
+  test(
+    'an error while restoring ends restoring and shows the message',
+    () async {
+      final failing = ProviderContainer.test(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(_FailingRestoreRepository()),
+        ],
+        retry: (retryCount, error) => null,
+      );
+      startController(failing);
+      expect(failing.read(authRestoringProvider), isTrue);
 
-    await _settle();
+      await _settle();
 
-    expect(failing.read(authRestoringProvider), isFalse);
-    expect(failing.read(currentUserProvider), isNull);
-    expect(
-      failing.read(authControllerProvider).error,
-      'Your profile could not be loaded. Try again.',
-    );
-  });
+      expect(failing.read(authRestoringProvider), isFalse);
+      expect(failing.read(currentUserProvider), isNull);
+      expect(
+        failing.read(authControllerProvider).error,
+        'Your profile could not be loaded. Try again.',
+      );
+    },
+  );
 
   test('follows auth changes made outside the controller', () async {
     startController(container);

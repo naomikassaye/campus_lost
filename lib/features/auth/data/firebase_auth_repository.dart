@@ -23,10 +23,7 @@ AuthException authExceptionFromFirebase(FirebaseAuthException e) {
 }
 
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({
-    required this._auth,
-    required this._firestore,
-  });
+  FirebaseAuthRepository({required this._auth, required this._firestore});
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
