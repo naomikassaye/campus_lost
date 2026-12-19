@@ -3,6 +3,251 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Authentication helpers.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid;
+    }
+
+    function isCustodian() {
+      return isSignedIn()
+        && exists(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role == 'custodian';
+    }
+
+    // Validate the structure of a newly registered user.
+    function isValidNewUser(data) {
+      return data.keys().hasAll([
+          'fullName',
+          'email',
+          'role',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName',
+          'email',
+          'role',
+          'createdAt'
+        ])
+        && data.fullName is string
+        && data.fullName.size() > 0
+        && data.email is string
+        && data.email == request.auth.token.email
+        && data.role == 'student'
+        && data.createdAt is timestamp;
+    }
+
+    // User profiles.
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && isValidNewUser(request.resource.data);
+
+      allow list, update, delete: if false;
+    }
+
+    // Validate an item report document.
+    function isValidItem(data) {
+      return data.keys().hasAll([
+          'type',
+          'title',
+          'description',
+          'category',
+          'location',
+          'reporterId',
+          'createdAt',
+          'status'
+        ])
+        && data.keys().hasOnly([
+          'type',
+          'title',
+          'description',
+          'category',
+          'location',
+          'handoverPoint',
+          'imageUrl',
+          'reporterId',
+          'createdAt',
+          'status'
+        ])
+        && data.type in ['lost', 'found']
+        && data.title is string
+        && data.title.size() > 0
+        && data.description is string
+        && data.description.size() > 0
+        && data.category in [
+          'keys',
+          'ids',
+          'calculators',
+          'chargers'
+        ]
+        && data.location is string
+        && data.location.size() > 0
+        && (
+          !('handoverPoint' in data)
+          || data.handoverPoint == null
+          || data.handoverPoint is string
+        )
+        && (
+          !('imageUrl' in data)
+          || data.imageUrl == null
+          || data.imageUrl is string
+        )
+        && data.reporterId is string
+        && data.reporterId.size() > 0
+        && data.createdAt is timestamp
+        && data.status in [
+          'open',
+          'held',
+          'claimed',
+          'returned'
+        ];
+    }
+
+    // Restrict item status changes to supported workflows.
+    function isValidItemTransition(oldData, newData) {
+      return oldData.type == 'found'
+        && (
+          (
+            oldData.status in ['open', 'held']
+            && newData.status == 'claimed'
+          )
+          || (
+            oldData.status == 'claimed'
+            && newData.status == 'returned'
+          )
+        );
+    }
+
+    // Item reports.
+    match /items/{itemId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && isValidItem(request.resource.data)
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.status == 'open';
+
+      allow update: if isCustodian()
+        && isValidItem(request.resource.data)
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['status'])
+        && isValidItemTransition(
+          resource.data,
+          request.resource.data
+        );
+
+      allow delete: if false;
+    }
+
+    // Validate a claim document.
+    function isValidClaim(data) {
+      return data.keys().hasAll([
+          'itemId',
+          'claimantId',
+          'claimantName',
+          'message',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'itemId',
+          'claimantId',
+          'claimantName',
+          'message',
+          'status',
+          'createdAt'
+        ])
+        && data.itemId is string
+        && data.itemId.size() > 0
+        && data.itemId.matches('^[^/]+$')
+        && data.claimantId is string
+        && data.claimantId.size() > 0
+        && data.claimantName is string
+        && data.claimantName.size() > 0
+        && data.message is string
+        && data.message.size() > 0
+        && data.status in [
+          'pending',
+          'approved',
+          'rejected'
+        ]
+        && data.createdAt is timestamp;
+    }
+
+    // A claim must reference an available found item.
+    function isClaimableItem(itemId) {
+      return exists(
+          /databases/$(database)/documents/items/$(itemId)
+        )
+        && get(
+          /databases/$(database)/documents/items/$(itemId)
+        ).data.type == 'found'
+        && get(
+          /databases/$(database)/documents/items/$(itemId)
+        ).data.status in ['open', 'held'];
+    }
+
+    // Prevent clients from impersonating another claimant.
+    function hasMatchingClaimantName(data) {
+      return exists(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.fullName == data.claimantName;
+    }
+
+    // A pending claim may be approved or rejected.
+    function isValidClaimTransition(oldData, newData) {
+      return oldData.status == 'pending'
+        && (
+          newData.status == 'rejected'
+          || (
+            newData.status == 'approved'
+            && isClaimableItem(oldData.itemId)
+          )
+        );
+    }
+
+    // Claim requests.
+    match /claims/{claimId} {
+      allow read: if isSignedIn()
+        && (
+          resource.data.claimantId == request.auth.uid
+          || isCustodian()
+        );
+
+      allow create: if isSignedIn()
+        && isValidClaim(request.resource.data)
+        && request.resource.data.claimantId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && hasMatchingClaimantName(request.resource.data)
+        && isClaimableItem(request.resource.data.itemId);
+
+      allow update: if isCustodian()
+        && isValidClaim(request.resource.data)
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['status'])
+        && isValidClaimTransition(
+          resource.data,
+          request.resource.data
+        );
+
+      allow delete: if false;
+    }
+
+    // Deny access to collections that have not been authorized.
     match /{document=**} {
       allow read, write: if false;
     }
