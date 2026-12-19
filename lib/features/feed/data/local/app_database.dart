@@ -16,6 +16,10 @@ class AppDatabase extends _$AppDatabase {
   // In-memory database for unit tests.
   AppDatabase.forTesting() : super(NativeDatabase.memory());
 
+  // File-backed database for persistence tests.
+  AppDatabase.forFile(File file)
+    : super(NativeDatabase.createInBackground(file));
+
   @override
   int get schemaVersion => 1;
 

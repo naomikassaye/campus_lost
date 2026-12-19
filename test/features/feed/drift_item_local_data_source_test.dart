@@ -1,15 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/feed/data/local/drift_item_local_data_source.dart';
 import 'package:campus_lost/features/feed/domain/item_local_data_source.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
-import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
-
-import 'package:drift/native.dart';
-
 import 'package:campus_lost/features/feed/domain/item_status.dart';
+import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 
 ItemReport _item(int number) => ItemReport(
   id: 'item-$number',
@@ -82,6 +80,17 @@ void main() {
     expect(items.last.id, 'item-11');
   });
 
+  test('concurrent upserts preserve all newest items', () async {
+    await Future.wait([for (var i = 1; i <= 60; i++) source.upsert(_item(i))]);
+
+    final items = await source.readAll();
+
+    expect(items, hasLength(maxCachedItems));
+    expect(items.first.id, 'item-60');
+    expect(items.last.id, 'item-11');
+    expect(items.map((item) => item.id).toSet(), hasLength(maxCachedItems));
+  });
+
   test('clear empties cache', () async {
     await source.upsert(_item(1));
     await source.clear();
@@ -105,21 +114,49 @@ void main() {
     expect(result.status, ItemStatus.held);
   });
 
-  test('data persists after closing and reopening database', () async {
-    final directory = await Directory.systemTemp.createTemp('campus_lost_');
-    final file = File('${directory.path}/cache.sqlite');
+  test(
+    'data persists after closing and reopening the same database file',
+    () async {
+      await database.close();
 
-    final firstDatabase = AppDatabase.forTesting();
-    final firstSource = DriftItemLocalDataSource(firstDatabase);
+      final directory = await Directory.systemTemp.createTemp('campus_lost_');
+      final file = File('${directory.path}/cache.sqlite');
 
-    await firstSource.upsert(_item(7));
-    await firstDatabase.close();
+      try {
+        final originalItem = _item(7).copyWith(
+          handoverPoint: 'Library entrance',
+          imageUrl: 'https://example.com/item.jpg',
+          status: ItemStatus.held,
+        );
 
-    final reopenedDatabase = AppDatabase(
-      // This test will use a file-backed database in the next adjustment.
-    );
+        final firstDatabase = AppDatabase.forFile(file);
+        final firstSource = DriftItemLocalDataSource(firstDatabase);
 
-    await reopenedDatabase.close();
-    await directory.delete(recursive: true);
-  });
+        await firstSource.upsert(originalItem);
+        await firstDatabase.close();
+
+        final reopenedDatabase = AppDatabase.forFile(file);
+        final reopenedSource = DriftItemLocalDataSource(reopenedDatabase);
+
+        try {
+          final items = await reopenedSource.readAll();
+
+          expect(items, hasLength(1));
+          expect(items.single.id, originalItem.id);
+          expect(items.single.title, originalItem.title);
+          expect(items.single.description, originalItem.description);
+          expect(items.single.location, originalItem.location);
+          expect(items.single.handoverPoint, originalItem.handoverPoint);
+          expect(items.single.imageUrl, originalItem.imageUrl);
+          expect(items.single.status, originalItem.status);
+          expect(items.single.createdAt, originalItem.createdAt);
+        } finally {
+          await reopenedDatabase.close();
+        }
+      } finally {
+        await directory.delete(recursive: true);
+        database = AppDatabase.forTesting();
+      }
+    },
+  );
 }

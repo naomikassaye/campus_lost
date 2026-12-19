@@ -20,8 +20,7 @@ class DriftItemLocalDataSource implements ItemLocalDataSource {
   Future<List<ItemReport>> readAll() async {
     final rows = await database.select(database.cachedItems).get();
 
-    final items = rows.map(_toDomain).toList();
-    return _newestFirst(items);
+    return _newestFirst(rows.map(_toDomain));
   }
 
   @override
@@ -41,14 +40,19 @@ class DriftItemLocalDataSource implements ItemLocalDataSource {
 
   @override
   Future<void> upsert(ItemReport item) async {
-    await database
-        .into(database.cachedItems)
-        .insertOnConflictUpdate(_toRow(item));
-
-    final rows = await database.select(database.cachedItems).get();
-    final latest = _newestFirst(rows.map(_toDomain)).take(maxCachedItems);
-
     await database.transaction(() async {
+      // Insert or update the item.
+      await database
+          .into(database.cachedItems)
+          .insertOnConflictUpdate(_toRow(item));
+
+      // Read the updated cache inside the same transaction.
+      final rows = await database.select(database.cachedItems).get();
+
+      // Keep only the newest 50 items.
+      final latest = _newestFirst(rows.map(_toDomain)).take(maxCachedItems);
+
+      // Replace the cache with the trimmed result.
       await database.delete(database.cachedItems).go();
 
       for (final cached in latest) {
