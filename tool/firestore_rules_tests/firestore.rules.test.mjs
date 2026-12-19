@@ -710,3 +710,108 @@ test('SECURITY: unknown collection remains inaccessible', async () => {
     getDocFromServer(doc(db, 'private', 'example')),
   );
 });
+// --------------------------------------------------
+// Additional authorization regression tests
+// --------------------------------------------------
+
+test('ITEM: extra document field is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ unexpectedField: 'not allowed' }),
+    ),
+  );
+});
+
+test('ITEM: lost item status change is denied', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-lost'), {
+      status: 'claimed',
+    }),
+  );
+});
+
+test('CLAIM: extra document field is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({ unexpectedField: 'not allowed' }),
+    ),
+  );
+});
+
+test('CLAIM: student cannot edit own claim message', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      message: 'Changed ownership explanation',
+    }),
+  );
+});
+
+test('CLAIM: student cannot delete own claim', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    deleteDoc(doc(db, 'claims', 'claim-alice')),
+  );
+});
+
+test('CLAIM: approval after item is claimed is denied', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+    }),
+  );
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+    }),
+  );
+});
+
+test('SECURITY: unauthenticated item update is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+    }),
+  );
+});
+
+test('SECURITY: unauthenticated item deletion is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    deleteDoc(doc(db, 'items', 'item-open')),
+  );
+});
+
+test('SECURITY: unauthenticated claim update is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+    }),
+  );
+});
+
+test('SECURITY: unauthenticated claim deletion is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    deleteDoc(doc(db, 'claims', 'claim-alice')),
+  );
+});

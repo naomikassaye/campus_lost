@@ -16,7 +16,7 @@ architecture with repository interfaces separating presentation,
 domain, and data layers.
 The shared foundation and Firebase bootstrap are complete.
 Application-specific Firestore security rules have been implemented
-and verified locally with 46 passing emulator security tests.
+and verified locally with 56 passing emulator security tests.
 
 Real Firebase repository integration, local persistence and REST
 integration are still in progress. Production deployment of the
@@ -347,7 +347,7 @@ The rules enforce:
 Students must query claims using their own claimant ID.
 Custodians may retrieve all claims.
 
-The rules have passed 46 local emulator security tests.
+The rules have passed 56 local emulator security tests.
 Production deployment remains pending review.
 
 
@@ -490,14 +490,14 @@ Verified on 19 December 2026:
 | Test category | Passed |
 | --- | ---: |
 | User profile security | 8 |
-| Item report security | 15 |
-| Claim security and workflow | 18 |
-| Unauthenticated access and default denial | 5 |
-| Total | 46 |
+| Item report security | 17 |
+| Claim security and workflow | 22 |
+| Unauthenticated access and default denial | 9 |
+| Total | 56 |
 
 - Failed tests: 0
 - Skipped tests: 0
-- Test duration: approximately 14.1 seconds
+- Test duration: approximately 9.1 seconds
 - Exit code: 0
 
 Permission-denied messages are expected during negative tests.
