@@ -71,9 +71,46 @@ void main() {
     });
 
     test('throws ValidationException for an empty query', () async {
-      expect(
-        () => repository.findPlace('  '),
+      await expectLater(
+        repository.findPlace('  '),
         throwsA(isA<ValidationException>()),
+      );
+    });
+
+    test('throws ParseException when response is not a list', () async {
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {'error': 'Unexpected response'},
+              ),
+            );
+          },
+        ),
+      );
+
+      await expectLater(
+        repository.findPlace('Nairobi'),
+        throwsA(isA<ParseException>()),
+      );
+    });
+
+    test('throws ParseException when result is not a map', () async {
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response(requestOptions: options, data: ['invalid result']),
+            );
+          },
+        ),
+      );
+
+      await expectLater(
+        repository.findPlace('Nairobi'),
+        throwsA(isA<ParseException>()),
       );
     });
 
@@ -97,8 +134,86 @@ void main() {
         ),
       );
 
-      expect(
-        () => repository.findPlace('Nairobi'),
+      await expectLater(
+        repository.findPlace('Nairobi'),
+        throwsA(isA<ParseException>()),
+      );
+    });
+
+    test('throws ParseException for non-finite coordinates', () async {
+      for (final latitude in ['NaN', 'Infinity', '-Infinity']) {
+        dio.interceptors.clear();
+
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  data: [
+                    {
+                      'lat': latitude,
+                      'lon': '36.817223',
+                      'display_name': 'Nairobi, Kenya',
+                    },
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+
+        await expectLater(
+          repository.findPlace('Nairobi'),
+          throwsA(isA<ParseException>()),
+        );
+      }
+    });
+
+    test('throws ParseException when display_name is not a string', () async {
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: [
+                  {'lat': '-1.286389', 'lon': '36.817223', 'display_name': 123},
+                ],
+              ),
+            );
+          },
+        ),
+      );
+
+      await expectLater(
+        repository.findPlace('Nairobi'),
+        throwsA(isA<ParseException>()),
+      );
+    });
+
+    test('throws ParseException when display_name is empty', () async {
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: [
+                  {
+                    'lat': '-1.286389',
+                    'lon': '36.817223',
+                    'display_name': '   ',
+                  },
+                ],
+              ),
+            );
+          },
+        ),
+      );
+
+      await expectLater(
+        repository.findPlace('Nairobi'),
         throwsA(isA<ParseException>()),
       );
     });
@@ -117,8 +232,8 @@ void main() {
         ),
       );
 
-      expect(
-        () => repository.findPlace('Nairobi'),
+      await expectLater(
+        repository.findPlace('Nairobi'),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -137,8 +252,8 @@ void main() {
         ),
       );
 
-      expect(
-        () => repository.findPlace('Nairobi'),
+      await expectLater(
+        repository.findPlace('Nairobi'),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -162,8 +277,8 @@ void main() {
         ),
       );
 
-      expect(
-        () => repository.findPlace('Nairobi'),
+      await expectLater(
+        repository.findPlace('Nairobi'),
         throwsA(
           isA<NotFoundException>().having(
             (error) => error.message,
@@ -196,8 +311,8 @@ void main() {
           ),
         );
 
-        expect(
-          () => repository.findPlace('Nairobi'),
+        await expectLater(
+          repository.findPlace('Nairobi'),
           throwsA(isA<ValidationException>()),
         );
       }
@@ -222,8 +337,8 @@ void main() {
         ),
       );
 
-      expect(
-        () => repository.findPlace('Nairobi'),
+      await expectLater(
+        repository.findPlace('Nairobi'),
         throwsA(
           isA<ServerException>()
               .having((error) => error.statusCode, 'statusCode', 500)

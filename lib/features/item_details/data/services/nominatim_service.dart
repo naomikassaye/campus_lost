@@ -51,6 +51,7 @@ class NominatimService {
 
     if (data is Map) {
       final message = data['error'] ?? data['message'];
+
       if (message != null && message.toString().trim().isNotEmpty) {
         return message.toString();
       }
@@ -63,6 +64,30 @@ class NominatimService {
     return 'The location service returned an error.';
   }
 
+  NominatimPlaceDto? _parseResponse(dynamic data) {
+    if (data is! List) {
+      throw const ParseException('Invalid location response structure.');
+    }
+
+    if (data.isEmpty) return null;
+
+    final firstResult = data.first;
+
+    if (firstResult is! Map) {
+      throw const ParseException('Invalid location response structure.');
+    }
+
+    try {
+      final json = Map<String, dynamic>.from(firstResult);
+
+      return NominatimPlaceDto.fromJson(json);
+    } on FormatException {
+      throw const ParseException('Invalid location data.');
+    } on TypeError {
+      throw const ParseException('Invalid location response structure.');
+    }
+  }
+
   Future<NominatimPlaceDto?> searchPlace(String query) async {
     if (query.trim().isEmpty) {
       throw const ValidationException('Search location cannot be empty.');
@@ -71,7 +96,7 @@ class NominatimService {
     await _waitForRateLimit();
 
     try {
-      final response = await _dio.get<List<dynamic>>(
+      final response = await _dio.get<dynamic>(
         '/search',
         queryParameters: {
           'q': '${query.trim()}, Addis Ababa University, Addis Ababa',
@@ -80,27 +105,7 @@ class NominatimService {
         },
       );
 
-      final data = response.data;
-
-      if (data == null) {
-        throw const ParseException('Invalid location response.');
-      }
-
-      if (data.isEmpty) return null;
-
-      final firstResult = data.first;
-
-      if (firstResult is! Map) {
-        throw const ParseException('Invalid location response.');
-      }
-
-      try {
-        return NominatimPlaceDto.fromJson(
-          Map<String, dynamic>.from(firstResult),
-        );
-      } on FormatException {
-        throw const ParseException('Invalid location coordinates.');
-      }
+      return _parseResponse(response.data);
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||

@@ -13,23 +13,25 @@ class NominatimPlaceDto {
   factory NominatimPlaceDto.fromJson(Map<String, dynamic> json) {
     final latitude = double.tryParse(json['lat']?.toString() ?? '');
     final longitude = double.tryParse(json['lon']?.toString() ?? '');
-    final displayName = json['display_name']?.toString().trim();
+    final rawDisplayName = json['display_name'];
 
     if (latitude == null ||
         longitude == null ||
+        !latitude.isFinite ||
+        !longitude.isFinite ||
         latitude < -90 ||
         latitude > 90 ||
         longitude < -180 ||
         longitude > 180 ||
-        displayName == null ||
-        displayName.isEmpty) {
+        rawDisplayName is! String ||
+        rawDisplayName.trim().isEmpty) {
       throw const FormatException('Invalid Nominatim place data.');
     }
 
     return NominatimPlaceDto(
       latitude: latitude,
       longitude: longitude,
-      displayName: displayName,
+      displayName: rawDisplayName.trim(),
     );
   }
 }
