@@ -47,11 +47,15 @@ class AuthController extends Notifier<AuthState> {
     var isFirstEvent = true;
 
     ref.listen(authStateProvider, (previous, next) {
-      next.whenData((user) {
-        final ignore = isFirstEvent && initial != null;
-        isFirstEvent = false;
-        if (!ignore) _onUserChanged(user);
-      });
+      next.when(
+        data: (user) {
+          final ignore = isFirstEvent && initial != null;
+          isFirstEvent = false;
+          if (!ignore) _onUserChanged(user);
+        },
+        error: (error, stackTrace) => _onAuthError(error),
+        loading: () {},
+      );
     });
 
     return AuthState(user: initial, isRestoring: initial == null);
@@ -61,6 +65,15 @@ class AuthController extends Notifier<AuthState> {
     if (state.isLoading) return;
     if (!state.isRestoring && state.user == user) return;
     state = AuthState(user: user);
+  }
+
+  void _onAuthError(Object error) {
+    if (state.isLoading) return;
+    state = AuthState(
+      error: error is AuthException
+          ? error.message
+          : 'Could not restore your session. Please sign in.',
+    );
   }
 
   Future<bool> signIn({required String email, required String password}) async {

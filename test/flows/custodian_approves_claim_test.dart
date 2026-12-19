@@ -8,6 +8,7 @@ import 'package:campus_lost/core/router/app_routes.dart';
 import 'package:campus_lost/features/auth/data/in_memory_auth_repository.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/claim/data/in_memory_claim_repository.dart';
+import 'package:campus_lost/features/claim/domain/claim_status.dart';
 import 'package:campus_lost/features/claim/presentation/providers/claims_provider.dart';
 import 'package:campus_lost/features/feed/data/in_memory_item_repository.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
@@ -18,12 +19,13 @@ void main() {
     tester,
   ) async {
     final items = InMemoryItemRepository();
+    final claims = InMemoryClaimRepository();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(InMemoryAuthRepository()),
-          claimRepositoryProvider.overrideWithValue(InMemoryClaimRepository()),
+          claimRepositoryProvider.overrideWithValue(claims),
           itemRepositoryProvider.overrideWithValue(items),
         ],
         child: const CampusLostApp(),
@@ -52,5 +54,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect((await items.getById('item-2'))!.status, ItemStatus.claimed);
+
+    final claim = (await claims.getAll()).firstWhere((c) => c.id == 'claim-1');
+    expect(claim.status, ClaimStatus.approved);
   });
 }
