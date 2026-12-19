@@ -16,6 +16,10 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return repository;
 });
 
+final authStateProvider = StreamProvider<AuthUser?>(
+  (ref) => ref.watch(authRepositoryProvider).authStateChanges(),
+);
+
 final initialAuthUserProvider = Provider<AuthUser?>((ref) => null);
 
 class AuthState {
@@ -38,7 +42,26 @@ class AuthState {
 
 class AuthController extends Notifier<AuthState> {
   @override
-  AuthState build() => AuthState(user: ref.watch(initialAuthUserProvider));
+  AuthState build() {
+    final initial = ref.watch(initialAuthUserProvider);
+    var isFirstEvent = true;
+
+    ref.listen(authStateProvider, (previous, next) {
+      next.whenData((user) {
+        final ignore = isFirstEvent && initial != null;
+        isFirstEvent = false;
+        if (!ignore) _onUserChanged(user);
+      });
+    });
+
+    return AuthState(user: initial, isRestoring: initial == null);
+  }
+
+  void _onUserChanged(AuthUser? user) {
+    if (state.isLoading) return;
+    if (!state.isRestoring && state.user == user) return;
+    state = AuthState(user: user);
+  }
 
   Future<bool> signIn({required String email, required String password}) async {
     state = const AuthState(isLoading: true);
@@ -88,7 +111,9 @@ class AuthController extends Notifier<AuthState> {
   }
 
   void clearError() {
-    if (state.error != null) state = AuthState(user: state.user);
+    if (state.error != null) {
+      state = AuthState(user: state.user, isRestoring: state.isRestoring);
+    }
   }
 }
 
