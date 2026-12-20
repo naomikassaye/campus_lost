@@ -14,6 +14,13 @@ Milestone 2 — Persistence and Remote Data Integration
 The application is built using Flutter and follows a feature-based
 architecture with repository interfaces separating presentation,
 domain, and data layers.
+The shared foundation and Firebase bootstrap are complete.
+Application-specific Firestore security rules have been implemented
+and verified locally with 56 passing emulator security tests.
+
+Real Firebase repository integration, local persistence and REST
+integration are still in progress. Production deployment of the
+application-specific rules is pending review.
 
 ## Technology Stack
 
@@ -285,9 +292,64 @@ Custodian privileges are assigned by an authorized administrator.
 Ordinary users must not be able to grant themselves
 custodian privileges.
 
-At the Firebase bootstrap stage, Firestore uses temporary
-deny-all security rules. Application-specific security rules
-will be implemented and tested before enabling client access.
+
+### Item reports
+
+Document path: `items/{itemId}`
+
+| Field | Type |
+| --- | --- |
+| type | string: lost or found |
+| title | string |
+| description | string |
+| category | string: keys, ids, calculators or chargers |
+| location | string |
+| handoverPoint | optional string or null |
+| imageUrl | optional string or null |
+| reporterId | string: Firebase Authentication UID |
+| createdAt | timestamp |
+| status | string: open, held, claimed or returned |
+
+### Claim requests
+
+Document path: `claims/{claimId}`
+
+| Field | Type |
+| --- | --- |
+| itemId | string |
+| claimantId | string: Firebase Authentication UID |
+| claimantName | string |
+| message | string |
+| status | string: pending, approved or rejected |
+| createdAt | timestamp |
+
+Item and claim document IDs are intended to supply the
+corresponding domain model IDs. Enum values are stored by name.
+
+### Firestore Security Rules
+
+Application-specific authorization rules are defined in
+`firestore.rules`.
+
+The rules enforce:
+
+- Ownership of user profiles.
+- Student-only client registration.
+- Prevention of client-side role changes.
+- Authenticated item report reads.
+- Ownership of newly created reports.
+- Claimant-only or custodian access to claim documents.
+- Custodian-only item and claim status changes.
+- Required document fields, field types and status values.
+- Prevention of unauthorized field modifications.
+- Default denial for unauthorized collections and operations.
+
+Students must query claims using their own claimant ID.
+Custodians may retrieve all claims.
+
+The rules have passed 56 local emulator security tests.
+Production deployment remains pending review.
+
 
 ## Project Structure
 
@@ -369,6 +431,87 @@ verification.
 These results describe the Firebase bootstrap stage,
 not the final integrated Milestone 2 submission.
 
+### Firestore Security Rules Tests
+
+The security rules tests are located in:
+
+```text
+tool/firestore_rules_tests/
+```
+
+They use the Firebase JavaScript SDK and the official
+Firebase Rules Unit Testing library, independently of
+the Flutter test suite.
+
+Prerequisites:
+
+- Node.js and npm
+- Java
+- Firebase CLI
+
+Verified development environment:
+
+- Node.js 24.13.0
+- npm 11.6.2
+- Java 25.0.4
+- Firebase CLI 15.40.0
+- Firebase JavaScript SDK 13.5.1
+- Firebase Rules Unit Testing 6.0.0
+
+Install the locked testing dependencies from the project root:
+
+```bash
+npm --prefix tool/firestore_rules_tests ci
+```
+
+Run the security tests using the local Firestore emulator:
+
+```bash
+firebase emulators:exec --only firestore --project demo-campuslost "npm --prefix tool/firestore_rules_tests test"
+```
+
+On Windows, if npm script resolution causes problems, run:
+
+```powershell
+firebase emulators:exec --only firestore --project demo-campuslost "npm.cmd --prefix tool/firestore_rules_tests test"
+```
+
+The Firestore emulator must be available on port 8081.
+The command starts and stops the emulator automatically.
+
+The tests use synthetic accounts and documents under
+the isolated demo-campuslost project. Production data
+and credentials are not required.
+
+### Firestore Security Verification
+
+Verified on 19 December 2026:
+
+| Test category | Passed |
+| --- | ---: |
+| User profile security | 8 |
+| Item report security | 17 |
+| Claim security and workflow | 22 |
+| Unauthenticated access and default denial | 9 |
+| Total | 56 |
+
+- Failed tests: 0
+- Skipped tests: 0
+- Test duration: approximately 9.1 seconds
+- Exit code: 0
+
+Permission-denied messages are expected during negative tests.
+These tests deliberately attempt operations that security
+rules must reject.
+
+The test results verify the implemented local authorization
+rules. They do not establish production deployment or
+complete backend integration.
+
+The claim approval workflow currently involves multiple
+operations. Atomic updates and concurrent approval handling
+remain an integration consideration.
+
 ## Troubleshooting
 
 ### Java is not recognized
@@ -405,11 +548,26 @@ Ensure the application is running in debug mode with
 
 ### Firestore returns permission-denied
 
-During the Firebase bootstrap stage, this is expected
-because Firestore uses temporary deny-all rules.
+Check whether the application is using the production
+Firebase project or the local emulator.
 
-Do not disable security rules to bypass this error.
+The application-specific rules have passed local emulator
+tests. Production rules remain restricted until the reviewed
+rules are deployed.
 
+Confirm that:
+
+- The user is authenticated.
+- The user's Firestore profile exists.
+- The profile has the correct role.
+- Student claim queries are restricted to the authenticated UID.
+- Documents match the required fields and types.
+- The attempted status transition is permitted.
+
+Permission-denied responses are expected for prohibited
+operations and negative security tests.
+
+Do not disable security rules to bypass these errors.
 ### Dependency resolution
 
 Use the committed `pubspec.yaml` and `pubspec.lock`.
@@ -427,6 +585,9 @@ without coordinating with the team.
 - Service account private keys must not be committed.
 - Cloud photo storage is outside the current milestone scope.
 - Report photos remain local to the device.
+Further details about data collection, storage, third-party
+services, retention and deletion are documented in
+[PRIVACY.md](PRIVACY.md).
 
 ## Development Workflow
 
@@ -442,12 +603,17 @@ without coordinating with the team.
 
 ## Current Limitations
 
-At the Firebase bootstrap stage:
+At the current Milestone 2 development stage:
 
 - Firebase is configured for Android only.
 - Real Firebase repository integration is still in progress.
 - Local persistence and REST integration are being developed.
-- Firestore client access remains restricted by deny-all rules.
+- Application-specific Firestore rules are verified locally,
+  but production deployment remains pending review.
+- Multi-document claim approval and concurrent approval
+  consistency require further integration verification.
+- Account deletion and automatic remote data retention
+  mechanisms are not yet implemented.
 - Development and production build flavors are not yet implemented.
 - Cloud photo uploads are not supported.
 - Physical Android device connectivity has not been verified.

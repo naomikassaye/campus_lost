@@ -1,0 +1,817 @@
+
+import { readFileSync } from 'node:fs';
+import { before, beforeEach, after, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails,
+} from '@firebase/rules-unit-testing';
+
+import {
+  collection,
+  doc,
+  getDocFromServer,
+  getDocsFromServer,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  Timestamp,
+} from 'firebase/firestore';
+
+// Use an isolated emulator-only project.
+const PROJECT_ID = 'demo-campuslost';
+
+const createdAt = Timestamp.fromMillis(1700000000000);
+
+let env;
+
+// --------------------------------------------------
+// Test data factories
+// --------------------------------------------------
+
+function profile(uid, role = 'student', overrides = {}) {
+  return {
+    fullName: uid,
+    email: `${uid}@example.com`,
+    role,
+    createdAt,
+    ...overrides,
+  };
+}
+
+function item(overrides = {}) {
+  return {
+    type: 'found',
+    title: 'Calculator',
+    description: 'Found outside the library',
+    category: 'calculators',
+    location: 'Library',
+    handoverPoint: 'Campus security office',
+    imageUrl: null,
+    reporterId: 'alice',
+    createdAt,
+    status: 'open',
+    ...overrides,
+  };
+}
+
+function claim(overrides = {}) {
+  return {
+    itemId: 'item-open',
+    claimantId: 'alice',
+    claimantName: 'alice',
+    message: 'I can identify the calculator.',
+    status: 'pending',
+    createdAt,
+    ...overrides,
+  };
+}
+
+// --------------------------------------------------
+// Authentication contexts
+// --------------------------------------------------
+
+function signedIn(uid) {
+  return env.authenticatedContext(uid, {
+    email: `${uid}@example.com`,
+  }).firestore();
+}
+
+function signedOut() {
+  return env.unauthenticatedContext().firestore();
+}
+
+// --------------------------------------------------
+// Emulator setup and cleanup
+// --------------------------------------------------
+
+before(async () => {
+  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
+
+  if (
+    emulatorHost !== '127.0.0.1:8081' &&
+    emulatorHost !== 'localhost:8081'
+  ) {
+    throw new Error(
+      'Run these tests through the local Firestore emulator on port 8081.',
+    );
+  }
+
+  env = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      host: '127.0.0.1',
+      port: 8081,
+      rules: readFileSync(
+        new URL('../../firestore.rules', import.meta.url),
+        'utf8',
+      ),
+    },
+  });
+});
+
+// Restore a known database state before every test.
+beforeEach(async () => {
+  await env.clearFirestore();
+
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+
+    await Promise.all([
+      setDoc(doc(db, 'users', 'alice'), profile('alice')),
+
+      setDoc(doc(db, 'users', 'bob'), profile('bob')),
+
+      setDoc(
+        doc(db, 'users', 'custodian'),
+        profile('custodian', 'custodian'),
+      ),
+
+      setDoc(doc(db, 'items', 'item-open'), item()),
+
+      setDoc(
+        doc(db, 'items', 'item-held'),
+        item({ status: 'held' }),
+      ),
+
+      setDoc(
+        doc(db, 'items', 'item-lost'),
+        item({ type: 'lost', handoverPoint: null }),
+      ),
+
+      setDoc(
+        doc(db, 'items', 'item-claimed'),
+        item({ status: 'claimed' }),
+      ),
+
+      setDoc(
+        doc(db, 'items', 'item-returned'),
+        item({ status: 'returned' }),
+      ),
+
+      setDoc(doc(db, 'claims', 'claim-alice'), claim()),
+
+      setDoc(
+        doc(db, 'claims', 'claim-bob'),
+        claim({
+          claimantId: 'bob',
+          claimantName: 'bob',
+        }),
+      ),
+
+      setDoc(
+        doc(db, 'claims', 'claim-approved'),
+        claim({
+          itemId: 'item-claimed',
+          status: 'approved',
+        }),
+      ),
+
+      setDoc(doc(db, 'private', 'example'), {
+        secret: 'Synthetic test value',
+      }),
+    ]);
+  });
+});
+
+after(async () => {
+  if (env) {
+    await env.cleanup();
+  }
+});
+
+// --------------------------------------------------
+// User profile security tests
+// --------------------------------------------------
+
+test('USER: authenticated student creates own profile', async () => {
+  const db = signedIn('new-student');
+
+  await assertSucceeds(
+    setDoc(
+      doc(db, 'users', 'new-student'),
+      profile('new-student'),
+    ),
+  );
+});
+
+test('USER: custodian self-registration is denied', async () => {
+  const db = signedIn('new-student');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'users', 'new-student'),
+      profile('new-student', 'custodian'),
+    ),
+  );
+});
+
+test('USER: student reads own profile', async () => {
+  const db = signedIn('alice');
+
+  const snapshot = await assertSucceeds(
+    getDocFromServer(doc(db, 'users', 'alice')),
+  );
+
+  assert.equal(snapshot.data().role, 'student');
+});
+
+test('USER: reading another profile is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    getDocFromServer(doc(db, 'users', 'bob')),
+  );
+});
+
+test('USER: changing own role is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    updateDoc(doc(db, 'users', 'alice'), {
+      role: 'custodian',
+    }),
+  );
+});
+
+test('USER: mismatched registration email is denied', async () => {
+  const db = signedIn('new-student');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'users', 'new-student'),
+      profile('new-student', 'student', {
+        email: 'someone-else@example.com',
+      }),
+    ),
+  );
+});
+
+test('USER: creating another users profile is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'users', 'another-user'),
+      profile('another-user'),
+    ),
+  );
+});
+
+test('USER: listing all profiles is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    getDocsFromServer(collection(db, 'users')),
+  );
+});
+
+// --------------------------------------------------
+// Item report security tests
+// --------------------------------------------------
+
+test('ITEM: authenticated student reads item feed', async () => {
+  const db = signedIn('alice');
+
+  const result = await assertSucceeds(
+    getDocsFromServer(collection(db, 'items')),
+  );
+
+  assert.equal(result.size, 5);
+});
+
+test('ITEM: student creates own open report', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(
+    setDoc(doc(db, 'items', 'new-item'), item()),
+  );
+});
+
+test('ITEM: nullable and omitted optional fields are valid', async () => {
+  const db = signedIn('alice');
+
+  const report = item({
+    type: 'lost',
+    handoverPoint: null,
+  });
+
+  delete report.imageUrl;
+
+  await assertSucceeds(
+    setDoc(doc(db, 'items', 'new-item'), report),
+  );
+});
+
+test('ITEM: forged reporter ID is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ reporterId: 'bob' }),
+    ),
+  );
+});
+
+test('ITEM: invalid category is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ category: 'invalid-category' }),
+    ),
+  );
+});
+
+test('ITEM: missing required field is denied', async () => {
+  const db = signedIn('alice');
+
+  const report = item();
+  delete report.title;
+
+  await assertFails(
+    setDoc(doc(db, 'items', 'new-item'), report),
+  );
+});
+
+test('ITEM: incorrect field type is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ handoverPoint: 123 }),
+    ),
+  );
+});
+
+test('ITEM: creating an already claimed report is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ status: 'claimed' }),
+    ),
+  );
+});
+
+test('ITEM: student status update is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+    }),
+  );
+});
+
+test('ITEM: custodian can mark available item claimed', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+    }),
+  );
+});
+
+test('ITEM: custodian can mark held item claimed', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'item-held'), {
+      status: 'claimed',
+    }),
+  );
+});
+
+test('ITEM: custodian can mark claimed item returned', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'item-claimed'), {
+      status: 'returned',
+    }),
+  );
+});
+
+test('ITEM: invalid status transition is denied', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'returned',
+    }),
+  );
+});
+
+test('ITEM: custodian cannot change report ownership', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+      reporterId: 'custodian',
+    }),
+  );
+});
+
+test('ITEM: custodian cannot delete report', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    deleteDoc(doc(db, 'items', 'item-open')),
+  );
+});
+
+// --------------------------------------------------
+// Claim security tests
+// --------------------------------------------------
+
+test('CLAIM: student creates valid pending claim', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(
+    setDoc(doc(db, 'claims', 'new-claim'), claim()),
+  );
+});
+
+test('CLAIM: student reads own claim', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(
+    getDocFromServer(doc(db, 'claims', 'claim-alice')),
+  );
+});
+
+test('CLAIM: another students claim is private', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    getDocFromServer(doc(db, 'claims', 'claim-bob')),
+  );
+});
+
+test('CLAIM: student can query only own claims', async () => {
+  const db = signedIn('alice');
+
+  const ownClaims = query(
+    collection(db, 'claims'),
+    where('claimantId', '==', 'alice'),
+  );
+
+  const result = await assertSucceeds(
+    getDocsFromServer(ownClaims),
+  );
+
+  assert.equal(result.size, 2);
+
+  for (const entry of result.docs) {
+    assert.equal(entry.data().claimantId, 'alice');
+  }
+});
+
+test('CLAIM: unrestricted student query is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    getDocsFromServer(collection(db, 'claims')),
+  );
+});
+
+test('CLAIM: custodian can read all claims', async () => {
+  const db = signedIn('custodian');
+
+  const result = await assertSucceeds(
+    getDocsFromServer(collection(db, 'claims')),
+  );
+
+  assert.equal(result.size, 3);
+});
+
+test('CLAIM: forged claimant ID is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({
+        claimantId: 'bob',
+        claimantName: 'bob',
+      }),
+    ),
+  );
+});
+
+test('CLAIM: forged claimant name is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({ claimantName: 'bob' }),
+    ),
+  );
+});
+
+test('CLAIM: creating an approved claim is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({ status: 'approved' }),
+    ),
+  );
+});
+
+test('CLAIM: nonexistent item is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({ itemId: 'missing-item' }),
+    ),
+  );
+});
+
+test('CLAIM: lost item cannot be claimed', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({ itemId: 'item-lost' }),
+    ),
+  );
+});
+
+test('CLAIM: returned item cannot be claimed', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({ itemId: 'item-returned' }),
+    ),
+  );
+});
+
+test('CLAIM: student cannot approve own claim', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+    }),
+  );
+});
+
+test('CLAIM: custodian can approve pending claim', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+    }),
+  );
+});
+
+test('CLAIM: custodian can reject pending claim', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'rejected',
+    }),
+  );
+});
+
+test('CLAIM: reopening a rejected claim is denied', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'rejected',
+    }),
+  );
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'pending',
+    }),
+  );
+});
+
+test('CLAIM: custodian cannot change claimant identity', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+      claimantId: 'bob',
+    }),
+  );
+});
+
+test('CLAIM FLOW: custodian completes approval and return workflow', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'claims', 'claim-bob'), {
+      status: 'rejected',
+    }),
+  );
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+    }),
+  );
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+    }),
+  );
+
+  const approved = await getDocFromServer(
+    doc(db, 'claims', 'claim-alice'),
+  );
+
+  const claimed = await getDocFromServer(
+    doc(db, 'items', 'item-open'),
+  );
+
+  assert.equal(approved.data().status, 'approved');
+  assert.equal(claimed.data().status, 'claimed');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'returned',
+    }),
+  );
+
+  const returned = await getDocFromServer(
+    doc(db, 'items', 'item-open'),
+  );
+
+  assert.equal(returned.data().status, 'returned');
+});
+
+// --------------------------------------------------
+// Unauthenticated access and default-deny tests
+// --------------------------------------------------
+
+test('SECURITY: unauthenticated item read is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    getDocFromServer(doc(db, 'items', 'item-open')),
+  );
+});
+
+test('SECURITY: unauthenticated item creation is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    setDoc(doc(db, 'items', 'new-item'), item()),
+  );
+});
+
+test('SECURITY: unauthenticated profile read is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    getDocFromServer(doc(db, 'users', 'alice')),
+  );
+});
+
+test('SECURITY: unauthenticated claim read is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    getDocFromServer(doc(db, 'claims', 'claim-alice')),
+  );
+});
+
+test('SECURITY: unknown collection remains inaccessible', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    getDocFromServer(doc(db, 'private', 'example')),
+  );
+});
+// --------------------------------------------------
+// Additional authorization regression tests
+// --------------------------------------------------
+
+test('ITEM: extra document field is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ unexpectedField: 'not allowed' }),
+    ),
+  );
+});
+
+test('ITEM: lost item status change is denied', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-lost'), {
+      status: 'claimed',
+    }),
+  );
+});
+
+test('CLAIM: extra document field is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'claims', 'new-claim'),
+      claim({ unexpectedField: 'not allowed' }),
+    ),
+  );
+});
+
+test('CLAIM: student cannot edit own claim message', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      message: 'Changed ownership explanation',
+    }),
+  );
+});
+
+test('CLAIM: student cannot delete own claim', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    deleteDoc(doc(db, 'claims', 'claim-alice')),
+  );
+});
+
+test('CLAIM: approval after item is claimed is denied', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+    }),
+  );
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+    }),
+  );
+});
+
+test('SECURITY: unauthenticated item update is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), {
+      status: 'claimed',
+    }),
+  );
+});
+
+test('SECURITY: unauthenticated item deletion is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    deleteDoc(doc(db, 'items', 'item-open')),
+  );
+});
+
+test('SECURITY: unauthenticated claim update is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), {
+      status: 'approved',
+    }),
+  );
+});
+
+test('SECURITY: unauthenticated claim deletion is denied', async () => {
+  const db = signedOut();
+
+  await assertFails(
+    deleteDoc(doc(db, 'claims', 'claim-alice')),
+  );
+});
