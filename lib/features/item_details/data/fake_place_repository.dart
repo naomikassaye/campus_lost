@@ -13,7 +13,7 @@ class FakePlaceRepository implements PlaceRepository {
   int calls = 0;
 
   @override
-  Future<PlaceLocation?> findPlace() async {
+  Future<PlaceLocation?> findPlace(Campus campus) async {
     calls++;
 
     final failure = error;

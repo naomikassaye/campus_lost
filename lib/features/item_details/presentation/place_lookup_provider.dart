@@ -8,6 +8,8 @@ final placeRepositoryProvider = Provider<PlaceRepository>((ref) {
   return NominatimPlaceRepository();
 });
 
-final placeLookupProvider = FutureProvider<PlaceLocation?>((ref) {
-  return ref.watch(placeRepositoryProvider).findPlace();
-});
+// Cache by campus across item screens. Only a user action retries a failure.
+final placeLookupProvider = FutureProvider.family<PlaceLocation?, Campus>(
+  (ref, campus) => ref.watch(placeRepositoryProvider).findPlace(campus),
+  retry: (_, _) => null,
+);

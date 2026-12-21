@@ -2,6 +2,7 @@ import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/item_details/data/nominatim_place_repository.dart';
 import 'package:campus_lost/features/item_details/data/services/nominatim_service.dart';
 import 'package:campus_lost/features/item_details/domain/place_location.dart';
+import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,17 +22,10 @@ void main() {
   });
 
   group('NominatimPlaceRepository', () {
-    test('searches only for the fixed public campus location', () async {
+    test('maps the public campus response to a place', () async {
       dio.interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
-            expect(
-              options.queryParameters['q'],
-              'Addis Ababa University, Addis Ababa',
-            );
-            expect(options.queryParameters['format'], 'jsonv2');
-            expect(options.queryParameters['limit'], 1);
-
             handler.resolve(
               Response(
                 requestOptions: options,
@@ -48,13 +42,40 @@ void main() {
         ),
       );
 
-      final result = await repository.findPlace();
+      final result = await repository.findPlace(Campus.science);
 
       expect(result, isA<PlaceLocation>());
       expect(result!.latitude, 9.03);
       expect(result.longitude, 38.76);
       expect(result.displayName, 'Addis Ababa University, Ethiopia');
     });
+
+    const ids = {
+      Campus.science: 'W798392118',
+      Campus.technology: 'W1022621905',
+      Campus.main: 'W44049500',
+    };
+
+    for (final entry in ids.entries) {
+      test('only sends the public ID for ${entry.key.label}', () async {
+        final requests = <RequestOptions>[];
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              requests.add(options);
+              handler.resolve(Response(requestOptions: options, data: []));
+            },
+          ),
+        );
+
+        await repository.findPlace(entry.key);
+        expect(requests.single.path, '/lookup');
+        expect(requests.single.queryParameters, {
+          'osm_ids': entry.value,
+          'format': 'jsonv2',
+        });
+      });
+    }
 
     test('returns null when no location is found', () async {
       dio.interceptors.add(
@@ -65,7 +86,7 @@ void main() {
         ),
       );
 
-      final result = await repository.findPlace();
+      final result = await repository.findPlace(Campus.science);
 
       expect(result, isNull);
     });
@@ -84,7 +105,10 @@ void main() {
         ),
       );
 
-      await expectLater(repository.findPlace(), throwsA(isA<ParseException>()));
+      await expectLater(
+        repository.findPlace(Campus.science),
+        throwsA(isA<ParseException>()),
+      );
     });
 
     test('throws ParseException when result is not a map', () async {
@@ -98,7 +122,10 @@ void main() {
         ),
       );
 
-      await expectLater(repository.findPlace(), throwsA(isA<ParseException>()));
+      await expectLater(
+        repository.findPlace(Campus.science),
+        throwsA(isA<ParseException>()),
+      );
     });
 
     test('throws ParseException for invalid coordinates', () async {
@@ -121,7 +148,10 @@ void main() {
         ),
       );
 
-      await expectLater(repository.findPlace(), throwsA(isA<ParseException>()));
+      await expectLater(
+        repository.findPlace(Campus.science),
+        throwsA(isA<ParseException>()),
+      );
     });
 
     test('throws ParseException for non-finite coordinates', () async {
@@ -148,7 +178,7 @@ void main() {
         );
 
         await expectLater(
-          repository.findPlace(),
+          repository.findPlace(Campus.science),
           throwsA(isA<ParseException>()),
         );
       }
@@ -170,7 +200,10 @@ void main() {
         ),
       );
 
-      await expectLater(repository.findPlace(), throwsA(isA<ParseException>()));
+      await expectLater(
+        repository.findPlace(Campus.science),
+        throwsA(isA<ParseException>()),
+      );
     });
 
     test('throws ParseException when display_name is empty', () async {
@@ -189,7 +222,10 @@ void main() {
         ),
       );
 
-      await expectLater(repository.findPlace(), throwsA(isA<ParseException>()));
+      await expectLater(
+        repository.findPlace(Campus.science),
+        throwsA(isA<ParseException>()),
+      );
     });
 
     test('throws NetworkException when connection fails', () async {
@@ -207,7 +243,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(),
+        repository.findPlace(Campus.science),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -227,7 +263,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(),
+        repository.findPlace(Campus.science),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -252,7 +288,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(),
+        repository.findPlace(Campus.science),
         throwsA(
           isA<NotFoundException>().having(
             (error) => error.message,
@@ -286,7 +322,7 @@ void main() {
         );
 
         await expectLater(
-          repository.findPlace(),
+          repository.findPlace(Campus.science),
           throwsA(isA<ValidationException>()),
         );
       }
@@ -312,7 +348,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(),
+        repository.findPlace(Campus.science),
         throwsA(
           isA<ServerException>()
               .having((error) => error.statusCode, 'statusCode', 500)

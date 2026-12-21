@@ -17,11 +17,12 @@ class FakePlaceRepository implements PlaceRepository {
   Object? error;
   Completer<PlaceLocation?>? pendingResult;
 
-  int calls = 0;
+  final requests = <Campus>[];
+  int get calls => requests.length;
 
   @override
-  Future<PlaceLocation?> findPlace() {
-    calls++;
+  Future<PlaceLocation?> findPlace(Campus campus) {
+    requests.add(campus);
 
     final pending = pendingResult;
     if (pending != null) return pending.future;
@@ -34,7 +35,7 @@ class FakePlaceRepository implements PlaceRepository {
 }
 
 void main() {
-  const location = 'Private dormitory room 402';
+  const defaultLocation = '4 Kilo';
   const place = PlaceLocation(
     latitude: 9.03,
     longitude: 38.76,
@@ -43,6 +44,7 @@ void main() {
 
   Widget createWidget(
     FakePlaceRepository repository, {
+    String location = defaultLocation,
     MapUrlLauncher? launcher,
   }) {
     return ProviderScope(
@@ -56,6 +58,60 @@ void main() {
   }
 
   group('PlaceSection', () {
+    test('recognizes aliases with case and whitespace differences', () {
+      expect(Campus.fromLocation('  ARAT   KILO '), Campus.science);
+      expect(Campus.fromLocation('4 Kilo Campus'), Campus.science);
+      expect(Campus.fromLocation('AAiT'), Campus.technology);
+      expect(Campus.fromLocation('5 Kilo (AAiT)'), Campus.technology);
+      expect(Campus.fromLocation('Sidist Kilo'), Campus.main);
+      expect(Campus.fromLocation('6 Kilo Main Campus'), Campus.main);
+    });
+
+    testWidgets('unsupported or private text never triggers lookup', (
+      tester,
+    ) async {
+      final repository = FakePlaceRepository(result: place);
+      for (final input in [
+        'Private dormitory room 402',
+        '4 Kilo, dorm 402',
+        'unknown',
+        '',
+      ]) {
+        await tester.pumpWidget(createWidget(repository, location: input));
+        await tester.pumpAndSettle();
+        expect(find.text('Find campus on map'), findsNothing);
+        expect(
+          find.text('Campus map unavailable for this location.'),
+          findsOneWidget,
+        );
+      }
+      expect(repository.calls, 0);
+    });
+
+    testWidgets('changing campus waits for a tap and uses a separate result', (
+      tester,
+    ) async {
+      final repository = FakePlaceRepository(result: place);
+      await tester.pumpWidget(createWidget(repository));
+      await tester.tap(find.text('Find campus on map'));
+      await tester.pumpAndSettle();
+      expect(find.text(place.displayName), findsOneWidget);
+
+      repository.result = const PlaceLocation(
+        latitude: 9.04,
+        longitude: 38.76,
+        displayName: 'AAiT',
+      );
+      await tester.pumpWidget(createWidget(repository, location: '5 Kilo'));
+      await tester.pumpAndSettle();
+      expect(find.text(place.displayName), findsNothing);
+      expect(repository.requests, [Campus.science]);
+      await tester.tap(find.text('Find campus on map'));
+      await tester.pumpAndSettle();
+      expect(repository.requests, [Campus.science, Campus.technology]);
+      expect(find.text('AAiT'), findsOneWidget);
+    });
+
     testWidgets('does not look up a location automatically', (tester) async {
       final repository = FakePlaceRepository(result: place);
 
@@ -63,7 +119,7 @@ void main() {
 
       expect(repository.calls, 0);
       expect(find.text('Find campus on map'), findsOneWidget);
-      expect(find.text('Reported location: $location'), findsOneWidget);
+      expect(find.textContaining('4 Kilo'), findsOneWidget);
     });
 
     testWidgets('starts lookup only after the user requests it', (
