@@ -3,7 +3,7 @@
 **Project:** CampusLost
 **Milestone:** 2
 **Version:** First pass (revised)
-**Last updated:** 19 December 2026
+**Last updated:** 21 December 2026
 
 ## 1. Purpose
 
@@ -27,11 +27,11 @@ device verification are still in progress.
 | Password | Authentication | Processed by Firebase Authentication; not stored in Firestore | No | Yes, in production | Not through the app |
 | User UID and role | Ownership and authorization | Firebase Authentication UID and Firestore profile | No | Yes, in production | Not yet |
 | Item title, description, category and status | Lost and found reporting | Firestore; local item cache integration pending | No for reporting | Yes, in production | Not yet |
-| Item location and handover point | Locate and recover items | Firestore; planned location lookup | Location required; handover point depends on report type | Yes, in production | Not yet |
+| Item location and handover point | Locate and recover items | Firestore; only predefined public campus IDs are sent to Nominatim for requested lookups | Location required; handover point depends on report type | Yes, in production | Not yet |
 | Claimant identity, claim message and status | Evaluate ownership claims | Firestore; accessible to the claimant and authorized custodians | No for submitting a claim | Yes, in production | Not yet |
 | Selected item photo | Preview an item image | Device-local handling; cloud image uploads are not implemented | Yes | No transmission currently implemented | Device-local controls |
-| Theme preference | Preserve appearance settings | Planned local SharedPreferences storage | Yes | Not transmitted to the backend | Local reset |
-| Cached item reports | Provide offline access | Local Drift database; application integration pending | Part of the caching feature | Not applicable to local storage | Planned Clear Cached Data action |
+| Theme preference | Preserve appearance settings | Local SharedPreferences storage (`theme_mode`) | Yes | Not transmitted to the backend | Can select system theme; no dedicated deletion action |
+| Cached item reports | Provide offline access | Local Drift database; application integration pending | Part of the caching feature | Not applicable to local storage | Clearing through the profile screen is pending |
 
 Creation timestamps are also retained with profiles,
 reports and claims to support ordering and record
@@ -101,22 +101,25 @@ private credentials should be committed to the repository.
 
 ### OpenStreetMap Nominatim
 
-The planned place lookup feature sends relevant campus
-location text to the external Nominatim service.
+CampusLost provides approximate campus locations for item
+reports through the OpenStreetMap Nominatim REST service.
 
-Users should provide campus place names rather than
-private home addresses or other personal information.
+Report locations are matched locally against three supported
+public AAU campuses: 4 Kilo, 5 Kilo and 6 Kilo.
 
-Names, emails, credentials, claim messages and private
-identity information must not be included in geocoding
-requests.
+A lookup is performed only when the user requests the campus
+map. The service receives a predefined public OpenStreetMap
+object ID and the required request parameters.
 
-Nominatim integration and compliance with these
-restrictions must be verified before the feature is
-considered complete.
+User-entered location text, report descriptions, handover
+details, names, emails, credentials and claim messages
+are not sent to Nominatim.
 
-Opening a map link may also transfer the requested
-location to an external map provider.
+Unsupported locations do not trigger an external lookup.
+
+Opening the external OpenStreetMap link transfers the public
+campus coordinates to the map service. External services may
+also receive ordinary network request metadata.
 
 ## 5. Local storage and offline behaviour
 
@@ -131,19 +134,26 @@ The Drift implementation has passed persistence,
 cache limit and concurrent update tests. Application-level
 integration of the cache is still pending.
 
-The planned SharedPreferences repository persists
-the selected theme.
+The SharedPreferences settings repository persists the
+selected theme locally using the `theme_mode` key.
+
+The saved preference is restored when the application
+starts, with the system theme used as the default.
 
 The item cache is not a separate upload of device data,
-and the theme preference is intended to remain local.
+and the theme preference remains local to the device.
 
 The local database does not currently have a verified
 application-level encryption mechanism. Information
 cached on the device should therefore be treated as
 accessible to someone with sufficient device access.
 
-The Clear Cached Data feature must be verified after
-local persistence integration.
+The Clear Cached Data action currently removes
+SharedPreferences entries whose keys begin with
+`campus_cache_`. It preserves the saved theme preference.
+
+Clearing the Drift item cache through this action is
+pending local persistence integration and verification.
 
 Offline report creation and synchronization are deferred.
 
@@ -160,9 +170,12 @@ accessing Firestore through the client application.
 
 Signing out does not delete remote records.
 
-Clearing local cached data is intended to remove
-cached records from the device without deleting their
-remote Firestore counterparts.
+The current Clear Cached Data action removes local
+SharedPreferences cache entries. It does not delete
+remote Firestore records or the saved theme preference.
+
+Removal of locally cached item reports through this
+action remains pending Drift integration.
 
 A formal retention policy and authorized account and
 remote data deletion mechanism remain future improvements.
@@ -203,9 +216,13 @@ are merged.
 - Verify the deployed Firestore rules.
 - Verify real Firebase registration and session recovery.
 - Verify role-specific Firestore queries.
-- Verify integrated local cache and preference persistence.
-- Verify the Clear Cached Data feature.
-- Ensure confidential text is not sent to Nominatim.
+- Verify integrated Drift cache and theme persistence
+  across application restarts on a device.
+- Verify that the Clear Cached Data action removes Drift
+  item reports while preserving the saved theme preference
+  and remote Firestore records after integration.
+- Reverify campus-only lookup restrictions after final
+  application integration.
 - Establish an appropriate retention and deletion policy.
 - Address concurrent claim approval and multi-document
   update consistency during M3 backend integration.

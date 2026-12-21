@@ -66,10 +66,6 @@ class NominatimService {
       }
     }
 
-    if (data is String && data.trim().isNotEmpty) {
-      return data;
-    }
-
     return 'The location service returned an error.';
   }
 
