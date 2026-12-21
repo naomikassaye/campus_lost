@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_lost/core/router/app_routes.dart';
+import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
-import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
-import 'package:campus_lost/features/item_details/presentation/place_section.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 
 class ItemDetailsScreen extends ConsumerWidget {
@@ -47,9 +46,6 @@ class ItemDetailsScreen extends ConsumerWidget {
               Text('Type: ${item.type.label}'),
               Text('Category: ${item.category.label}'),
               Text('Location: ${item.location}'),
-              const SizedBox(height: 12),
-              PlaceSection(location: item.location),
-              const SizedBox(height: 16),
               Text('Status: ${item.status.label}'),
               if (item.handoverPoint != null)
                 Text('Handover point: ${item.handoverPoint}'),

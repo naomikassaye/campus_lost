@@ -2,7 +2,6 @@ import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/item_details/data/nominatim_place_repository.dart';
 import 'package:campus_lost/features/item_details/data/services/nominatim_service.dart';
 import 'package:campus_lost/features/item_details/domain/place_location.dart';
-import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,18 +21,25 @@ void main() {
   });
 
   group('NominatimPlaceRepository', () {
-    test('maps the public campus response to a place', () async {
+    test('returns a PlaceLocation for a successful search', () async {
       dio.interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
+            expect(
+              options.queryParameters['q'],
+              'Nairobi, Addis Ababa University, Addis Ababa',
+            );
+            expect(options.queryParameters['format'], 'jsonv2');
+            expect(options.queryParameters['limit'], 1);
+
             handler.resolve(
               Response(
                 requestOptions: options,
                 data: [
                   {
-                    'lat': '9.03',
-                    'lon': '38.76',
-                    'display_name': 'Addis Ababa University, Ethiopia',
+                    'lat': '-1.286389',
+                    'lon': '36.817223',
+                    'display_name': 'Nairobi, Kenya',
                   },
                 ],
               ),
@@ -42,40 +48,13 @@ void main() {
         ),
       );
 
-      final result = await repository.findPlace(Campus.science);
+      final result = await repository.findPlace('Nairobi');
 
       expect(result, isA<PlaceLocation>());
-      expect(result!.latitude, 9.03);
-      expect(result.longitude, 38.76);
-      expect(result.displayName, 'Addis Ababa University, Ethiopia');
+      expect(result!.latitude, -1.286389);
+      expect(result.longitude, 36.817223);
+      expect(result.displayName, 'Nairobi, Kenya');
     });
-
-    const ids = {
-      Campus.science: 'W798392118',
-      Campus.technology: 'W1022621905',
-      Campus.main: 'W44049500',
-    };
-
-    for (final entry in ids.entries) {
-      test('only sends the public ID for ${entry.key.label}', () async {
-        final requests = <RequestOptions>[];
-        dio.interceptors.add(
-          InterceptorsWrapper(
-            onRequest: (options, handler) {
-              requests.add(options);
-              handler.resolve(Response(requestOptions: options, data: []));
-            },
-          ),
-        );
-
-        await repository.findPlace(entry.key);
-        expect(requests.single.path, '/lookup');
-        expect(requests.single.queryParameters, {
-          'osm_ids': entry.value,
-          'format': 'jsonv2',
-        });
-      });
-    }
 
     test('returns null when no location is found', () async {
       dio.interceptors.add(
@@ -86,9 +65,16 @@ void main() {
         ),
       );
 
-      final result = await repository.findPlace(Campus.science);
+      final result = await repository.findPlace('Unknown place');
 
       expect(result, isNull);
+    });
+
+    test('throws ValidationException for an empty query', () async {
+      await expectLater(
+        repository.findPlace('  '),
+        throwsA(isA<ValidationException>()),
+      );
     });
 
     test('throws ParseException when response is not a list', () async {
@@ -106,7 +92,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(isA<ParseException>()),
       );
     });
@@ -123,7 +109,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(isA<ParseException>()),
       );
     });
@@ -139,7 +125,7 @@ void main() {
                   {
                     'lat': 'invalid',
                     'lon': '36.817223',
-                    'display_name': 'Addis Ababa University, Ethiopia',
+                    'display_name': 'Nairobi, Kenya',
                   },
                 ],
               ),
@@ -149,7 +135,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(isA<ParseException>()),
       );
     });
@@ -167,8 +153,8 @@ void main() {
                   data: [
                     {
                       'lat': latitude,
-                      'lon': '38.76',
-                      'display_name': 'Addis Ababa University, Ethiopia',
+                      'lon': '36.817223',
+                      'display_name': 'Nairobi, Kenya',
                     },
                   ],
                 ),
@@ -178,7 +164,7 @@ void main() {
         );
 
         await expectLater(
-          repository.findPlace(Campus.science),
+          repository.findPlace('Nairobi'),
           throwsA(isA<ParseException>()),
         );
       }
@@ -192,7 +178,7 @@ void main() {
               Response(
                 requestOptions: options,
                 data: [
-                  {'lat': '9.03', 'lon': '38.76', 'display_name': 123},
+                  {'lat': '-1.286389', 'lon': '36.817223', 'display_name': 123},
                 ],
               ),
             );
@@ -201,7 +187,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(isA<ParseException>()),
       );
     });
@@ -214,7 +200,11 @@ void main() {
               Response(
                 requestOptions: options,
                 data: [
-                  {'lat': '9.03', 'lon': '38.76', 'display_name': '   '},
+                  {
+                    'lat': '-1.286389',
+                    'lon': '36.817223',
+                    'display_name': '   ',
+                  },
                 ],
               ),
             );
@@ -223,7 +213,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(isA<ParseException>()),
       );
     });
@@ -243,7 +233,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -263,7 +253,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -288,7 +278,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(
           isA<NotFoundException>().having(
             (error) => error.message,
@@ -322,7 +312,7 @@ void main() {
         );
 
         await expectLater(
-          repository.findPlace(Campus.science),
+          repository.findPlace('Nairobi'),
           throwsA(isA<ValidationException>()),
         );
       }
@@ -348,7 +338,7 @@ void main() {
       );
 
       await expectLater(
-        repository.findPlace(Campus.science),
+        repository.findPlace('Nairobi'),
         throwsA(
           isA<ServerException>()
               .having((error) => error.statusCode, 'statusCode', 500)
