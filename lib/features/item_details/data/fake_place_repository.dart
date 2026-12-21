@@ -4,17 +4,17 @@ import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 /// A fake place repository for tests.
 ///
 /// Configure [result] or [error] before calling [findPlace].
-/// Every query is recorded in [queries].
 class FakePlaceRepository implements PlaceRepository {
   FakePlaceRepository({this.result, this.error});
 
   PlaceLocation? result;
   Object? error;
-  final List<String> queries = [];
+
+  int calls = 0;
 
   @override
-  Future<PlaceLocation?> findPlace(String query) async {
-    queries.add(query);
+  Future<PlaceLocation?> findPlace(Campus campus) async {
+    calls++;
 
     final failure = error;
     if (failure != null) throw failure;

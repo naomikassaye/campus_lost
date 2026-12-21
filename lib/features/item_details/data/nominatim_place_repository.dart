@@ -9,8 +9,8 @@ class NominatimPlaceRepository implements PlaceRepository {
   final NominatimService _service;
 
   @override
-  Future<PlaceLocation?> findPlace(String query) async {
-    final result = await _service.searchPlace(query);
+  Future<PlaceLocation?> findPlace(Campus campus) async {
+    final result = await _service.lookupCampus(campus);
 
     if (result == null) return null;
 

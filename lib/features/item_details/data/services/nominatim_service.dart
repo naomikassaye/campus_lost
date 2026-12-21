@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/item_details/data/models/nominatim_place_dto.dart';
+import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 
 class NominatimService {
   NominatimService({Dio? dio})
@@ -18,6 +19,14 @@ class NominatimService {
               },
             ),
           );
+
+  // Public OpenStreetMap reference points (© OpenStreetMap contributors).
+  // The response supplies the name and coordinates for the selected campus.
+  static String _osmId(Campus campus) => switch (campus) {
+    Campus.science => 'W798392118', // College of Natural Sciences
+    Campus.technology => 'W1022621905', // AAiT building
+    Campus.main => 'W44049500', // Faculty of Social Science
+  };
 
   final Dio _dio;
 
@@ -88,21 +97,13 @@ class NominatimService {
     }
   }
 
-  Future<NominatimPlaceDto?> searchPlace(String query) async {
-    if (query.trim().isEmpty) {
-      throw const ValidationException('Search location cannot be empty.');
-    }
-
+  Future<NominatimPlaceDto?> lookupCampus(Campus campus) async {
     await _waitForRateLimit();
 
     try {
       final response = await _dio.get<dynamic>(
-        '/search',
-        queryParameters: {
-          'q': '${query.trim()}, Addis Ababa University, Addis Ababa',
-          'format': 'jsonv2',
-          'limit': 1,
-        },
+        '/lookup',
+        queryParameters: {'osm_ids': _osmId(campus), 'format': 'jsonv2'},
       );
 
       return _parseResponse(response.data);
