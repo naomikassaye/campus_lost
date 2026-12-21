@@ -18,9 +18,12 @@ The shared foundation and Firebase bootstrap are complete.
 Application-specific Firestore security rules have been implemented
 and verified locally with 56 passing emulator security tests.
 
-Real Firebase repository integration, local persistence and REST
-integration are still in progress. Production deployment of the
-application-specific rules is pending review.
+The campus map REST integration is implemented and verified
+on Android. Theme preference persistence has also been implemented.
+
+Firebase repository integration and offline item cache integration
+remain in progress. Production deployment of the application-specific
+Firestore rules remains pending.
 
 ## Technology Stack
 
@@ -264,6 +267,76 @@ the existing in-memory authentication repository.
 
 The M1 mock authentication accounts remain available for
 testing until the Firebase repository integration is complete.
+
+## REST Integration
+
+CampusLost uses OpenStreetMap Nominatim to provide approximate
+campus locations on the Item Details screen, supporting user
+story 5.
+
+The integration uses Dio for HTTP requests, a DTO for response
+parsing and mapping, and the `PlaceRepository` interface to
+separate the presentation layer from the external service.
+
+### Supported campuses
+
+| Campus | OpenStreetMap ID |
+| --- | --- |
+| 4 Kilo (College of Natural Sciences) | W798392118 |
+| 5 Kilo (AAiT) | W1022621905 |
+| 6 Kilo (Main Campus) | W44049500 |
+
+The service uses the Nominatim `/lookup` endpoint with a
+predefined public campus ID.
+
+Example request:
+
+```text
+https://nominatim.openstreetmap.org/lookup?osm_ids=W798392118&format=jsonv2
+```
+
+The request is initiated when the user selects **Find campus
+on map**. Unsupported locations do not trigger a lookup.
+
+The map section handles loading, empty results, errors and
+manual retry. Successful results are cached in memory by
+campus using `FutureProvider.family`. Users can open the
+returned coordinates in OpenStreetMap at zoom level 18.
+
+### Nominatim usage policy
+
+The HTTP User-Agent identifies the application:
+
+```text
+CampusLost/1.0 (campus lost and found app)
+```
+
+The implementation includes:
+
+- User-initiated requests.
+- Request spacing of at least one second per service instance.
+- In-memory caching by campus.
+- No automatic retries or autocomplete requests.
+- OpenStreetMap contributor attribution.
+- No transmission of user-entered report location text or
+  personal details in lookup requests.
+
+The public Nominatim usage policy limits aggregate application
+traffic to one request per second. Before wider deployment,
+application-wide rate limiting and the ability to switch
+service providers without an application update must be addressed.
+
+Usage policy:
+https://operations.osmfoundation.org/policies/nominatim/
+
+### Verification
+
+The REST integration is covered by repository tests, widget
+tests and an item details retry flow test.
+
+Live Nominatim responses for all three campus IDs and external
+OpenStreetMap navigation were verified on an Android emulator.
+Unsupported location handling was also verified.
 
 ## Firestore Data Model
 
@@ -607,7 +680,8 @@ At the current Milestone 2 development stage:
 
 - Firebase is configured for Android only.
 - Real Firebase repository integration is still in progress.
-- Local persistence and REST integration are being developed.
+- Offline item cache integration is still in progress.
+- Campus map lookups are limited to three supported AAU campuses.
 - Application-specific Firestore rules are verified locally,
   but production deployment remains pending review.
 - Multi-document claim approval and concurrent approval

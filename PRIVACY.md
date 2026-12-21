@@ -27,7 +27,7 @@ device verification are still in progress.
 | Password | Authentication | Processed by Firebase Authentication; not stored in Firestore | No | Yes, in production | Not through the app |
 | User UID and role | Ownership and authorization | Firebase Authentication UID and Firestore profile | No | Yes, in production | Not yet |
 | Item title, description, category and status | Lost and found reporting | Firestore; local item cache integration pending | No for reporting | Yes, in production | Not yet |
-| Item location and handover point | Locate and recover items | Firestore; planned location lookup | Location required; handover point depends on report type | Yes, in production | Not yet |
+| Item location and handover point | Locate and recover items | Firestore; only predefined public campus IDs are sent to Nominatim for requested lookups | Location required; handover point depends on report type | Yes, in production | Not yet |
 | Claimant identity, claim message and status | Evaluate ownership claims | Firestore; accessible to the claimant and authorized custodians | No for submitting a claim | Yes, in production | Not yet |
 | Selected item photo | Preview an item image | Device-local handling; cloud image uploads are not implemented | Yes | No transmission currently implemented | Device-local controls |
 | Theme preference | Preserve appearance settings | Planned local SharedPreferences storage | Yes | Not transmitted to the backend | Local reset |
@@ -101,22 +101,25 @@ private credentials should be committed to the repository.
 
 ### OpenStreetMap Nominatim
 
-The planned place lookup feature sends relevant campus
-location text to the external Nominatim service.
+CampusLost provides approximate campus locations for item
+reports through the OpenStreetMap Nominatim REST service.
 
-Users should provide campus place names rather than
-private home addresses or other personal information.
+Report locations are matched locally against three supported
+public AAU campuses: 4 Kilo, 5 Kilo and 6 Kilo.
 
-Names, emails, credentials, claim messages and private
-identity information must not be included in geocoding
-requests.
+A lookup is performed only when the user requests the campus
+map. The service receives a predefined public OpenStreetMap
+object ID and the required request parameters.
 
-Nominatim integration and compliance with these
-restrictions must be verified before the feature is
-considered complete.
+User-entered location text, report descriptions, handover
+details, names, emails, credentials and claim messages
+are not sent to Nominatim.
 
-Opening a map link may also transfer the requested
-location to an external map provider.
+Unsupported locations do not trigger an external lookup.
+
+Opening the external OpenStreetMap link transfers the public
+campus coordinates to the map service. External services may
+also receive ordinary network request metadata.
 
 ## 5. Local storage and offline behaviour
 
@@ -205,7 +208,8 @@ are merged.
 - Verify role-specific Firestore queries.
 - Verify integrated local cache and preference persistence.
 - Verify the Clear Cached Data feature.
-- Ensure confidential text is not sent to Nominatim.
+- Reverify campus-only lookup restrictions after final
+  application integration.
 - Establish an appropriate retention and deletion policy.
 - Address concurrent claim approval and multi-document
   update consistency during M3 backend integration.

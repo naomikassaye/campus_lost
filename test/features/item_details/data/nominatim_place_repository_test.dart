@@ -327,7 +327,38 @@ void main() {
         );
       }
     });
+    test('uses a friendly message when the server returns HTML', () async {
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                response: Response(
+                  requestOptions: options,
+                  statusCode: 502,
+                  data: '<html><body>Bad Gateway</body></html>',
+                ),
+                type: DioExceptionType.badResponse,
+              ),
+            );
+          },
+        ),
+      );
 
+      await expectLater(
+        repository.findPlace(Campus.science),
+        throwsA(
+          isA<ServerException>()
+              .having((error) => error.statusCode, 'statusCode', 502)
+              .having(
+                (error) => error.message,
+                'message',
+                'The location service returned an error.',
+              ),
+        ),
+      );
+    });
     test('throws ServerException for HTTP 500', () async {
       dio.interceptors.add(
         InterceptorsWrapper(
