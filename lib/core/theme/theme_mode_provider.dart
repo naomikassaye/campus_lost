@@ -10,30 +10,54 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   bool _userChangedMode = false;
+  bool _isDisposed = false;
 
   @override
   ThemeMode build() {
+    _userChangedMode = false;
+    _isDisposed = false;
+
+    ref.onDispose(() {
+      _isDisposed = true;
+    });
+
     _loadSavedMode();
+
     return ThemeMode.system;
   }
 
   Future<void> _loadSavedMode() async {
-    final savedMode = await ref
-        .read(settingsRepositoryProvider)
-        .loadThemeMode();
+    try {
+      final savedMode = await ref
+          .read(settingsRepositoryProvider)
+          .loadThemeMode();
 
-    if (!_userChangedMode) {
+      if (_isDisposed || _userChangedMode) {
+        return;
+      }
+
       state = _toFlutterThemeMode(savedMode);
+    } catch (_) {
+      // Keep the system theme if loading the saved preference fails.
     }
   }
 
   Future<void> setMode(ThemeMode mode) async {
+    if (_isDisposed) {
+      return;
+    }
+
     _userChangedMode = true;
     state = mode;
 
-    await ref
-        .read(settingsRepositoryProvider)
-        .saveThemeMode(_toAppThemeMode(mode));
+    try {
+      await ref
+          .read(settingsRepositoryProvider)
+          .saveThemeMode(_toAppThemeMode(mode));
+    } catch (_) {
+      // Keep the selected theme in memory if saving fails.
+      // The preference may not persist across app restarts.
+    }
   }
 
   ThemeMode _toFlutterThemeMode(AppThemeMode mode) {
