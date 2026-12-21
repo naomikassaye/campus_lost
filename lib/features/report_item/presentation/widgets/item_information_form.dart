@@ -24,7 +24,7 @@ class ItemInformationForm extends ConsumerWidget {
     );
 
     final notifier = ref.read(reportItemProvider.notifier);
-
+    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 24;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -77,6 +77,9 @@ class ItemInformationForm extends ConsumerWidget {
         const SizedBox(height: 16),
 
         DropdownButtonFormField<ItemCategory>(
+          isExpanded: true,
+          isDense: !largeText,
+          itemHeight: largeText ? null : kMinInteractiveDimension,
           initialValue: category,
           decoration: const InputDecoration(labelText: 'Category'),
           items: ItemCategory.values.map((itemCategory) {
