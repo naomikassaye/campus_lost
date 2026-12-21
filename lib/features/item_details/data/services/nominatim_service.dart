@@ -19,6 +19,8 @@ class NominatimService {
             ),
           );
 
+  static const String _campusQuery = 'Addis Ababa University, Addis Ababa';
+
   final Dio _dio;
 
   // Ensures requests are started at least one second apart.
@@ -88,21 +90,17 @@ class NominatimService {
     }
   }
 
-  Future<NominatimPlaceDto?> searchPlace(String query) async {
-    if (query.trim().isEmpty) {
-      throw const ValidationException('Search location cannot be empty.');
-    }
-
+  /// Searches only for the public Addis Ababa University campus.
+  ///
+  /// The query is deliberately fixed so private report information
+  /// can never be sent to the external location service.
+  Future<NominatimPlaceDto?> searchPlace() async {
     await _waitForRateLimit();
 
     try {
       final response = await _dio.get<dynamic>(
         '/search',
-        queryParameters: {
-          'q': '${query.trim()}, Addis Ababa University, Addis Ababa',
-          'format': 'jsonv2',
-          'limit': 1,
-        },
+        queryParameters: {'q': _campusQuery, 'format': 'jsonv2', 'limit': 1},
       );
 
       return _parseResponse(response.data);

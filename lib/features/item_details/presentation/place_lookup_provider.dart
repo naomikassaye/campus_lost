@@ -8,9 +8,6 @@ final placeRepositoryProvider = Provider<PlaceRepository>((ref) {
   return NominatimPlaceRepository();
 });
 
-final placeLookupProvider = FutureProvider.family<PlaceLocation?, String>((
-  ref,
-  location,
-) {
-  return ref.watch(placeRepositoryProvider).findPlace(location);
+final placeLookupProvider = FutureProvider<PlaceLocation?>((ref) {
+  return ref.watch(placeRepositoryProvider).findPlace();
 });

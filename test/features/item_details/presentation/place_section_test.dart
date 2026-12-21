@@ -8,6 +8,7 @@ import 'package:campus_lost/features/item_details/presentation/place_section.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class FakePlaceRepository implements PlaceRepository {
   FakePlaceRepository({this.result, this.error, this.pendingResult});
@@ -19,7 +20,7 @@ class FakePlaceRepository implements PlaceRepository {
   int calls = 0;
 
   @override
-  Future<PlaceLocation?> findPlace(String query) {
+  Future<PlaceLocation?> findPlace() {
     calls++;
 
     final pending = pendingResult;
@@ -33,24 +34,39 @@ class FakePlaceRepository implements PlaceRepository {
 }
 
 void main() {
-  const location = 'Addis Ababa University';
+  const location = 'Private dormitory room 402';
   const place = PlaceLocation(
     latitude: 9.03,
     longitude: 38.76,
     displayName: 'Addis Ababa University, Ethiopia',
   );
 
-  Widget createWidget(FakePlaceRepository repository) {
+  Widget createWidget(
+    FakePlaceRepository repository, {
+    MapUrlLauncher? launcher,
+  }) {
     return ProviderScope(
       overrides: [placeRepositoryProvider.overrideWith((ref) => repository)],
-      child: const MaterialApp(
-        home: Scaffold(body: PlaceSection(location: location)),
+      child: MaterialApp(
+        home: Scaffold(
+          body: PlaceSection(location: location, launcher: launcher),
+        ),
       ),
     );
   }
 
   group('PlaceSection', () {
-    testWidgets('shows a loading indicator while looking up a place', (
+    testWidgets('does not look up a location automatically', (tester) async {
+      final repository = FakePlaceRepository(result: place);
+
+      await tester.pumpWidget(createWidget(repository));
+
+      expect(repository.calls, 0);
+      expect(find.text('Find campus on map'), findsOneWidget);
+      expect(find.text('Reported location: $location'), findsOneWidget);
+    });
+
+    testWidgets('starts lookup only after the user requests it', (
       tester,
     ) async {
       final completer = Completer<PlaceLocation?>();
@@ -58,8 +74,11 @@ void main() {
 
       await tester.pumpWidget(createWidget(repository));
 
+      await tester.tap(find.text('Find campus on map'));
+      await tester.pump();
+
+      expect(repository.calls, 1);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Map'), findsOneWidget);
 
       completer.complete(place);
       await tester.pumpAndSettle();
@@ -73,6 +92,7 @@ void main() {
       );
 
       await tester.pumpWidget(createWidget(repository));
+      await tester.tap(find.text('Find campus on map'));
       await tester.pumpAndSettle();
 
       expect(find.text('Could not look up location.'), findsOneWidget);
@@ -85,6 +105,7 @@ void main() {
       );
 
       await tester.pumpWidget(createWidget(repository));
+      await tester.tap(find.text('Find campus on map'));
       await tester.pumpAndSettle();
 
       final callsBeforeRetry = repository.calls;
@@ -106,24 +127,89 @@ void main() {
       final repository = FakePlaceRepository(result: null);
 
       await tester.pumpWidget(createWidget(repository));
+      await tester.tap(find.text('Find campus on map'));
       await tester.pumpAndSettle();
 
       expect(find.text('No map location found.'), findsOneWidget);
-      expect(find.text('Retry'), findsNothing);
     });
 
-    testWidgets('shows the place details and OpenStreetMap button', (
-      tester,
-    ) async {
+    testWidgets('shows place details and OSM attribution', (tester) async {
       final repository = FakePlaceRepository(result: place);
 
       await tester.pumpWidget(createWidget(repository));
+
+      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+
+      await tester.tap(find.text('Find campus on map'));
       await tester.pumpAndSettle();
 
       expect(find.text(place.displayName), findsOneWidget);
       expect(find.text('Coordinates: 9.03, 38.76'), findsOneWidget);
       expect(find.text('OpenStreetMap'), findsOneWidget);
       expect(find.byIcon(Icons.map_outlined), findsOneWidget);
+    });
+
+    testWidgets('opens the correct OpenStreetMap URL', (tester) async {
+      final repository = FakePlaceRepository(result: place);
+      Uri? launchedUri;
+      LaunchMode? launchedMode;
+
+      Future<bool> fakeLauncher(Uri uri, LaunchMode mode) async {
+        launchedUri = uri;
+        launchedMode = mode;
+        return true;
+      }
+
+      await tester.pumpWidget(createWidget(repository, launcher: fakeLauncher));
+
+      await tester.tap(find.text('Find campus on map'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('OpenStreetMap'));
+      await tester.pumpAndSettle();
+
+      expect(
+        launchedUri.toString(),
+        'https://www.openstreetmap.org/?mlat=9.03&mlon=38.76'
+        '#map=18/9.03/38.76',
+      );
+      expect(launchedMode, LaunchMode.externalApplication);
+    });
+
+    testWidgets('shows an error when map launch returns false', (tester) async {
+      final repository = FakePlaceRepository(result: place);
+
+      Future<bool> fakeLauncher(Uri uri, LaunchMode mode) async => false;
+
+      await tester.pumpWidget(createWidget(repository, launcher: fakeLauncher));
+
+      await tester.tap(find.text('Find campus on map'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('OpenStreetMap'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not open the map.'), findsOneWidget);
+    });
+
+    testWidgets('shows an error when map launch throws an exception', (
+      tester,
+    ) async {
+      final repository = FakePlaceRepository(result: place);
+
+      Future<bool> fakeLauncher(Uri uri, LaunchMode mode) async {
+        throw Exception('Platform launch failure');
+      }
+
+      await tester.pumpWidget(createWidget(repository, launcher: fakeLauncher));
+
+      await tester.tap(find.text('Find campus on map'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('OpenStreetMap'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not open the map.'), findsOneWidget);
     });
   });
 }
