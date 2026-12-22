@@ -202,6 +202,8 @@ or unrelated personal details in public item descriptions
 or claim messages.
 
 Cloud photo upload is outside the current implementation.
+The report submission screen leaves imageUrl null. Selected
+photo files are not uploaded to Firestore by this workflow.
 No analytics or advertising integration has been
 identified in the current project setup.
 

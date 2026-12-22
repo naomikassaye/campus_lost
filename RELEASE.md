@@ -52,7 +52,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Test camera and photo selection when permissions are refused.
 - [ ] Run `flutter analyze --fatal-infos` on the final integrated commit.
 - [ ] Run `flutter test --coverage` and record the results in `MILESTONE.md`.
-- [x] Verify the README setup instructions from a clean clone using the course toolchain.
+- [x] Verified README setup from a clean clone at d5d7804; repeat final automated verification on merged main.
 
 ## 4. Permissions and privacy
 
@@ -101,7 +101,7 @@ Planned distribution: signed Android APK shared directly with testers and attach
 - [x] Preserve the existing `m1` tag.
 - [ ] Tag the verified final release commit as `final` when the final submission requirements are satisfied.
 
-## 8. Milestone 2 - Integrated verification evidence
+## 8. Milestone 2 - Clean-clone verification evidence
 
 Verified on 22 December 2026:
 
@@ -151,13 +151,14 @@ The Android identity, manifest permissions, Firebase setup,
 privacy disclosures and REST configuration were previously
 rechecked against main at commit c216ac0.
 
-The integrated verification was performed on the N4 submission
-branch based on the merged main commit f0d0be2.
+The original integrated verification was performed on the N4
+branch based on main commit f0d0be2, with 78.17% coverage.
+The clean-clone results above were obtained at d5d7804,
+with 78.21% coverage.
 
-The final submission commit must still undergo clean-clone
-verification before the m2 tag is created.
+Clean-clone setup was verified at d5d7804. Subsequent changes
+in this PR are documentation only. The automated checks must
+be repeated on the final merged commit before tagging.
 
 Production deployment, signing, distribution and outstanding
 release checks are not established by these development tests.
-
-Clean-clone verification at commit d5d7804 confirmed the documented setup, Android launch, 279 Flutter tests and 58 Firestore security tests. Final main verification remains pending.

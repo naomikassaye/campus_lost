@@ -117,18 +117,19 @@ Run `flutter devices` again to obtain its device ID.
 
 ### 4. Run the application
 
-```bash
-flutter run -d <device-id>
-```
+For Milestone 2 Android testing, use the local Firebase
+Emulator Suite. Production Firestore rules have not yet
+been deployed.
 
-For example:
+Follow the Local Firebase Development section below to
+start the backend emulators, then run:
 
-```bash
-flutter run -d emulator-5554
-```
+    flutter run -d emulator-5554 --dart-define=USE_FIREBASE_EMULATOR=true
 
-Firebase is currently configured for Android. Other platforms
-retain the mock-backed development workflow at this stage.
+Replace emulator-5554 with the actual Android device ID.
+
+Firebase is configured for Android only. Other platforms
+retain the mock-backed development workflow.
 
 ## Firebase Configuration
 
@@ -617,7 +618,7 @@ further consideration.
 
 Permission-denied messages are expected during negative tests.
 
-### Integrated Milestone 2 Verification
+### Clean-clone Milestone 2 Verification
 
 Verified on 22 December 2026:
 
@@ -648,8 +649,14 @@ backend confirmed:
 
 See ACCESSIBILITY.md for the first-pass accessibility audit.
 
-These results describe the integrated N4 development branch.
-They must be reverified on the final submission commit.
+These results were recorded from a clean clone at commit
+d5d7804. The original integrated run recorded 1,848 covered
+lines and 78.17% coverage. The clean-clone run recorded
+1,849 covered lines and 78.21% coverage.
+
+Subsequent changes in this PR are documentation only.
+Automated verification will be repeated on merged main
+before tagging.
 
 ## Troubleshooting
 
@@ -724,6 +731,7 @@ without coordinating with the team.
 - Service account private keys must not be committed.
 - Cloud photo storage is outside the current milestone scope.
 - Report photos remain local to the device.
+
 Further details about data collection, storage, third-party
 services, retention and deletion are documented in
 [PRIVACY.md](PRIVACY.md).
@@ -754,10 +762,12 @@ services, retention and deletion are documented in
 - Account deletion and automatic remote data retention
   mechanisms are not yet implemented.
 - Development and production build flavors are not yet implemented.
-- Cloud photo uploads are not supported.
+- Cloud photo uploads are not supported. The report screen
+  leaves imageUrl null.
+- Duplicate claim prevention is implemented in the claim form.
+  Server-side claim uniqueness has not been established by
+  the current security rules tests.
 - Physical Android device connectivity has not been verified.
 - Full accessibility rechecks on the final integrated application
   remain follow-up work.
 - Production release signing and distribution remain pending.
-
-Clean-clone verification at commit d5d7804 confirmed the documented setup, Android launch, 279 Flutter tests and 58 Firestore security tests. Final main verification remains pending.

@@ -5,6 +5,7 @@
 - Project: CampusLost - University Lost and Found Application
 - Milestone: 2 - Data, Backend and Tests
 - Verification date: 22 December 2026
+- Confirmed submission deadline: 22 December 2026
 - Submission tag: m2 (pending final verification)
 
 ### Team members
@@ -91,6 +92,8 @@
 - Cloud image storage and upload.
 - Offline report creation and claim synchronization.
 - AI-based item matching.
+- Server-side duplicate-claim uniqueness has not been established;
+  the claim form implements duplicate prevention.
 - Full concurrency guarantees for simultaneous claim creation
   and approval beyond the implemented atomic batch.
 - Formal account deletion and automatic remote data retention.
@@ -363,7 +366,7 @@ A fresh GitHub clone of commit d5d7804 was verified on
 
 Coverage differed by one executed line between the original
 integrated run and the clean-clone run. Both runs passed all
-tests.
+tests. Changes after d5d7804 in this PR are documentation only.
 
 ## 8. Manual integration verification
 
@@ -426,16 +429,17 @@ offline browsing and unsupported offline report submission.
 
 - Complete the submission documentation and AI-use declarations.
 - Obtain non-author review of the N4 pull request.
-- Verify README setup instructions from a clean clone.
+- README setup verified from a clean clone at d5d7804.
 - Re-run static analysis, Flutter tests, coverage reporting
   and Firestore rules tests against the final integrated code.
 - Confirm the final recorded test counts.
 - Confirm that the existing m1 tag has not changed.
 - Create and push m2 only after verification succeeds.
 
-The verification results above describe the integrated N4
-development state. The final clean-clone verification must
-be completed before the submission tag is pushed.
+The original integrated and clean-clone results are recorded
+separately in Section 7. Subsequent changes after d5d7804
+are documentation only. Final automated verification will
+be repeated on merged main before pushing the submission tag.
 
 ## Appendix A. Individual file contributions
 

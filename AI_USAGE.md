@@ -1,60 +1,79 @@
 # AI Usage Disclosure - Milestone 2
 
-## Tools Used
+## Tools used
 
 | Tool | Version / model | Used for |
 | --- | --- | --- |
-| Claude | Sonnet 5.5 | Debugging, troubleshooting and understanding code. |
-| ChatGPT | GPT 5.6 | Debugging, Git troubleshooting and development assistance. |
+| Claude | Sonnet 5.5 | Understanding code, debugging and development assistance. |
+| ChatGPT | GPT 5.6 | Debugging, Git troubleshooting, code review and drafting assistance. |
 
 Claude was used by all four group members. ChatGPT was
 used by Naomi and Meron.
 
-## What Was Generated and Where
+## What was generated and where
 
 | File / function | Member | AI-use level | What the tool produced | What we changed | How we verified it |
 | --- | --- | --- | --- | --- | --- |
-| Shared foundation, Firebase setup and security rules (PRs #12, #13 and #18) | Naomi | 1  | Git commands, debugging suggestions, test drafts and documentation drafts. | Reviewed and updated the suggestions using actual project results. | Ran static analysis, Flutter tests and Firestore emulator tests. |
-| Campus map corrections (PR #23) | Naomi | 1  | Help with troubleshooting the location lookup implementation and checking the proposed fixes. | Reviewed and updated the suggestions using actual project results. | Ran repository and widget tests and checked the map workflow on Android. |
-| Accessibility and coverage tools (PR #25) | Naomi | 1  | Git commands, debugging suggestions, test drafts and documentation drafts. | Reviewed and updated the suggestions using actual project results. | Ran 42 accessibility tests, large-text checks and the coverage summary tests. |
-| Atomic approval tests and submission documents (N4) | Naomi | 1 | Git commands, debugging suggestions, test drafts and documentation drafts. | Reviewed and updated the suggestions using actual project results. | Ran the integrated tests, Firestore rules tests and Git whitespace checks. |
-| Nominatim client and Item Details map (PRs #17 and #20) | Solyana | 1 | Claude assistance during development. | Reviewed and updated the suggestions using actual project results. | REST repository tests, map widget tests and static analysis. |
-| Drift cache, settings and cached repository (PRs #15, #21 and #24) | Meron | 1 | Claude and ChatGPT assistance during development. | Reviewed and updated the suggestions using actual project results. | Persistence tests, cache regression tests and static analysis. |
-| Firebase Authentication, Firestore repositories and provider integration (PRs #14, #19 and #26) | Maryamawit | 1 | Claude assistance during development. | Reviewed and updated the suggestions using actual project results. | Authentication tests, repository tests, flow tests and static analysis. |
+| General implementation errors and Git commands | Naomi | 1 | Explanations of errors and Git troubleshooting guidance. | Applied the relevant suggestions to the project. | Checked Git status, command output and application behaviour. |
+| Repository and integration PR reviews | Naomi | 2 | Feedback on existing code, including stale cache responses, failed cache operations and claim approval consistency. | Reported the findings to the feature owners and checked their fixes. | Ran independent regression tests, static analysis and the full Flutter test suite. |
+| Shared foundation, Firebase setup and security rules (PRs #12, #13 and #18) | Naomi | 3 | Implementation suggestions, test drafts and documentation drafts. | Adapted the suggestions to the existing architecture and project requirements. | Ran Flutter analysis, Flutter tests and Firestore security tests. |
+| Campus map corrections (PR #23) | Naomi | 3 | Suggested fixes for campus lookup restrictions and retry handling. | Restricted requests to approved campus IDs and checked the existing implementation. | Ran repository tests, widget tests and manual Android checks. |
+| Feed and Report Item accessibility, screen_accessibility_test.dart and coverage tooling (PR #25) | Naomi | 3 | Suggestions and drafts for accessibility fixes, regression tests and coverage reporting. | Adapted the changes to the existing screens and strengthened the tests. | Ran 42 accessibility tests, large-text checks and coverage tool tests. |
+| Atomic approval tests and submission documents (N4) | Naomi | 3 | Regression test drafts, documentation drafts and troubleshooting commands. | Reviewed the suggestions and corrected the documents using actual project results. | Verified 58 Firestore security tests, 279 Flutter tests and clean-clone setup. |
+| Nominatim client and Item Details map (PRs #17 and #20) | Solyana | 1 | Claude explanations and troubleshooting guidance. | Applied the relevant guidance to the REST implementation. | Ran repository tests, widget tests and static analysis. |
+| Drift cache, settings and cached repository (PRs #15, #21 and #24) | Meron | 1 | Claude and ChatGPT explanations and troubleshooting guidance. | Applied the relevant guidance to the persistence implementation. | Ran persistence tests, cache regression tests and static analysis. |
+| Firebase Authentication and Firestore repositories (PRs #14 and #19) | Maryamawit | 1 | Claude explanations and troubleshooting guidance. | Applied the relevant guidance to the backend implementation. | Ran authentication and repository tests. |
+| Firebase provider wiring and integration tests (PR #26) | Maryamawit | 3 | Provider and test drafts, as reported during N4 review. | Adapted the drafts to the repository interfaces and cache integration. | Ran provider tests, claim workflow tests, offline tests and static analysis. |
 
-## Which Tasks Did We Do Without an Assistant First?
+Level 1 means explanation only, Level 2 means reviewing
+existing work, and Level 3 means drafting and verifying.
 
-We decided which features to implement for Milestone 2 and
-divided the work among the group members.
+Each member is responsible for confirming that the listed
+assistance matches their actual usage.
 
-We worked on our assigned features, discussed implementation
-decisions and reviewed changes made by other members.
+## Which tasks did we do without an assistant first?
 
-When we encountered errors or Git issues, we used AI for
-help.
+We decided which application features to implement, divided
+the work among the group and agreed on the implementation plan.
 
-We were responsible for writing code,  running the tests, checking the
-application, reviewing pull requests and making sure the
-final changes worked together.
+We discussed the repository architecture, backend requirements,
+security requirements and responsibilities before working on
+our individual tasks.
 
-## Problems Found in AI Output
+We made decisions based on the project requirements and
+course material.
 
-Some AI suggestions needed changes to fit the existing
-project structure.
+We were responsible for writing and reviewing code, running
+the tests, checking the application, fixing problems and making
+sure the final implementation worked together.
 
-We also made sure that the documentation did not describe
-planned features as completed or local emulator testing as
-production verification.
+## Problems found in AI output
 
-## Individual Declaration
+Some AI suggestions needed changes to fit the existing project
+structure and repository interfaces.
 
-Each member is responsible for understanding and explaining
-their own contributions.
+A suggested PowerShell script for updating README.md caused
+formatting problems when copied into the terminal. We corrected
+the script and checked the resulting Git diff.
 
-The files below are examples of their personally contributed
-work during Milestone 2. They are not necessarily all
-AI-assisted files. The full contribution lists are recorded
-in Appendix A of MILESTONE.md.
+Some suggested documentation also needed changes because the
+original development results and clean-clone results were
+different. We recorded them separately using the actual
+verification output.
+
+We checked that incomplete features were not described as
+completed and that local emulator testing was not described
+as production verification.
+
+## Individual declaration
+
+The following files are examples of each member's own
+contributions. Some files were modified by more than one
+member.
+
+The lists do not mean that every listed file was generated
+or reviewed by AI. The complete individual contribution lists
+are available in Appendix A of MILESTONE.md.
 
 ### Naomi Kassaye Tuffa
 
@@ -110,10 +129,13 @@ in Appendix A of MILESTONE.md.
 
 ### Maryamawit Lemma
 
+- lib/core/firebase/firebase_enabled_provider.dart
+- lib/core/firebase/firestore_helpers.dart
 - lib/features/auth/data/firebase_auth_repository.dart
 - lib/features/auth/presentation/providers/auth_providers.dart
 - lib/features/feed/data/firestore_item_repository.dart
 - lib/features/feed/data/dto/item_dto.dart
+- lib/features/feed/data/cached_item_repository.dart
 - lib/features/claim/data/firestore_claim_repository.dart
 - lib/features/claim/data/dto/claim_dto.dart
 - lib/features/claim/presentation/providers/claims_provider.dart
@@ -126,17 +148,18 @@ in Appendix A of MILESTONE.md.
 - test/features/claim/approval_cache_review_test.dart
 - test/flows/student_submits_claim_test.dart
 - test/flows/custodian_approves_claim_test.dart
+- test/flows/cached_feed_offline_test.dart
 
 ### Declaration
 
-| Name | I can explain my contributions | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
+| Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
 | --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3 and N4 | Yes | Naomi Kassaye Tuffa |
-| Solyana Alemseged Zewdie | S1 and S2 | Yes | Solyana Alemseged Zewdie |
-| Meron Mulugeta Mehari | Me1, Me2 and Me3 | Yes | Meron Mulugeta Mehari |
-| Maryamawit Lemma | M1, M2 and M3 | Yes | Maryamawit Lemma |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3 and N4 contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
+| Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
+| Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
+| Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
 
 Date: 22 December 2026
 
-The Milestone 1 AI usage disclosure remains available
-through the original m1 tag.
+The Milestone 1 disclosure remains available through the
+original m1 tag.
