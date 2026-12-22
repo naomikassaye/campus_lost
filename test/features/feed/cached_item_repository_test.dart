@@ -60,6 +60,26 @@ class _FakeRemoteRepository implements ItemRepository {
   }
 }
 
+class _FailingLocalDataSource implements ItemLocalDataSource {
+  @override
+  Future<List<ItemReport>> readAll() async => [];
+
+  @override
+  Future<void> replaceAll(List<ItemReport> items) async {
+    throw StateError('Cache write failed');
+  }
+
+  @override
+  Future<void> upsert(ItemReport item) async {
+    throw StateError('Cache write failed');
+  }
+
+  @override
+  Future<void> clear() async {
+    throw StateError('Cache clear failed');
+  }
+}
+
 void main() {
   late _FakeRemoteRepository remote;
   late ItemLocalDataSource local;
@@ -102,14 +122,21 @@ void main() {
   test('network failure with empty cache propagates error', () async {
     remote.getAllError = const NetworkException('Offline');
 
-    expect(repository.getAll(), throwsA(isA<NetworkException>()));
+    await expectLater(repository.getAll(), throwsA(isA<NetworkException>()));
   });
 
   test('non-network errors propagate without using cache', () async {
     remote.otherError = StateError('Unexpected failure');
     await local.replaceAll([_item('cached')]);
 
-    expect(repository.getAll(), throwsA(isA<StateError>()));
+    await expectLater(repository.getAll(), throwsA(isA<StateError>()));
+  });
+
+  test('permission errors propagate even when cache has items', () async {
+    remote.otherError = const PermissionException('Access denied');
+    await local.replaceAll([_item('cached')]);
+
+    await expectLater(repository.getAll(), throwsA(isA<PermissionException>()));
   });
 
   test('getById writes returned item to cache', () async {
@@ -137,6 +164,55 @@ void main() {
 
     expect(result.status, ItemStatus.held);
     expect(cached.status, ItemStatus.held);
+    expect(remote.statusUpdates, [('1', ItemStatus.held)]);
+  });
+
+  test('getAll returns remote items when cache write fails', () async {
+    remote.items = [_item('remote')];
+    final failingRepository = CachedItemRepository(
+      remote,
+      _FailingLocalDataSource(),
+    );
+
+    final result = await failingRepository.getAll();
+
+    expect(result.map((item) => item.id), ['remote']);
+  });
+
+  test('getById returns remote item when cache write fails', () async {
+    remote.items = [_item('remote')];
+    final failingRepository = CachedItemRepository(
+      remote,
+      _FailingLocalDataSource(),
+    );
+
+    final result = await failingRepository.getById('remote');
+
+    expect(result?.id, 'remote');
+  });
+
+  test('add returns saved item when cache write fails', () async {
+    final failingRepository = CachedItemRepository(
+      remote,
+      _FailingLocalDataSource(),
+    );
+
+    final result = await failingRepository.add(_item('new'));
+
+    expect(result.id, 'remote-1');
+    expect(remote.addedItems, hasLength(1));
+  });
+
+  test('updateStatus returns updated item when cache write fails', () async {
+    remote.items = [_item('1')];
+    final failingRepository = CachedItemRepository(
+      remote,
+      _FailingLocalDataSource(),
+    );
+
+    final result = await failingRepository.updateStatus('1', ItemStatus.held);
+
+    expect(result.status, ItemStatus.held);
     expect(remote.statusUpdates, [('1', ItemStatus.held)]);
   });
 }

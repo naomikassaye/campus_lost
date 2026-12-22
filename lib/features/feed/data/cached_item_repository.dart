@@ -14,11 +14,19 @@ class CachedItemRepository implements ItemRepository {
   final ItemRepository remote;
   final ItemLocalDataSource local;
 
+  Future<void> _tryCache(Future<void> Function() write) async {
+    try {
+      await write();
+    } catch (_) {
+      // The remote call succeeded, so a cache failure must not fail it.
+    }
+  }
+
   @override
   Future<List<ItemReport>> getAll() async {
     try {
       final items = await remote.getAll();
-      await local.replaceAll(items);
+      await _tryCache(() => local.replaceAll(items));
       return items;
     } on NetworkException {
       final cachedItems = await local.readAll();
@@ -36,7 +44,7 @@ class CachedItemRepository implements ItemRepository {
     final item = await remote.getById(id);
 
     if (item != null) {
-      await local.upsert(item);
+      await _tryCache(() => local.upsert(item));
     }
 
     return item;
@@ -45,14 +53,14 @@ class CachedItemRepository implements ItemRepository {
   @override
   Future<ItemReport> add(ItemReport item) async {
     final savedItem = await remote.add(item);
-    await local.upsert(savedItem);
+    await _tryCache(() => local.upsert(savedItem));
     return savedItem;
   }
 
   @override
   Future<ItemReport> updateStatus(String id, ItemStatus status) async {
     final updatedItem = await remote.updateStatus(id, status);
-    await local.upsert(updatedItem);
+    await _tryCache(() => local.upsert(updatedItem));
     return updatedItem;
   }
 }

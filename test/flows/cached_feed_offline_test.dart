@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/core/theme/theme_mode_provider.dart';
 import 'package:campus_lost/features/feed/data/cached_item_repository.dart';
 import 'package:campus_lost/features/feed/data/in_memory_item_local_data_source.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
@@ -10,6 +11,7 @@ import 'package:campus_lost/features/feed/domain/item_repository.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:campus_lost/features/feed/presentation/feed_screen.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+import 'package:campus_lost/features/profile/data/in_memory_settings_repository.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 
 ItemReport _item() => ItemReport(
@@ -81,5 +83,24 @@ void main() {
 
     expect(find.text('Could not load items.'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  test('saved theme is applied after a restart', () async {
+    final store = InMemorySettingsRepository();
+    final overrides = [settingsRepositoryProvider.overrideWithValue(store)];
+
+    final first = ProviderContainer.test(overrides: overrides);
+
+    await first.read(themeModeProvider.notifier).setMode(ThemeMode.dark);
+    first.dispose();
+
+    final second = ProviderContainer.test(overrides: overrides);
+
+    second.read(themeModeProvider);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(second.read(themeModeProvider), ThemeMode.dark);
+
+    second.dispose();
   });
 }

@@ -7,10 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_lost/app.dart';
 import 'package:campus_lost/firebase_options.dart';
-import 'package:campus_lost/core/firebase/firestore_helpers.dart';
-import 'package:campus_lost/features/feed/data/cached_item_repository.dart';
-import 'package:campus_lost/features/feed/data/firestore_item_repository.dart';
-import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 
 const _useFirebaseEmulator = bool.fromEnvironment(
   'USE_FIREBASE_EMULATOR',
@@ -25,9 +21,7 @@ const _firebaseEmulatorHost = String.fromEnvironment(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-
-  if (isAndroid) {
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
@@ -46,19 +40,5 @@ Future<void> main() async {
     );
   }
 
-  runApp(
-    ProviderScope(
-      overrides: isAndroid
-          ? [
-              itemRepositoryProvider.overrideWith(
-                (ref) => CachedItemRepository(
-                  FirestoreItemRepository(ref.watch(firestoreProvider)),
-                  ref.watch(itemLocalDataSourceProvider),
-                ),
-              ),
-            ]
-          : const [],
-      child: const CampusLostApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: CampusLostApp()));
 }
