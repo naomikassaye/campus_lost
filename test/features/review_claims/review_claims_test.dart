@@ -40,15 +40,23 @@ ClaimRequest _claim(ClaimStatus status) => ClaimRequest(
 class _FailingClaimRepository implements ClaimRepository {
   @override
   Future<List<ClaimRequest>> getAll() async => [];
+
   @override
   Future<List<ClaimRequest>> getForItem(String itemId) async => [];
+
   @override
   Future<List<ClaimRequest>> getForUser(String userId) async => [];
+
   @override
   Future<ClaimRequest> add(ClaimRequest claim) async =>
       throw StateError('boom');
+
   @override
   Future<ClaimRequest> updateStatus(String id, ClaimStatus status) async =>
+      throw StateError('boom');
+
+  @override
+  Future<ClaimRequest> approve(String claimId) async =>
       throw StateError('boom');
 }
 

@@ -7,6 +7,10 @@ import 'package:campus_lost/features/auth/presentation/providers/auth_providers.
 import 'package:campus_lost/features/claim/presentation/providers/claims_provider.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
+import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/core/widgets/empty_view.dart';
+import 'package:campus_lost/core/widgets/error_retry_view.dart';
+import 'package:campus_lost/core/widgets/loading_view.dart';
 
 class MyActivityScreen extends ConsumerWidget {
   const MyActivityScreen({super.key});
@@ -20,15 +24,25 @@ class MyActivityScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('My Activity')),
       body: user == null
-          ? const Center(child: Text('Please sign in to see your activity.'))
+          ? const EmptyView(
+              message: 'Please sign in to see your activity.',
+              icon: Icons.lock_outline,
+            )
           : itemsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) =>
-                  Center(child: Text('Could not load items: $error')),
+              loading: () => const LoadingView(),
+              error: (error, _) => ErrorRetryView(
+                message: describeFailure(error),
+                onRetry: () {
+                  ref.invalidate(itemsProvider);
+                  ref.invalidate(claimsProvider);
+                },
+              ),
               data: (items) => claimsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, stack) =>
-                    Center(child: Text('Could not load claims: $error')),
+                loading: () => const LoadingView(),
+                error: (error, _) => ErrorRetryView(
+                  message: describeFailure(error),
+                  onRetry: () => ref.invalidate(claimsProvider),
+                ),
                 data: (claims) {
                   final myItems = items
                       .where((i) => i.reporterId == user.id)

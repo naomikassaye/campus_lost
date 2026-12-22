@@ -26,9 +26,13 @@ ItemReport _item() => ItemReport(
 );
 
 class _OfflineRemoteRepository implements ItemRepository {
+  bool offline = true;
+
   @override
-  Future<List<ItemReport>> getAll() async =>
-      throw const NetworkException('Offline');
+  Future<List<ItemReport>> getAll() async {
+    if (offline) throw const NetworkException('Offline');
+    return [_item()];
+  }
 
   @override
   Future<ItemReport?> getById(String id) async => null;
@@ -60,15 +64,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cached wallet'), findsOneWidget);
-    expect(find.text('Could not load items.'), findsNothing);
-    expect(find.text('Try again'), findsNothing);
+    expect(find.text('Offline'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
   });
 
   testWidgets('feed shows retry when remote fails and cache is empty', (
     tester,
   ) async {
+    final remote = _OfflineRemoteRepository();
     final repository = CachedItemRepository(
-      _OfflineRemoteRepository(),
+      remote,
       InMemoryItemLocalDataSource(),
     );
 
@@ -81,8 +86,15 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Could not load items.'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    remote.offline = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cached wallet'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
   });
 
   test('saved theme is applied after a restart', () async {

@@ -9,6 +9,9 @@ import 'package:campus_lost/features/feed/presentation/providers/items_provider.
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/item_details/presentation/place_section.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
+import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/core/widgets/error_retry_view.dart';
+import 'package:campus_lost/core/widgets/loading_view.dart';
 
 class ItemDetailsScreen extends ConsumerWidget {
   const ItemDetailsScreen({required this.itemId, super.key});
@@ -23,9 +26,11 @@ class ItemDetailsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Item Details')),
       body: itemAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            Center(child: Text('Something went wrong: $error')),
+        loading: () => const LoadingView(),
+        error: (error, _) => ErrorRetryView(
+          message: describeFailure(error),
+          onRetry: () => ref.invalidate(itemsProvider),
+        ),
         data: (item) {
           if (item == null) {
             return const Center(child: Text('Item not found.'));
