@@ -2,7 +2,7 @@
 
 - **Application:** CampusLost
 - **Milestone:** 2 - First pass
-- **Last updated:** 21 December 2026
+- **Last updated:** 22 December 2026
 
 Checked boxes represent items verified during current development. Unchecked boxes identify work requiring completion or further verification before final release.
 
@@ -37,7 +37,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Accessibility widget tests cover Login, Feed and Report Item in light and dark themes.
 - [x] Android and iOS touch-target guidelines are tested.
 - [x] Semantic labels and text contrast are tested.
-- [x] All 34 accessibility tests pass, including 200% text-scaling regression tests.
+- [x] All 42 accessibility tests pass, including 200% text-scaling regression tests.
 - [x] Manual large-text checks have been performed on the Android 17 emulator.
 - [x] First-pass accessibility findings are documented in `ACCESSIBILITY.md`.
 - [x] Coverage summary tool and its six tests are implemented.
@@ -102,16 +102,16 @@ Planned distribution: signed Android APK shared directly with testers and attach
 
 ## 8. Milestone 2 — S3 verification evidence
 
-Verified on 21 December 2026:
+Verified on 22 December 2026:
 
 - Flutter formatting: 6 files checked; no changes required.
 - Static analysis: no issues found.
-- Flutter regression suite: 239 tests passed.
-- Accessibility suite: 34 tests passed.
+- Flutter regression suite: 247 tests passed.
+- Accessibility suite: 42 tests passed.
 - Coverage summary tool: 6 tests passed.
-- Lines found: 2,228.
-- Lines hit: 1,732.
-- Line coverage: 77.74%.
+- Lines found: 2,229.
+- Lines hit: 1,737.
+- Line coverage: 77.93%.
 - Git whitespace check: passed.
 
 These results apply to the S3 feature branch.

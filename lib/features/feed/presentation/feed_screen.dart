@@ -51,7 +51,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     final itemsAsync = ref.watch(itemsProvider);
-    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 24;
+    final enlargedText = MediaQuery.textScalerOf(context).scale(16) > 16;
 
     return Scaffold(
       appBar: AppBar(title: const Text('CampusLost')),
@@ -130,8 +130,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                           '${item.type.label.toUpperCase()} • '
                           '${item.category.label} • ${item.location}\n'
                           '${item.description}',
-                          maxLines: largeText ? null : 3,
-                          overflow: largeText
+                          maxLines: enlargedText ? null : 3,
+                          overflow: enlargedText
                               ? TextOverflow.clip
                               : TextOverflow.ellipsis,
                         ),

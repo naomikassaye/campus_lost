@@ -10,15 +10,13 @@
 
 **Checks:** Labels, focus order, contrast, touch targets, 200% text scaling and colour as the only indicator of a state.
 
-## Audit findings
-
 | # | Screen | Check | What goes wrong | Who is affected | Severity | Fix | Fixed and checked with TalkBack? |
 |---|---|---|---|---|---|---|---|
-| 1 | Feed | Labels | The clear-search icon has no descriptive accessibility label. | Screen-reader users | Makes use harder | Added the `Clear search` tooltip. | Fixed; automated semantic-label and activation tests passed in both themes. |
-| 2 | Feed | Text scale 200% | Category and status dropdowns overflow horizontally when text is enlarged. | Users requiring larger text | Makes use harder | Dropdowns adapt their widths and item heights at increased text sizes. | Fixed; automated tests and emulator visual inspection passed. |
-| 3 | Report Item | Text scale 200% | The category field causes a horizontal layout overflow. | Users requiring larger text | Makes use harder | Expanded dropdown content and adaptive item height and density. | Fixed; automated tests and emulator visual inspection passed. |
-| 4 | Feed | Text scale 200% | Item descriptions are truncated by the three-line subtitle limit. | Users requiring larger text | Makes use harder | Removed the subtitle line restriction when large text is enabled. | Fixed; manually verified that the previously truncated description is readable. |
-| 5 | Report Item | Colour and selected state | Report-type selection relies mainly on background and border styling, making the selected choice less obvious. | Users with colour vision deficiencies and screen-reader users | Makes use harder | Added a visible checkmark and explicit selected-state semantics. | Fixed in code; accessibility regression tests passed. |
+| 1 | Feed | Labels | The clear-search icon lacked a descriptive accessibility label. | Screen-reader users | Makes use harder | Added the `Clear search` tooltip. | Fixed; semantic-label and activation tests passed in both themes. Not yet individually rechecked with TalkBack. |
+| 2 | Feed | Text scale 200% | Category and status dropdowns overflowed horizontally at enlarged text sizes. | Users requiring larger text | Makes use harder | Added adaptive dropdown widths and heights. | Fixed; automated tests and emulator visual checks passed. Not yet individually rechecked with TalkBack. |
+| 3 | Report Item | Text scale 200% | The category field caused a horizontal layout overflow. | Users requiring larger text | Makes use harder | Expanded dropdown content and adapted item height and density. | Fixed; automated interaction tests and emulator visual checks passed. Not yet individually rechecked with TalkBack. |
+| 4 | Feed | Enlarged text | Item descriptions were truncated by the three-line subtitle limit. | Users requiring larger text | Makes use harder | Removed the subtitle line restriction at enlarged text sizes while retaining compact default-size previews. | Fixed; visually verified at 200%; automated tests confirm no paragraph truncation at 125%, 150% and 200% in both themes. Not yet individually rechecked with TalkBack. |
+| 5 | Report Item | Colour and selected state | Report-type selection relied mainly on background and border styling. | Users with colour vision deficiencies and screen-reader users | Makes use harder | Added a visible checkmark and explicit selected-state semantics. | Fixed; direct regression tests verify Lost-to-Found and Found-to-Lost selection, rendered semantics and checkmark visibility in both themes. Not yet individually rechecked with TalkBack. |
 
 ### Severity definitions
 
@@ -44,9 +42,9 @@ Additional tests cover active search controls, found-item form controls and 200%
 | Screen | Tests passed |
 |---|---:|
 | Login | 10 |
-| Feed | 12 |
-| Report Item | 12 |
-| **Total** | **34** |
+| Feed | 18 |
+| Report Item | 14 |
+| **Total** | **42** |
 
 Run the tests using:
 
@@ -54,7 +52,9 @@ Run the tests using:
 flutter test test/accessibility/screen_accessibility_test.dart
 ```
 
-The initial test runs identified missing semantic labels and layout overflows. Following the fixes, all 34 accessibility tests passed.
+The initial test runs identified missing semantic labels and layout overflows. Following the fixes, all 42 accessibility tests passed.
+
+The revised tests additionally verify rendered report-type selection semantics and checkmark visibility, untruncated Feed descriptions at 125%, 150% and 200% text scaling, and interaction with login, search, filtering and reporting controls at 200% text scaling.
 
 ## Manual accessibility checks
 
@@ -91,3 +91,5 @@ Result: `2.0`.
 - Recheck individual spoken labels and selected-state announcements on the final integrated application.
 - Repeat manual checks in both themes.
 - Repeat accessibility tests after Firebase and local-cache integration.
+
+**Peer-review revision:** 22 December 2026.

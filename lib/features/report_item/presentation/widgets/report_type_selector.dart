@@ -71,6 +71,7 @@ class _ReportTypeCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Semantics(
+      key: ValueKey('report-type-$title'),
       selected: isSelected,
       button: true,
       child: InkWell(
