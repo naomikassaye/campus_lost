@@ -1,4 +1,3 @@
-
 import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/feed/domain/item_local_data_source.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
@@ -74,10 +73,18 @@ class CachedItemRepository implements ItemRepository {
 
   @override
   Future<ItemReport?> getById(String id) async {
+    final fetchVersion = _mutationVersion;
     final item = await remote.getById(id);
 
     if (item != null) {
-      await _tryCache(() => local.upsert(item));
+      await _tryCache(() async {
+        // Ignore a response that became stale during the remote request.
+        if (fetchVersion != _mutationVersion) {
+          return;
+        }
+
+        await local.upsert(item);
+      });
     }
 
     return item;

@@ -28,6 +28,7 @@ class _FakeRemoteRepository implements ItemRepository {
   Object? otherError;
 
   Completer<List<ItemReport>>? delayedGetAll;
+  Completer<ItemReport?>? delayedGetById;
 
   final List<ItemReport> addedItems = [];
   final List<(String, ItemStatus)> statusUpdates = [];
@@ -45,8 +46,13 @@ class _FakeRemoteRepository implements ItemRepository {
   }
 
   @override
-  Future<ItemReport?> getById(String id) async =>
-      items.where((item) => item.id == id).firstOrNull;
+  Future<ItemReport?> getById(String id) async {
+    if (delayedGetById != null) {
+      return delayedGetById!.future;
+    }
+
+    return items.where((item) => item.id == id).firstOrNull;
+  }
 
   @override
   Future<ItemReport> add(ItemReport item) async {
@@ -223,6 +229,30 @@ void main() {
     expect(cachedItems.map((item) => item.id), contains('existing'));
     expect(cachedItems.map((item) => item.id), contains(addedItem.id));
   });
+
+  test(
+    'stale getById response cannot overwrite a newer status update',
+    () async {
+      final originalItem = _item('1');
+      remote.items = [originalItem];
+      await local.replaceAll([originalItem]);
+
+      remote.delayedGetById = Completer<ItemReport?>();
+
+      final pendingFetch = repository.getById('1');
+
+      await repository.updateStatus('1', ItemStatus.claimed);
+
+      expect((await local.readAll()).single.status, ItemStatus.claimed);
+
+      // Complete the older fetch with its stale held-status item.
+      remote.delayedGetById!.complete(originalItem);
+      await pendingFetch;
+
+      // The stale response must not overwrite the newer cached status.
+      expect((await local.readAll()).single.status, ItemStatus.claimed);
+    },
+  );
 
   test('getAll returns remote items when cache write fails', () async {
     remote.items = [_item('remote')];
