@@ -7,6 +7,10 @@ import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
+import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/core/widgets/empty_view.dart';
+import 'package:campus_lost/core/widgets/error_retry_view.dart';
+import 'package:campus_lost/core/widgets/loading_view.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
@@ -79,35 +83,23 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           _buildFilters(),
           Expanded(
             child: itemsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Could not load items.'),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      onPressed: () => ref.invalidate(itemsProvider),
-                      child: const Text('Try again'),
-                    ),
-                  ],
-                ),
+              loading: () => const LoadingView(),
+              error: (error, _) => ErrorRetryView(
+                message: describeFailure(error),
+                onRetry: () => ref.invalidate(itemsProvider),
               ),
               data: (items) {
                 final filteredItems = _filterItems(items);
-
                 if (items.isEmpty) {
-                  return const Center(
-                    child: Text('No items have been reported yet.'),
-                  );
+                  return const EmptyView(message: 'No items have been reported yet.');
                 }
-
                 if (filteredItems.isEmpty) {
-                  return const Center(
-                    child: Text('No items match your search or filters.'),
+                  return const EmptyView(
+                    message: 'No items match your search or filters.',
+                    icon: Icons.search_off,
                   );
                 }
-
+                
                 return ListView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: filteredItems.length,
