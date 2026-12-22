@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campus_lost/core/errors/app_exception.dart';
@@ -25,14 +27,21 @@ class _FakeRemoteRepository implements ItemRepository {
   NetworkException? getAllError;
   Object? otherError;
 
+  Completer<List<ItemReport>>? delayedGetAll;
+
   final List<ItemReport> addedItems = [];
   final List<(String, ItemStatus)> statusUpdates = [];
 
   @override
   Future<List<ItemReport>> getAll() async {
+    if (delayedGetAll != null) {
+      return delayedGetAll!.future;
+    }
+
     if (getAllError != null) throw getAllError!;
     if (otherError != null) throw otherError!;
-    return items;
+
+    return List<ItemReport>.of(items);
   }
 
   @override
@@ -165,6 +174,54 @@ void main() {
     expect(result.status, ItemStatus.held);
     expect(cached.status, ItemStatus.held);
     expect(remote.statusUpdates, [('1', ItemStatus.held)]);
+  });
+
+  test(
+    'stale getAll response cannot overwrite a newer status update',
+    () async {
+      remote.items = [_item('1')];
+
+      final staleSnapshot = List<ItemReport>.of(remote.items);
+      remote.delayedGetAll = Completer<List<ItemReport>>();
+
+      final pendingFetch = repository.getAll();
+
+      await repository.updateStatus('1', ItemStatus.claimed);
+
+      expect((await local.readAll()).single.status, ItemStatus.claimed);
+
+      remote.delayedGetAll!.complete(staleSnapshot);
+      await pendingFetch;
+
+      expect((await local.readAll()).single.status, ItemStatus.claimed);
+    },
+  );
+
+  test('stale getAll response cannot remove a newly added item', () async {
+    remote.items = [_item('existing')];
+
+    // Seed the cache before starting the delayed fetch.
+    await local.replaceAll([_item('existing')]);
+
+    final staleSnapshot = List<ItemReport>.of(remote.items);
+    remote.delayedGetAll = Completer<List<ItemReport>>();
+
+    final pendingFetch = repository.getAll();
+
+    final addedItem = await repository.add(_item('new'));
+
+    expect(
+      (await local.readAll()).map((item) => item.id),
+      contains(addedItem.id),
+    );
+
+    remote.delayedGetAll!.complete(staleSnapshot);
+    await pendingFetch;
+
+    final cachedItems = await local.readAll();
+
+    expect(cachedItems.map((item) => item.id), contains('existing'));
+    expect(cachedItems.map((item) => item.id), contains(addedItem.id));
   });
 
   test('getAll returns remote items when cache write fails', () async {

@@ -1,3 +1,4 @@
+
 import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/feed/domain/item_local_data_source.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
@@ -8,25 +9,57 @@ import 'package:campus_lost/features/feed/domain/item_status.dart';
 ///
 /// If fetching all remote items fails due to a network error, cached
 /// items are returned when available. Other errors are propagated.
+///
+/// Cache writes are best-effort: if local storage fails, successful remote
+/// operations still return their remote results.
 class CachedItemRepository implements ItemRepository {
   CachedItemRepository(this.remote, this.local);
 
   final ItemRepository remote;
   final ItemLocalDataSource local;
 
+  /// Changes whenever a successful remote mutation occurs.
+  ///
+  /// A getAll request captures this value when it starts. If a mutation
+  /// completes before that request returns, its old snapshot must not
+  /// replace the newer cache contents.
+  int _mutationVersion = 0;
+
+  /// Serializes cache writes so an older replaceAll cannot finish after
+  /// and overwrite a newer mutation's upsert.
+  Future<void> _cacheWriteQueue = Future<void>.value();
+
   Future<void> _tryCache(Future<void> Function() write) async {
+    final nextWrite = _cacheWriteQueue.then((_) => write());
+
+    // Keep the queue usable even if a cache operation fails.
+    _cacheWriteQueue = nextWrite.catchError((Object _) {});
+
     try {
-      await write();
+      await nextWrite;
     } catch (_) {
-      // The remote call succeeded, so a cache failure must not fail it.
+      // Remote operation succeeded, so a cache failure must not fail it.
     }
   }
 
   @override
   Future<List<ItemReport>> getAll() async {
+    final fetchVersion = _mutationVersion;
+
     try {
       final items = await remote.getAll();
-      await _tryCache(() => local.replaceAll(items));
+
+      await _tryCache(() async {
+        // Check when the write reaches the queue, not just when the
+        // remote response arrives. A mutation may have happened while
+        // this cache write was waiting.
+        if (fetchVersion != _mutationVersion) {
+          return;
+        }
+
+        await local.replaceAll(items);
+      });
+
       return items;
     } on NetworkException {
       final cachedItems = await local.readAll();
@@ -53,6 +86,10 @@ class CachedItemRepository implements ItemRepository {
   @override
   Future<ItemReport> add(ItemReport item) async {
     final savedItem = await remote.add(item);
+
+    // Invalidate any getAll snapshot that started before this mutation.
+    _mutationVersion++;
+
     await _tryCache(() => local.upsert(savedItem));
     return savedItem;
   }
@@ -60,6 +97,10 @@ class CachedItemRepository implements ItemRepository {
   @override
   Future<ItemReport> updateStatus(String id, ItemStatus status) async {
     final updatedItem = await remote.updateStatus(id, status);
+
+    // Invalidate any getAll snapshot that started before this mutation.
+    _mutationVersion++;
+
     await _tryCache(() => local.upsert(updatedItem));
     return updatedItem;
   }
