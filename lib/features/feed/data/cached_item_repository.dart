@@ -41,6 +41,21 @@ class CachedItemRepository implements ItemRepository {
     }
   }
 
+  Future<void> recordConfirmedStatusMutation(
+    String id,
+    ItemStatus status,
+  ) async {
+    _mutationVersion++;
+
+    await _tryCache(() async {
+      final items = await local.readAll();
+      final item = items.where((item) => item.id == id).firstOrNull;
+      if (item != null) {
+        await local.upsert(item.copyWith(status: status));
+      }
+    });
+  }
+
   @override
   Future<List<ItemReport>> getAll() async {
     final fetchVersion = _mutationVersion;
