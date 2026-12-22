@@ -38,20 +38,28 @@ final itemRepositoryProvider = Provider<ItemRepository>((ref) {
 class ItemsNotifier extends AsyncNotifier<List<ItemReport>> {
   @override
   Future<List<ItemReport>> build() {
-    ref.watch(currentUserProvider.select((user) => user?.id));
+    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+    if (ref.watch(firebaseEnabledProvider) && userId == null) {
+      return Future.value(const <ItemReport>[]);
+    }
     return ref.watch(itemRepositoryProvider).getAll();
   }
 
   Future<void> add(ItemReport item) async {
     await ref.read(itemRepositoryProvider).add(item);
-    ref.invalidateSelf();
-    await future;
+    await _refresh();
   }
 
   Future<void> updateStatus(String id, ItemStatus status) async {
     await ref.read(itemRepositoryProvider).updateStatus(id, status);
+    await _refresh();
+  }
+
+  Future<void> _refresh() async {
     ref.invalidateSelf();
-    await future;
+    try {
+      await future;
+    } catch (_) {}
   }
 }
 

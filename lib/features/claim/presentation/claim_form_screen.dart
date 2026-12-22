@@ -8,6 +8,10 @@ import 'package:campus_lost/features/auth/presentation/providers/auth_providers.
 import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/presentation/providers/claims_provider.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/core/widgets/empty_view.dart';
+import 'package:campus_lost/core/widgets/error_retry_view.dart';
+import 'package:campus_lost/core/widgets/loading_view.dart';
 
 class ClaimFormScreen extends ConsumerStatefulWidget {
   const ClaimFormScreen({required this.itemId, super.key});
@@ -49,12 +53,11 @@ class _ClaimFormScreenState extends ConsumerState<ClaimFormScreen> {
 
     try {
       await ref.read(claimsProvider.notifier).add(claim);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Failed to submit claim.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(describeFailure(error))));
       return;
     } finally {
       if (mounted) {
@@ -84,36 +87,41 @@ class _ClaimFormScreenState extends ConsumerState<ClaimFormScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Claim Item')),
       body: itemAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            const Center(child: Text('Could not load item.')),
+        loading: () => const LoadingView(),
+        error: (error, _) => ErrorRetryView(
+          message: describeFailure(error),
+          onRetry: () => ref.invalidate(itemsProvider),
+        ),
         data: (item) {
           if (item == null) {
-            return const Center(child: Text('Item not found.'));
+            return const EmptyView(message: 'Item not found.');
           }
 
           if (!item.isClaimable) {
-            return const Center(
-              child: Text('This item is no longer available to claim.'),
+            return const EmptyView(
+              message: 'This item is no longer available to claim.',
             );
           }
 
           if (user == null) {
-            return const Center(
-              child: Text('Please sign in to claim this item.'),
+            return const EmptyView(
+              message: 'Please sign in to claim this item.',
+              icon: Icons.lock_outline,
             );
           }
 
           if (item.reporterId == user.id) {
-            return const Center(
-              child: Text('You cannot claim an item you reported.'),
+            return const EmptyView(
+              message: 'You cannot claim an item you reported.',
             );
           }
 
           return claimsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stackTrace) =>
-                const Center(child: Text('Could not load claims.')),
+            loading: () => const LoadingView(),
+            error: (error, _) => ErrorRetryView(
+              message: describeFailure(error),
+              onRetry: () => ref.invalidate(claimsProvider),
+            ),
             data: (claims) {
               final alreadyClaimed = claims.any(
                 (claim) =>
@@ -122,10 +130,8 @@ class _ClaimFormScreenState extends ConsumerState<ClaimFormScreen> {
               );
 
               if (alreadyClaimed) {
-                return const Center(
-                  child: Text(
-                    'You have already submitted a claim for this item.',
-                  ),
+                return const EmptyView(
+                  message: 'You have already submitted a claim for this item.',
                 );
               }
 

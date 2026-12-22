@@ -25,22 +25,11 @@ class ReviewActionsNotifier extends Notifier<bool> {
     if (state) return false;
     state = true;
     try {
-      final others = await ref
-          .read(claimRepositoryProvider)
-          .getForItem(claim.itemId);
-      for (final other in others) {
-        if (other.id != claim.id && other.status == ClaimStatus.pending) {
-          await ref
-              .read(claimsProvider.notifier)
-              .updateStatus(other.id, ClaimStatus.rejected);
-        }
-      }
-      await ref
-          .read(claimsProvider.notifier)
-          .updateStatus(claim.id, ClaimStatus.approved);
-      await ref
-          .read(itemsProvider.notifier)
-          .updateStatus(claim.itemId, ItemStatus.claimed);
+      await ref.read(claimsProvider.notifier).approve(claim.id);
+      ref.invalidate(itemsProvider);
+      try {
+        await ref.read(itemsProvider.future);
+      } catch (_) {}
       state = false;
       return true;
     } catch (_) {

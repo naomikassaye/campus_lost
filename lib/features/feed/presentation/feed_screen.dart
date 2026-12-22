@@ -93,7 +93,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               data: (items) {
                 final filteredItems = _filterItems(items);
                 if (items.isEmpty) {
-                  return const EmptyView(message: 'No items have been reported yet.');
+                  return const EmptyView(
+                    message: 'No items have been reported yet.',
+                  );
                 }
                 if (filteredItems.isEmpty) {
                   return const EmptyView(
@@ -101,7 +103,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     icon: Icons.search_off,
                   );
                 }
-                
+
                 return ListView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: filteredItems.length,

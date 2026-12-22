@@ -7,4 +7,5 @@ abstract interface class ClaimRepository {
   Future<List<ClaimRequest>> getForUser(String userId);
   Future<ClaimRequest> add(ClaimRequest claim);
   Future<ClaimRequest> updateStatus(String id, ClaimStatus status);
+  Future<ClaimRequest> approve(String claimId);
 }

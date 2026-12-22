@@ -8,9 +8,14 @@ import 'package:campus_lost/features/claim/data/in_memory_claim_repository.dart'
 import 'package:campus_lost/features/claim/domain/claim_repository.dart';
 import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/domain/claim_status.dart';
+import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 
 final claimRepositoryProvider = Provider<ClaimRepository>((ref) {
-  if (!ref.watch(firebaseEnabledProvider)) return InMemoryClaimRepository();
+  if (!ref.watch(firebaseEnabledProvider)) {
+    return InMemoryClaimRepository(
+      itemRepository: ref.watch(itemRepositoryProvider),
+    );
+  }
   return FirestoreClaimRepository(ref.watch(firestoreProvider));
 });
 
@@ -28,14 +33,24 @@ class ClaimsNotifier extends AsyncNotifier<List<ClaimRequest>> {
 
   Future<void> add(ClaimRequest claim) async {
     await ref.read(claimRepositoryProvider).add(claim);
-    ref.invalidateSelf();
-    await future;
+    await _refresh();
   }
 
   Future<void> updateStatus(String id, ClaimStatus status) async {
     await ref.read(claimRepositoryProvider).updateStatus(id, status);
+    await _refresh();
+  }
+
+  Future<void> _refresh() async {
     ref.invalidateSelf();
-    await future;
+    try {
+      await future;
+    } catch (_) {}
+  }
+
+  Future<void> approve(String id) async {
+    await ref.read(claimRepositoryProvider).approve(id);
+    await _refresh();
   }
 }
 
