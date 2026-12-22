@@ -627,8 +627,8 @@ Verified on 22 December 2026:
 | Accessibility tests (included in Flutter total) | 42 passed |
 | Firestore security rules tests | 58 passed |
 | Static analysis | No issues found |
-| Lines covered | 1,848 of 2,364 |
-| Line coverage | 78.17% |
+| Lines covered | 1,849 of 2,364 |
+| Line coverage | 78.21% |
 
 To generate the coverage summary:
 
@@ -759,3 +759,5 @@ services, retention and deletion are documented in
 - Full accessibility rechecks on the final integrated application
   remain follow-up work.
 - Production release signing and distribution remain pending.
+
+Clean-clone verification at commit d5d7804 confirmed the documented setup, Android launch, 279 Flutter tests and 58 Firestore security tests. Final main verification remains pending.

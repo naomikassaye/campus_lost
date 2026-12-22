@@ -52,7 +52,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Test camera and photo selection when permissions are refused.
 - [ ] Run `flutter analyze --fatal-infos` on the final integrated commit.
 - [ ] Run `flutter test --coverage` and record the results in `MILESTONE.md`.
-- [ ] Verify the README setup instructions from a clean clone using the course toolchain.
+- [x] Verify the README setup instructions from a clean clone using the course toolchain.
 
 ## 4. Permissions and privacy
 
@@ -115,8 +115,8 @@ Verified on 22 December 2026:
 | Coverage summary tool | 6 tests passed |
 | Firestore security rules | 58 tests passed |
 | Lines found | 2,364 |
-| Lines hit | 1,848 |
-| Line coverage | 78.17% |
+| Lines hit | 1,849 |
+| Line coverage | 78.21% |
 
 The accessibility and coverage-tool tests are included in
 the Flutter regression suite.
@@ -159,3 +159,5 @@ verification before the m2 tag is created.
 
 Production deployment, signing, distribution and outstanding
 release checks are not established by these development tests.
+
+Clean-clone verification at commit d5d7804 confirmed the documented setup, Android launch, 279 Flutter tests and 58 Firestore security tests. Final main verification remains pending.

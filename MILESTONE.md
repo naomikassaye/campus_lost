@@ -346,6 +346,25 @@ test suite.
 - Authorization and atomic batch rollback.
 - Accessibility guidelines and large-text regressions.
 
+### Clean-clone verification
+
+A fresh GitHub clone of commit d5d7804 was verified on
+22 December 2026 using the documented setup instructions.
+
+- Flutter 3.47.7 and Dart 3.13.5.
+- Dependency installation: successful.
+- Android application build and launch: successful.
+- Static analysis: no issues found (91.2 seconds).
+- Flutter tests: 279 passed (57 seconds).
+- Firestore rules tests: 58 passed, zero failures and skips.
+- Lines found: 2364.
+- Lines hit: 1849.
+- Line coverage: 78.21%.
+
+Coverage differed by one executed line between the original
+integrated run and the clean-clone run. Both runs passed all
+tests.
+
 ## 8. Manual integration verification
 
 The following checks were completed using the Android emulator
@@ -384,13 +403,10 @@ The self-assessment follows the Milestone 2 mini-rubric.
 | --- | --- | --- | --- |
 | Local persistence correct across restarts | 2 | 2 | Drift persistence tests, cached item browsing, theme restoration and cache maintenance verified. |
 | REST and Firebase behind interfaces with loading and error states | 2 | 2 | Repository interfaces, implementations, test doubles and async states are integrated and tested. |
-| Data-layer and flow tests passing | 2 | 2 | 279 Flutter tests and 58 Firestore rules tests passed, with 78.17% line coverage and clean analysis. |
-| README setup works from a clean clone | 1 | Pending | Setup instructions are updated; final clean-clone verification remains pending. |
+| Data-layer and flow tests passing | 2 | 2 | 279 Flutter tests and 58 Firestore rules tests passed, with 78.21% line coverage in the clean checkout and clean analysis. |
+| README setup works from a clean clone | 1 | 1 | Verified dependency installation, analysis, tests and Android launch from a fresh GitHub clone. |
 
-Current verified group self-score: 6/7.
-
-Target group self-score following successful clean-clone
-verification: 7/7.
+Group self-score: 7/7.
 
 The individual oral check is worth three additional points
 and is assessed by the TA. The team does not award itself
