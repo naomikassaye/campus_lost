@@ -21,7 +21,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Firebase initialization is configured for Android.
 - [x] Firebase emulator configuration is controlled through `USE_FIREBASE_EMULATOR` and `FIREBASE_EMULATOR_HOST`.
 - [x] Android emulator backend configuration supports host `10.0.2.2`, Authentication port `9099` and Firestore port `8081`.
-- [x] Firestore security rules are implemented and covered by 56 passing local emulator security tests.
+- [x] Firestore security rules are implemented, with 56 passing local emulator security tests recorded in the README. Retest on the final integrated commit.
 - [x] Nominatim lookups are restricted to three predefined public AAU campus IDs and initiated on user request.
 - [x] Nominatim integration uses application-identifying request headers and OpenStreetMap attribution.
 - [ ] Complete development and production build flavours.
@@ -117,3 +117,13 @@ Verified on 22 December 2026:
 These results apply to the S3 feature branch.
 Final integrated verification will be performed before
 the Milestone 2 submission tag.
+
+This checklist describes the project as a whole, including
+previously merged Milestone 2 pull requests.
+
+The Android identity, manifest permissions, Firebase setup,
+privacy disclosures and REST configuration were rechecked
+against main at commit `c216ac0` on 22 December 2026.
+
+All integration-dependent checks and test results must be
+reverified on the final Milestone 2 submission commit.

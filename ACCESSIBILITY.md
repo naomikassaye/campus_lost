@@ -85,6 +85,14 @@ Result: `2.0`.
 - Three-line subtitle truncation concealed item-description information at enlarged text sizes.
 - Report-type selection needed a clearer visual indicator independent of colour.
 
+## Other accessibility checks
+
+- Touch targets: No failures were found in the automated Android
+  and iOS tap-target checks for the three audited screens.
+- Focus order: TalkBack navigation was exercised on the emulator.
+  No confirmed focus-order defect was identified; a complete
+  per-screen focus-order recheck remains pending.
+
 ## Follow-up before final submission
 
 - Extend accessibility verification to the remaining application screens.
