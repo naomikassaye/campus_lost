@@ -3,20 +3,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
 import 'package:campus_lost/core/firebase/firestore_helpers.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
+import 'package:campus_lost/features/feed/data/cached_item_repository.dart';
 import 'package:campus_lost/features/feed/data/firestore_item_repository.dart';
 import 'package:campus_lost/features/feed/data/in_memory_item_repository.dart';
+import 'package:campus_lost/features/feed/data/local/item_local_data_source_factory.dart';
+import 'package:campus_lost/features/feed/domain/item_local_data_source.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_repository.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
+
+final itemLocalDataSourceProvider = Provider<ItemLocalDataSource>((ref) {
+  final source = createItemLocalDataSource();
+
+  ref.onDispose(() {
+    closeItemLocalDataSource(source);
+  });
+
+  return source;
+});
 
 final remoteItemRepositoryProvider = Provider<ItemRepository>((ref) {
   if (!ref.watch(firebaseEnabledProvider)) return InMemoryItemRepository();
   return FirestoreItemRepository(ref.watch(firestoreProvider));
 });
 
-final itemRepositoryProvider = Provider<ItemRepository>(
-  (ref) => ref.watch(remoteItemRepositoryProvider),
-);
+final itemRepositoryProvider = Provider<ItemRepository>((ref) {
+  final remote = ref.watch(remoteItemRepositoryProvider);
+
+  if (!ref.watch(firebaseEnabledProvider)) return remote;
+
+  return CachedItemRepository(remote, ref.watch(itemLocalDataSourceProvider));
+});
 
 class ItemsNotifier extends AsyncNotifier<List<ItemReport>> {
   @override

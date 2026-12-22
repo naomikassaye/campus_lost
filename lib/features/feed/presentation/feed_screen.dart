@@ -55,6 +55,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     final itemsAsync = ref.watch(itemsProvider);
+    final enlargedText = MediaQuery.textScalerOf(context).scale(16) > 16;
 
     return Scaffold(
       appBar: AppBar(title: const Text('CampusLost')),
@@ -71,6 +72,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 suffixIcon: _searchController.text.isEmpty
                     ? null
                     : IconButton(
+                        tooltip: 'Clear search',
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
@@ -120,8 +122,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                           '${item.type.label.toUpperCase()} • '
                           '${item.category.label} • ${item.location}\n'
                           '${item.description}',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: enlargedText ? null : 3,
+                          overflow: enlargedText
+                              ? TextOverflow.clip
+                              : TextOverflow.ellipsis,
                         ),
                         trailing: Text(item.status.label),
                         isThreeLine: true,
@@ -141,6 +145,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Widget _buildFilters() {
+    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 24;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Wrap(
@@ -148,6 +154,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         runSpacing: 8,
         children: [
           DropdownButton<ReportType?>(
+            isExpanded: largeText,
+            itemHeight: largeText ? null : kMinInteractiveDimension,
             value: _typeFilter,
             hint: const Text('Type'),
             items: [
@@ -167,6 +175,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             },
           ),
           DropdownButton<ItemCategory?>(
+            isExpanded: largeText,
+            itemHeight: largeText ? null : kMinInteractiveDimension,
             value: _categoryFilter,
             hint: const Text('Category'),
             items: [
@@ -186,6 +196,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             },
           ),
           DropdownButton<ItemStatus?>(
+            isExpanded: largeText,
+            itemHeight: largeText ? null : kMinInteractiveDimension,
             value: _statusFilter,
             hint: const Text('Status'),
             items: [
