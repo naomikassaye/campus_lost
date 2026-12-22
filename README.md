@@ -9,21 +9,25 @@ with campus custodians.
 
 ## Project Status
 
-Milestone 2 — Persistence and Remote Data Integration
+Milestone 2 - Persistence and Remote Data Integration
 
-The application is built using Flutter and follows a feature-based
-architecture with repository interfaces separating presentation,
-domain, and data layers.
-The shared foundation and Firebase bootstrap are complete.
-Application-specific Firestore security rules have been implemented
-and verified locally with 56 passing emulator security tests.
+CampusLost follows a feature-based Flutter architecture with
+repository interfaces separating presentation, domain and data.
 
-The campus map REST integration is implemented and verified
-on Android. Theme preference persistence has also been implemented.
+The integrated Milestone 2 implementation includes:
 
-Firebase repository integration and offline item cache integration
-remain in progress. Production deployment of the application-specific
-Firestore rules remains pending.
+- Firebase Authentication and Firestore repositories on Android.
+- Student and custodian workflows with role-based access.
+- Firestore security rules verified through local emulator tests.
+- Drift/SQLite item caching and offline Feed browsing.
+- SharedPreferences theme persistence.
+- Campus location lookup through OpenStreetMap Nominatim.
+- Atomic batched claim approval.
+- Loading, empty, error and retry states.
+- Accessibility regression tests and coverage reporting.
+
+Production deployment of the application-specific Firestore
+rules remains pending.
 
 ## Technology Stack
 
@@ -248,25 +252,27 @@ Do not expose Firebase emulator ports to public networks.
 
 ## Test Accounts
 
-The following synthetic accounts are used for development:
+Cloud Firebase accounts and local emulator accounts are separate.
+Cloud accounts are not automatically copied into the Emulator Suite.
 
-| Email | Role |
-| --- | --- |
-| student@aau.edu.et | Student |
-| custodian@aau.edu.et | Custodian |
+For local Android testing:
 
-Cloud Firebase test account passwords are shared privately
-with authorized team members and are not stored in this
-repository.
+1. Start the Authentication and Firestore emulators.
+2. Launch CampusLost with USE_FIREBASE_EMULATOR=true.
+3. Register a synthetic student account through the application.
+4. For custodian testing, register another synthetic account and
+   assign its custodian role through the local Firestore Emulator UI.
+5. Sign in again to load the updated role.
 
-Cloud accounts are separate from local emulator accounts.
-They are not automatically copied into the Emulator Suite.
+Administrator role assignment is for authorized setup only.
+Ordinary application users cannot grant themselves custodian
+privileges through the client.
 
-At the Firebase bootstrap stage, the application still uses
-the existing in-memory authentication repository.
+Use disposable test credentials and never commit passwords.
 
-The M1 mock authentication accounts remain available for
-testing until the Firebase repository integration is complete.
+Android uses Firebase-backed repositories when Firebase is
+initialized. Other platforms retain the mock-backed development
+workflow.
 
 ## REST Integration
 
@@ -420,41 +426,74 @@ The rules enforce:
 Students must query claims using their own claimant ID.
 Custodians may retrieve all claims.
 
-The rules have passed 56 local emulator security tests.
+The rules have passed 58 local emulator security tests.
 Production deployment remains pending review.
 
 
 ## Project Structure
 
-```text
-lib/
-├── app.dart
-├── main.dart
-├── firebase_options.dart
-├── core/
-│   ├── errors/
-│   ├── router/
-│   └── widgets/
-└── features/
-    ├── auth/
-    ├── feed/
-    ├── item_details/
-    └── profile/
+    lib/
+      app.dart
+      main.dart
+      firebase_options.dart
+      core/
+        errors/
+        firebase/
+        router/
+        theme/
+        widgets/
+      features/
+        auth/
+        claim/
+        feed/
+        item_details/
+        profile/
+        report_item/
+        review_claims/
 
-test/
-├── core/
-└── features/
+    test/
+      accessibility/
+      core/
+      features/
+      flows/
+      tool/
 
-android/
-firebase.json
-firestore.rules
-```
+    tool/
+      coverage_summary.dart
+      firestore_rules_tests/
 
-This is a simplified overview of the shared foundation
-and Firebase bootstrap structure.
+    android/
+    firebase.json
+    firestore.rules
+    ACCESSIBILITY.md
+    PRIVACY.md
+    RELEASE.md
 
-Feature modules separate domain contracts, data
-implementations, and presentation logic where applicable.
+This is a simplified overview of the integrated project.
+
+Feature modules separate domain contracts, data implementations
+and presentation logic where applicable.
+
+## Local Persistence and Offline Behaviour
+
+Drift/SQLite stores recently retrieved item reports locally.
+The cached repository attempts remote reads first and uses
+available cached items when a network failure occurs.
+
+When cached items are unavailable, the Feed displays an error
+and retry action.
+
+Successful remote mutations update the local cache. Version
+checks and serialized cache writes protect against stale
+responses overwriting newer confirmed mutations.
+
+SharedPreferences stores the theme preference across restarts.
+
+Clearing cached data removes locally cached items without
+deleting remote Firestore records or resetting the theme.
+
+Offline report submission and offline claim synchronization
+are not implemented.
 
 ## Testing and Code Quality
 
@@ -558,32 +597,59 @@ and credentials are not required.
 
 ### Firestore Security Verification
 
-Verified on 19 December 2026:
+Integrated verification on 22 December 2026:
 
-| Test category | Passed |
-| --- | ---: |
-| User profile security | 8 |
-| Item report security | 17 |
-| Claim security and workflow | 22 |
-| Unauthenticated access and default denial | 9 |
-| Total | 56 |
+- Security rules tests passed: 58.
+- Failed tests: 0.
+- Skipped tests: 0.
 
-- Failed tests: 0
-- Skipped tests: 0
-- Test duration: approximately 9.1 seconds
-- Exit code: 0
+The suite includes two additional tests covering atomic claim
+approval and rollback when a batched operation is rejected.
+
+The application approves the selected claim, rejects retrieved
+competing pending claims and updates the item status using a
+Firestore write batch.
+
+These tests verify local authorization and the tested atomic
+batch operations. Production deployment remains pending.
+Concurrent claim creation and approval consistency require
+further consideration.
 
 Permission-denied messages are expected during negative tests.
-These tests deliberately attempt operations that security
-rules must reject.
 
-The test results verify the implemented local authorization
-rules. They do not establish production deployment or
-complete backend integration.
+### Integrated Milestone 2 Verification
 
-The claim approval workflow currently involves multiple
-operations. Atomic updates and concurrent approval handling
-remain an integration consideration.
+Verified on 22 December 2026:
+
+| Check | Result |
+| --- | --- |
+| Flutter automated tests | 279 passed |
+| Accessibility tests (included in Flutter total) | 42 passed |
+| Firestore security rules tests | 58 passed |
+| Static analysis | No issues found |
+| Lines covered | 1,848 of 2,364 |
+| Line coverage | 78.17% |
+
+To generate the coverage summary:
+
+    flutter test --coverage
+    dart run tool/coverage_summary.dart
+
+Manual testing on the Android emulator with the local Firebase
+backend confirmed:
+
+- Registration, sign-in and Firestore profile creation.
+- Item reporting, Feed integration and item details.
+- Claim submission and duplicate claim prevention.
+- Custodian approval and item return.
+- Session restoration and theme persistence.
+- Offline Feed browsing under tested emulator conditions.
+- Cache clearing, network recovery and remote data preservation.
+
+See ACCESSIBILITY.md for the first-pass accessibility audit.
+
+These results describe the integrated N4 development branch.
+They must be reverified on the final submission commit.
 
 ## Troubleshooting
 
@@ -676,21 +742,20 @@ services, retention and deletion are documented in
 
 ## Current Limitations
 
-At the current Milestone 2 development stage:
-
-- Firebase is configured for Android only.
-- Real Firebase repository integration is still in progress.
-- Offline item cache integration is still in progress.
+- Firebase is configured for Android only. Other platforms
+  retain the mock-backed development workflow.
+- Production deployment of the application-specific Firestore
+  rules remains pending.
+- Offline browsing is supported for available cached reports,
+  but offline writes and synchronization are not implemented.
 - Campus map lookups are limited to three supported AAU campuses.
-- Application-specific Firestore rules are verified locally,
-  but production deployment remains pending review.
-- Multi-document claim approval and concurrent approval
-  consistency require further integration verification.
+- Concurrent claim creation and approval consistency require
+  further consideration beyond the implemented atomic batch.
 - Account deletion and automatic remote data retention
   mechanisms are not yet implemented.
 - Development and production build flavors are not yet implemented.
 - Cloud photo uploads are not supported.
 - Physical Android device connectivity has not been verified.
-
-These sections will be updated as the remaining Milestone 2
-implementations are merged.
+- Full accessibility rechecks on the final integrated application
+  remain follow-up work.
+- Production release signing and distribution remain pending.

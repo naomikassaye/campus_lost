@@ -1,9 +1,9 @@
-# CampusLost — Privacy and Data Handling
+# CampusLost - Privacy and Data Handling
 
 **Project:** CampusLost
 **Milestone:** 2
-**Version:** First pass (revised)
-**Last updated:** 21 December 2026
+**Version:** First pass (integrated revision)
+**Last updated:** 22 December 2026
 
 ## 1. Purpose
 
@@ -14,9 +14,9 @@ recover belongings through authorized custodians.
 The application processes information necessary for
 these functions.
 
-This document describes the intended Milestone 2 data
-handling arrangements. Backend integration and final
-device verification are still in progress.
+This document describes the integrated Milestone 2 data
+handling arrangements. Backend and device workflows have
+been verified locally. Production deployment remains pending.
 
 ## 2. Data inventory
 
@@ -26,12 +26,12 @@ device verification are still in progress.
 | Email address | Registration and authentication | Firebase Authentication and Firestore user profile | No | Yes, in production | Not yet |
 | Password | Authentication | Processed by Firebase Authentication; not stored in Firestore | No | Yes, in production | Not through the app |
 | User UID and role | Ownership and authorization | Firebase Authentication UID and Firestore profile | No | Yes, in production | Not yet |
-| Item title, description, category and status | Lost and found reporting | Firestore; local item cache integration pending | No for reporting | Yes, in production | Not yet |
-| Item location and handover point | Locate and recover items | Firestore; only predefined public campus IDs are sent to Nominatim for requested lookups | Location required; handover point depends on report type | Yes, in production | Not yet |
+| Item title, description, category and status | Lost and found reporting | Firestore and local Drift item cache | No for reporting | Yes, in production | Not yet |
+| Item location and handover point | Locate and recover items | Firestore and local item cache; only predefined public campus IDs are sent to Nominatim for requested lookups | Location required; handover point depends on report type | Yes, in production | Not yet |
 | Claimant identity, claim message and status | Evaluate ownership claims | Firestore; accessible to the claimant and authorized custodians | No for submitting a claim | Yes, in production | Not yet |
 | Selected item photo | Preview an item image | Device-local handling; cloud image uploads are not implemented | Yes | No transmission currently implemented | Device-local controls |
 | Theme preference | Preserve appearance settings | Local SharedPreferences storage (`theme_mode`) | Yes | Not transmitted to the backend | Can select system theme; no dedicated deletion action |
-| Cached item reports | Provide offline access | Local Drift database; application integration pending | Part of the caching feature | Not applicable to local storage | Clearing through the profile screen is pending |
+| Cached item reports | Provide offline access | Local Drift/SQLite database | Part of the caching feature | Not applicable to local storage | Clear Cached Data action |
 
 Creation timestamps are also retained with profiles,
 reports and claims to support ordering and record
@@ -65,11 +65,11 @@ client access policy:
 Custodian roles are provisioned through authorized
 administrative access, not client registration.
 
-The security rules have been verified using 56 passing
+The security rules have been verified using 58 passing
 automated tests against the local Firestore emulator.
 
-Live deployment and integrated backend verification
-must be recorded separately.
+Integrated backend workflows were also verified on the
+Android emulator. Production deployment remains pending.
 
 Rules implementation: `firestore.rules`
 
@@ -80,8 +80,8 @@ Test implementation:
 
 ### Firebase Authentication and Cloud Firestore
 
-Firebase provides the planned authentication and
-remote database services.
+Firebase provides authentication and remote database
+services in the integrated Android application.
 
 Production Firebase connections use encrypted transport.
 Cloud Firestore provides server-side encryption at rest.
@@ -123,39 +123,44 @@ also receive ordinary network request metadata.
 
 ## 5. Local storage and offline behaviour
 
-The shared cache contract and Drift implementation retain
-at most the 50 newest item reports, ordered by creation date.
+The integrated Drift/SQLite cache retains at most the 50
+newest item reports, ordered by creation date.
 
-The cache limit is defined by `maxCachedItems` in:
+The cache limit is defined by maxCachedItems in:
 
-`lib/features/feed/domain/item_local_data_source.dart`
+lib/features/feed/domain/item_local_data_source.dart
 
-The Drift implementation has passed persistence,
-cache limit and concurrent update tests. Application-level
-integration of the cache is still pending.
+The cached repository attempts remote reads first and
+returns available cached reports following a network
+failure. If no cached reports are available, the Feed
+displays an error and retry action.
+
+Cached reports may include report descriptions, locations,
+handover details, reporter identifiers and item statuses.
 
 The SharedPreferences settings repository persists the
-selected theme locally using the `theme_mode` key.
+selected theme locally using the theme_mode key.
 
 The saved preference is restored when the application
 starts, with the system theme used as the default.
 
 The item cache is not a separate upload of device data,
-and the theme preference remains local to the device.
+and theme preferences remain local to the device.
 
-The local database does not currently have a verified
-application-level encryption mechanism. Information
-cached on the device should therefore be treated as
-accessible to someone with sufficient device access.
+The local database does not have a verified application-level
+encryption mechanism. Cached information should therefore
+be treated as accessible to someone with sufficient device
+access.
 
-The Clear Cached Data action currently removes
-SharedPreferences entries whose keys begin with
-`campus_cache_`. It preserves the saved theme preference.
+The Clear Cached Data action clears the Drift item cache
+and SharedPreferences entries beginning with campus_cache_.
+It preserves the saved theme preference and remote records.
 
-Clearing the Drift item cache through this action is
-pending local persistence integration and verification.
+Offline browsing, theme restoration and cache clearing
+were exercised during integrated Android emulator testing.
 
-Offline report creation and synchronization are deferred.
+Offline report creation, claim submission and synchronization
+are not implemented.
 
 ## 6. Data retention and deletion
 
@@ -170,12 +175,18 @@ accessing Firestore through the client application.
 
 Signing out does not delete remote records.
 
-The current Clear Cached Data action removes local
-SharedPreferences cache entries. It does not delete
-remote Firestore records or the saved theme preference.
+The Clear Cached Data action removes locally cached item
+reports and designated SharedPreferences cache entries.
+It does not delete remote Firestore records or the saved
+theme preference.
 
-Removal of locally cached item reports through this
-action remains pending Drift integration.
+Integrated emulator testing confirmed cache clearing,
+theme preservation and recovery of remote item records
+after reconnection.
+
+This action is not a complete device-data erasure mechanism.
+Firebase SDK-managed data and other device-local files are
+not covered by this guarantee.
 
 A formal retention policy and authorized account and
 remote data deletion mechanism remain future improvements.
@@ -196,36 +207,36 @@ identified in the current project setup.
 
 ## 8. Relevant source files
 
-- `firestore.rules`
-- `firebase.json`
-- `lib/main.dart`
-- `android/app/src/debug/AndroidManifest.xml`
-- `lib/features/auth/domain/auth_user.dart`
-- `lib/features/feed/domain/item_report.dart`
-- `lib/features/feed/domain/item_local_data_source.dart`
-- `lib/features/claim/domain/claim_request.dart`
-- `lib/features/report_item/presentation/report_item_screen.dart`
-- `tool/firestore_rules_tests/firestore.rules.test.mjs`
-
-Additional repository and integration implementation
-paths will be documented as the remaining feature PRs
-are merged.
+- firestore.rules
+- firebase.json
+- lib/main.dart
+- android/app/src/debug/AndroidManifest.xml
+- lib/features/auth/domain/auth_user.dart
+- lib/features/auth/presentation/providers/auth_providers.dart
+- lib/features/feed/domain/item_report.dart
+- lib/features/feed/domain/item_local_data_source.dart
+- lib/features/feed/data/cached_item_repository.dart
+- lib/features/feed/presentation/providers/items_provider.dart
+- lib/features/claim/domain/claim_request.dart
+- lib/features/claim/data/firestore_claim_repository.dart
+- lib/features/claim/presentation/providers/claims_provider.dart
+- lib/features/profile/data/combined_cache_maintenance.dart
+- lib/features/profile/presentation/providers/profile_providers.dart
+- lib/features/report_item/presentation/report_item_screen.dart
+- tool/firestore_rules_tests/firestore.rules.test.mjs
 
 ## 9. Remaining privacy work
 
-- Verify the deployed Firestore rules.
-- Verify real Firebase registration and session recovery.
-- Verify role-specific Firestore queries.
-- Verify integrated Drift cache and theme persistence
-  across application restarts on a device.
-- Verify that the Clear Cached Data action removes Drift
-  item reports while preserving the saved theme preference
-  and remote Firestore records after integration.
-- Reverify campus-only lookup restrictions after final
-  application integration.
+- Deploy and verify the approved production Firestore rules.
+- Reverify authorization and data handling in the production
+  environment before distribution.
+- Review local cache protection and application-level encryption.
+- Review Firebase SDK-managed storage and sign-out behaviour.
 - Establish an appropriate retention and deletion policy.
-- Address concurrent claim approval and multi-document
-  update consistency during M3 backend integration.
+- Address concurrent claim creation and approval consistency
+  beyond the implemented atomic approval batch.
+- Review aggregate Nominatim request limits before wider use.
+- Reverify privacy disclosures on the final release build.
 
 ## 10. References
 
