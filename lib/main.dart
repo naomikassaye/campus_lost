@@ -21,8 +21,6 @@ const _firebaseEmulatorHost = String.fromEnvironment(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Firebase is currently configured for Android only.
-  // Other platforms retain the existing mock-backed development workflow.
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
