@@ -21,10 +21,11 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Firebase initialization is configured for Android.
 - [x] Firebase emulator configuration is controlled through `USE_FIREBASE_EMULATOR` and `FIREBASE_EMULATOR_HOST`.
 - [x] Android emulator backend configuration supports host `10.0.2.2`, Authentication port `9099` and Firestore port `8081`.
-- [x] Firestore security rules are implemented, with 56 passing local emulator security tests recorded in the README. Retest on the final integrated commit.
+- [x] Firestore security rules are implemented, with 58 passing local emulator security tests, including atomic approval and rollback tests, recorded in the README. Retest on the final integrated commit.
 - [x] Nominatim lookups are restricted to three predefined public AAU campus IDs and initiated on user request.
 - [x] Nominatim integration uses application-identifying request headers and OpenStreetMap attribution.
 - [ ] Complete development and production build flavours.
+- [x] Verified integrated Firebase Authentication and Firestore workflows using local emulators.
 - [ ] Verify production Firebase Authentication and Firestore repository integration.
 - [ ] Deploy and verify the approved Firestore security rules.
 - [ ] Confirm that production builds do not connect to development emulators.
@@ -45,13 +46,13 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Complete accessibility checks for the remaining screens.
 - [ ] Verify both themes on the final integrated application.
 - [ ] Review all user-facing English messages and confirm any additional supported languages before release.
-- [ ] Verify data persistence across application restarts.
-- [ ] Verify offline browsing and network-error recovery.
-- [ ] Verify that clearing the local item cache preserves remote records and theme settings.
+- [x] Verified session restoration, theme persistence and item availability after an Android hot restart.
+- [x] Verified offline browsing and network-error recovery under tested Android emulator conditions.
+- [x] Verified that clearing the local item cache preserves remote records and theme settings.
 - [ ] Test camera and photo selection when permissions are refused.
 - [ ] Run `flutter analyze --fatal-infos` on the final integrated commit.
 - [ ] Run `flutter test --coverage` and record the results in `MILESTONE.md`.
-- [ ] Verify the README setup instructions from a clean clone using the course toolchain.
+- [x] Verified README setup from a clean clone at d5d7804; repeat final automated verification on merged main.
 
 ## 4. Permissions and privacy
 
@@ -63,7 +64,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Review the merged Android release manifest, including plugin-added permissions.
 - [ ] Review camera and photo-picker permission behaviour on supported devices.
 - [ ] Verify debug-only cleartext configuration is not included in the release manifest.
-- [ ] Update the data-safety table after final Firebase and local-storage integration.
+- [x] Updated the data-safety table after Firebase and local-storage integration.
 - [ ] Review the retention policy and authorized account/data deletion mechanism.
 - [ ] Confirm privacy disclosures match any features added before final submission.
 
@@ -97,33 +98,67 @@ Planned distribution: signed Android APK shared directly with testers and attach
 - [ ] Update `README.md`, `PRIVACY.md`, `ACCESSIBILITY.md` and `MILESTONE.md` to match the distributed application.
 - [ ] Update `AI_USAGE.md` with verified AI-assisted changes.
 - [ ] Tag the verified Milestone 2 submission commit as `m2`.
-- [ ] Preserve the existing `m1` tag.
+- [x] Preserve the existing `m1` tag.
 - [ ] Tag the verified final release commit as `final` when the final submission requirements are satisfied.
 
-## 8. Milestone 2 — S3 verification evidence
+## 8. Milestone 2 - Clean-clone verification evidence
 
 Verified on 22 December 2026:
 
-- Flutter formatting: 6 files checked; no changes required.
-- Static analysis: no issues found.
-- Flutter regression suite: 247 tests passed.
-- Accessibility suite: 42 tests passed.
-- Coverage summary tool: 6 tests passed.
-- Lines found: 2,229.
-- Lines hit: 1,737.
-- Line coverage: 77.93%.
-- Git whitespace check: passed.
+| Verification | Result |
+| --- | --- |
+| Flutter version | 3.47.7 |
+| Dart version | 3.13.5 |
+| Static analysis | No issues found |
+| Flutter regression suite | 279 tests passed |
+| Accessibility suite | 42 tests passed |
+| Coverage summary tool | 6 tests passed |
+| Firestore security rules | 58 tests passed |
+| Lines found | 2,364 |
+| Lines hit | 1,849 |
+| Line coverage | 78.21% |
 
-These results apply to the S3 feature branch.
-Final integrated verification will be performed before
-the Milestone 2 submission tag.
+The accessibility and coverage-tool tests are included in
+the Flutter regression suite.
 
-This checklist describes the project as a whole, including
-previously merged Milestone 2 pull requests.
+The Firestore rules tests are a separate emulator-based suite.
+They include two atomic approval and rollback regression tests.
+
+### Manual integrated verification
+
+The Android Studio Medium Phone emulator running Android 17
+(API 37) was used with the local Firebase Emulator Suite.
+
+- [x] Student registration and authentication.
+- [x] Firestore user profile creation.
+- [x] Item reporting, Feed display and item details.
+- [x] Campus map lookup.
+- [x] Student claim submission and duplicate claim prevention.
+- [x] Custodian approval and item status synchronization.
+- [x] Item return workflow.
+- [x] Session restoration and theme persistence.
+- [x] Offline browsing under tested emulator conditions.
+- [x] Local cache clearing and network recovery.
+- [x] Preservation of remote records and theme settings.
+
+### Verification scope
+
+The earlier S3 branch recorded 247 Flutter tests and 77.93%
+line coverage. The integrated N4 results above supersede those
+branch-specific figures.
 
 The Android identity, manifest permissions, Firebase setup,
-privacy disclosures and REST configuration were rechecked
-against main at commit `c216ac0` on 22 December 2026.
+privacy disclosures and REST configuration were previously
+rechecked against main at commit c216ac0.
 
-All integration-dependent checks and test results must be
-reverified on the final Milestone 2 submission commit.
+The original integrated verification was performed on the N4
+branch based on main commit f0d0be2, with 78.17% coverage.
+The clean-clone results above were obtained at d5d7804,
+with 78.21% coverage.
+
+Clean-clone setup was verified at d5d7804. Subsequent changes
+in this PR are documentation only. The automated checks must
+be repeated on the final merged commit before tagging.
+
+Production deployment, signing, distribution and outstanding
+release checks are not established by these development tests.
