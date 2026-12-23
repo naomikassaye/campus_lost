@@ -658,6 +658,43 @@ Subsequent changes in this PR are documentation only.
 Automated verification will be repeated on merged main
 before tagging.
 
+## Continuous integration
+
+CampusLost uses GitHub Actions to run automated quality
+checks through `.github/workflows/ci.yml`.
+
+The workflow runs on pull requests targeting `main`,
+pushes to `main`, pushes of the `final` tag and manual
+workflow requests.
+
+It contains two jobs:
+
+- Flutter analysis, automated tests and line coverage
+  verification with a minimum requirement of 60%.
+- Firestore security rules tests against the local
+  Firebase emulator.
+
+The workflow uses the course toolchain, Flutter 3.47.7.
+The Firestore test job uses Node.js 24.13.0, Java 25
+and Firebase CLI 15.40.0.
+
+Coverage reports are available as workflow artifacts.
+
+The same Flutter checks can be run locally:
+
+```sh
+flutter pub get
+flutter analyze --fatal-infos --no-pub
+flutter test --coverage --no-pub
+dart run tool/coverage_summary.dart
+```
+
+The Firestore tests use the isolated `demo-campuslost`
+project and do not require access to production Firebase
+data.
+
+Both CI jobs must pass before a pull request is merged.
+
 ## Troubleshooting
 
 ### Java is not recognized
