@@ -9,7 +9,7 @@ with campus custodians.
 
 ## Project Status
 
-Milestone 2 - Persistence and Remote Data Integration
+Final submission in progress (Milestone 2 baseline completed)
 
 CampusLost follows a feature-based Flutter architecture with
 repository interfaces separating presentation, domain and data.
@@ -117,139 +117,132 @@ Run `flutter devices` again to obtain its device ID.
 
 ### 4. Run the application
 
-For Milestone 2 Android testing, use the local Firebase
-Emulator Suite. Production Firestore rules have not yet
-been deployed.
+For Android development, start the local Firebase Emulator Suite using the steps below. Then run:
 
-Follow the Local Firebase Development section below to
-start the backend emulators, then run:
+```bash
+flutter run --flavor development -d emulator-5554
+```
 
-    flutter run -d emulator-5554 --dart-define=USE_FIREBASE_EMULATOR=true
+Replace `emulator-5554` with the actual Android device ID.
 
-Replace emulator-5554 with the actual Android device ID.
+Production Firestore rules have not yet been deployed. Use the development flavour for normal development and testing.
 
-Firebase is configured for Android only. Other platforms
-retain the mock-backed development workflow.
+Firebase is configured for Android only. Other platforms retain the existing mock-backed authentication and repository workflow.
 
 ## Firebase Configuration
 
-The project uses the Firebase Spark (free) plan.
+The production Firebase project currently uses the Spark (free) plan.
 
 | Setting | Value |
 | --- | --- |
-| Firebase project | CampusLost |
-| Project ID | campuslost-aau |
+| Production project | campuslost-aau |
+| Development emulator project | demo-campuslost |
 | Authentication | Email/password |
 | Database | Cloud Firestore |
-| Database location | africa-south1 |
-| Android application ID | et.edu.aau.campuslost |
-| Development application ID | et.edu.aau.campuslost.dev |
+| Production database location | africa-south1 |
 
-The development Android application is registered in Firebase.
-Android build flavors will be configured in the final milestone.
+### Android flavours
+
+| Setting | Development | Production |
+| --- | --- | --- |
+| Flavour | development | production |
+| Application ID | et.edu.aau.campuslost.dev | et.edu.aau.campuslost |
+| Launcher name | CampusLost Dev | CampusLost |
+| Firebase Authentication | Local emulator | Real Firebase |
+| Cloud Firestore | Local emulator | Real Firestore |
+| REST endpoint | http://10.0.2.2:8787 | https://nominatim.openstreetmap.org |
+| Cleartext HTTP | Permitted for local testing | Disabled |
+
+Both flavours can be installed on the same Android device.
+
+The development flavour initializes the isolated `demo-campuslost` project. It does not require production Firebase credentials.
+
+The production flavour initializes Firebase using `lib/firebase_options.dart`.
 
 The following configuration files are included in the repository:
 
 - `lib/firebase_options.dart`
-- `android/app/google-services.json`
+- `lib/core/config/app_environment.dart`
 - `.firebaserc`
 - `firebase.json`
 - `firestore.rules`
+- `android/app/build.gradle.kts`
 
-A clean clone does not require running `flutterfire configure`
-again for the existing Android application.
+Firebase is initialized explicitly from Dart rather than through the native Google Services Gradle plugin. A clean clone does not require running `flutterfire configure` again with the existing configuration.
 
-Do not replace these configuration files without coordinating
-with the team.
-
-Firebase client configuration files are not service account
-credentials. Never commit service account private keys,
-passwords, or other sensitive credentials.
+Never commit service-account private keys, passwords, signing credentials or other sensitive credentials.
 
 ## Local Firebase Development
-
-The Firebase Emulator Suite allows developers to work with
-Authentication and Firestore without modifying cloud data.
 
 ### 1. Install Firebase CLI
 
 ```bash
-npm install -g firebase-tools
-```
-
-Verify the installation:
-
-```bash
+npm install -g firebase-tools@15.40.0
 firebase --version
 java -version
 ```
 
+Use Java 25 with the course toolchain.
+
 ### 2. Start the Firebase emulators
 
-From the project root, run:
+From the project root:
 
 ```bash
-firebase emulators:start --only auth,firestore --project campuslost-aau
+firebase emulators:start --only auth,firestore --project demo-campuslost
 ```
 
-Keep this terminal running while developing.
-
-The emulator configuration is already included in `firebase.json`.
+Keep this terminal running during development.
 
 | Service | Host port |
 | --- | --- |
 | Firebase Authentication | 9099 |
 | Cloud Firestore | 8081 |
 | Emulator Suite UI | 4000 |
+| Local REST test server (F-M3) | 8787 |
 
-Open the Emulator Suite UI:
+Open the Firebase Emulator Suite UI at http://127.0.0.1:4000.
 
-http://127.0.0.1:4000
+### 3. Run the development flavour
 
-### 3. Run CampusLost in emulator mode
-
-Open a second terminal in the project root.
-
-Ensure that the Android emulator is running:
+Open a second terminal.
 
 ```bash
 flutter devices
+flutter run --flavor development -d emulator-5554
 ```
 
-Run the application:
+The Android emulator uses `10.0.2.2` to access services running on the development computer.
+
+Development Firebase connections are configured before the application starts.
+
+The development REST endpoint is configured, but the local REST test server and its setup instructions will be completed in F-M3. Map lookup can return a connection error until that server is running.
+
+### 4. Build Android APKs
 
 ```bash
-flutter run -d emulator-5554 --dart-define=USE_FIREBASE_EMULATOR=true
+flutter build apk --debug --flavor development
+flutter build apk --debug --flavor production
 ```
 
-Replace `emulator-5554` with the actual Android device ID
-if necessary.
+The APKs are generated under `build/app/outputs/flutter-apk/`.
 
-The Android emulator uses `10.0.2.2` to access services
-running on the development computer.
+The production flavour has been verified to build and initialize `campuslost-aau`. Production account creation, deployed security rules, Storage integration and release signing remain separate verification tasks.
 
-Firebase emulator connections are configured before the
-Flutter application starts.
-
-Cleartext HTTP is permitted only in Android debug builds
-to support local Firebase emulator communication.
+The current production debug APK is not the signed final release artifact.
 
 ### Physical Android Devices
 
-The emulator host can be overridden:
+The development backend host can be overridden:
 
 ```bash
-flutter run -d <device-id> --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=<host-ip>
+flutter run --flavor development -d <device-id> --dart-define=FIREBASE_EMULATOR_HOST=<host-ip>
 ```
 
-Physical-device access requires additional emulator network
-binding and firewall configuration. The computer and device
-must be able to communicate securely.
+Physical-device connectivity requires appropriate local network binding and firewall configuration. It has not yet been verified.
 
-Physical-device emulator connectivity has not yet been verified.
-The Android virtual device is the currently tested environment.
+Do not expose the Firebase emulator or local REST server ports to public networks. Use synthetic accounts and test data only.
 
-Do not expose Firebase emulator ports to public networks.
 
 ## Test Accounts
 
@@ -259,7 +252,7 @@ Cloud accounts are not automatically copied into the Emulator Suite.
 For local Android testing:
 
 1. Start the Authentication and Firestore emulators.
-2. Launch CampusLost with USE_FIREBASE_EMULATOR=true.
+2. Launch CampusLost using the development flavour.
 3. Register a synthetic student account through the application.
 4. For custodian testing, register another synthetic account and
    assign its custodian role through the local Firestore Emulator UI.
@@ -277,9 +270,12 @@ workflow.
 
 ## REST Integration
 
-CampusLost uses OpenStreetMap Nominatim to provide approximate
-campus locations on the Item Details screen, supporting user
-story 5.
+CampusLost uses OpenStreetMap Nominatim to provide approximate campus locations on the Item Details screen supporting user story 5.
+
+The production flavour sends campus lookup requests to
+Nominatim. The Android development flavour uses the configured
+local REST endpoint instead. The local test server will be
+completed in F-M3.
 
 The integration uses Dio for HTTP requests, a DTO for response
 parsing and mapping, and the `PlaceRepository` interface to
@@ -689,8 +685,8 @@ that ports 9099 and 8081 are available.
 
 Use the Android emulator host `10.0.2.2`, not `localhost`.
 
-Ensure the application is running in debug mode with
-`USE_FIREBASE_EMULATOR=true`.
+Ensure the application uses the development flavour and
+the Firebase Emulator Suite runs under demo-campuslost.
 
 ### Firestore returns permission-denied
 
@@ -727,7 +723,7 @@ without coordinating with the team.
 - Passwords must not be stored in Firestore.
 - Firestore access is controlled through security rules.
 - Custodian privileges require authorized assignment.
-- Firebase emulator HTTP access is restricted to debug builds.
+- Cleartext HTTP access is restricted to the Android development flavour.
 - Service account private keys must not be committed.
 - Cloud photo storage is outside the current milestone scope.
 - Report photos remain local to the device.
@@ -744,7 +740,7 @@ services, retention and deletion are documented in
 - Use merge commits rather than squash merges.
 - Do not merge your own pull request.
 - Keep `main` buildable.
-- Preserve the `m1` milestone tag.
+- Preserve the `m1` and `m2` milestone tags.
 - Commit required generated source files.
 - Document significant technical decisions and AI assistance.
 
@@ -761,7 +757,7 @@ services, retention and deletion are documented in
   further consideration beyond the implemented atomic batch.
 - Account deletion and automatic remote data retention
   mechanisms are not yet implemented.
-- Development and production build flavors are not yet implemented.
+- Local REST server integration and signed production release verification remain pending.
 - Cloud photo uploads are not supported. The report screen
   leaves imageUrl null.
 - Duplicate claim prevention is implemented in the claim form.

@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "campuslost-aau"
+    "default": "demo-campuslost",
+    "development": "demo-campuslost",
+    "production": "campuslost-aau"
   }
 }

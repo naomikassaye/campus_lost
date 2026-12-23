@@ -1,17 +1,17 @@
 # Release checklist
 
 - **Application:** CampusLost
-- **Milestone:** 2 - First pass
-- **Last updated:** 22 December 2026
+- **Milestone:** Final submission (in progress)
+- **Last updated:** 23 December 2026
 
 Checked boxes represent items verified during current development. Unchecked boxes identify work requiring completion or further verification before final release.
 
 ## 1. Application identity
 
-- [x] Android application ID and namespace are `et.edu.aau.campuslost`.
+- [x] Production application ID and namespace are et.edu.aau.campuslost; development application ID is et.edu.aau.campuslost.dev.
 - [x] Application version is defined in `pubspec.yaml` as `1.0.0+1`.
 - [x] Android version name and version code are obtained from Flutter configuration.
-- [ ] Review the Android launcher label, currently `campus_lost`, and set the intended public-facing name.
+- [x] Configured launcher names as CampusLost Dev and CampusLost.
 - [ ] Verify the final launcher icon on an installed release build.
 - [ ] Verify the launch screen and startup appearance.
 - [ ] Confirm final version and build number before distribution.
@@ -19,12 +19,17 @@ Checked boxes represent items verified during current development. Unchecked box
 ## 2. Configuration and backend
 
 - [x] Firebase initialization is configured for Android.
-- [x] Firebase emulator configuration is controlled through `USE_FIREBASE_EMULATOR` and `FIREBASE_EMULATOR_HOST`.
+- [x] Firebase environment selection uses Android flavours, with FIREBASE_EMULATOR_HOST available for development.
 - [x] Android emulator backend configuration supports host `10.0.2.2`, Authentication port `9099` and Firestore port `8081`.
 - [x] Firestore security rules are implemented, with 58 passing local emulator security tests, including atomic approval and rollback tests, recorded in the README. Retest on the final integrated commit.
 - [x] Nominatim lookups are restricted to three predefined public AAU campus IDs and initiated on user request.
 - [x] Nominatim integration uses application-identifying request headers and OpenStreetMap attribution.
-- [ ] Complete development and production build flavours.
+- [x] Configure, build and launch both Android flavours.
+- [x] Both application IDs coexist on the Android emulator.
+- [x] Development Authentication and Firestore verified against `demo-campuslost`.
+- [x] Production debug startup verified against `campuslost-aau`.
+- [ ] Complete and verify local REST test server integration.
+- [ ] Verify production networking on the signed release build.
 - [x] Verified integrated Firebase Authentication and Firestore workflows using local emulators.
 - [ ] Verify production Firebase Authentication and Firestore repository integration.
 - [ ] Deploy and verify the approved Firestore security rules.
@@ -63,7 +68,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Selected item photographs remain device-local in the current implementation.
 - [ ] Review the merged Android release manifest, including plugin-added permissions.
 - [ ] Review camera and photo-picker permission behaviour on supported devices.
-- [ ] Verify debug-only cleartext configuration is not included in the release manifest.
+- [ ] Verify development-only cleartext configuration is not included in the production release manifest.
 - [x] Updated the data-safety table after Firebase and local-storage integration.
 - [ ] Review the retention policy and authorized account/data deletion mechanism.
 - [ ] Confirm privacy disclosures match any features added before final submission.
@@ -97,7 +102,7 @@ Planned distribution: signed Android APK shared directly with testers and attach
 - [ ] Establish a process for investigating crashes and application errors without collecting unnecessary personal information.
 - [ ] Update `README.md`, `PRIVACY.md`, `ACCESSIBILITY.md` and `MILESTONE.md` to match the distributed application.
 - [ ] Update `AI_USAGE.md` with verified AI-assisted changes.
-- [ ] Tag the verified Milestone 2 submission commit as `m2`.
+- [x] Preserve the existing `m2` tag.
 - [x] Preserve the existing `m1` tag.
 - [ ] Tag the verified final release commit as `final` when the final submission requirements are satisfied.
 
@@ -157,7 +162,7 @@ The clean-clone results above were obtained at d5d7804,
 with 78.21% coverage.
 
 Clean-clone setup was verified at d5d7804. Subsequent changes
-in this PR are documentation only. The automated checks must
+before the Milestone 2 tag were documentation only. The automated checks must
 be repeated on the final merged commit before tagging.
 
 Production deployment, signing, distribution and outstanding

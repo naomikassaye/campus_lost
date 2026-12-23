@@ -1,0 +1,40 @@
+enum AppEnvironment {
+  development,
+  production;
+
+  bool get usesEmulators => this == AppEnvironment.development;
+
+  static const developmentProjectId = 'demo-campuslost';
+
+  static const emulatorHost = String.fromEnvironment(
+    'FIREBASE_EMULATOR_HOST',
+    defaultValue: '10.0.2.2',
+  );
+
+  static const authEmulatorPort = 9099;
+  static const firestoreEmulatorPort = 8081;
+  static const storageEmulatorPort = 9199;
+  static const restTestServerPort = 8787;
+
+  static const productionPlaceServiceBaseUrl =
+      'https://nominatim.openstreetmap.org';
+
+  String get placeServiceBaseUrl => switch (this) {
+    AppEnvironment.development => Uri(
+      scheme: 'http',
+      host: emulatorHost,
+      port: restTestServerPort,
+    ).toString(),
+    AppEnvironment.production => productionPlaceServiceBaseUrl,
+  };
+
+  static AppEnvironment fromFlavor(String? flavor) {
+    return switch (flavor) {
+      'development' => AppEnvironment.development,
+      'production' => AppEnvironment.production,
+      _ => throw StateError(
+        'An explicit development or production flavor is required.',
+      ),
+    };
+  }
+}
