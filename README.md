@@ -660,41 +660,47 @@ before tagging.
 
 ## Continuous integration
 
-CampusLost uses GitHub Actions to run automated quality
-checks through `.github/workflows/ci.yml`.
+CampusLost uses GitHub Actions to run automated quality checks through `.github/workflows/ci.yml`.
 
-The workflow runs on pull requests targeting `main`,
-pushes to `main`, pushes of the `final` tag and manual
-workflow requests.
+The workflow runs on pull requests targeting `main`, pushes to `main`, pushes of the `final` tag and manual workflow requests.
 
 It contains two jobs:
 
-- Flutter analysis, automated tests and line coverage
-  verification with a minimum requirement of 60%.
-- Firestore security rules tests against the local
-  Firebase emulator.
+- Flutter dependency lockfile verification, Dart formatting, pull request whitespace checks, static analysis, automated tests and line coverage verification.
+- Firestore security rules tests against the local Firebase emulator.
 
-The workflow uses the course toolchain, Flutter 3.47.7.
-The Firestore test job uses Node.js 24.13.0, Java 25
-and Firebase CLI 15.40.0.
+The workflow uses Flutter 3.47.7. The Firestore test job uses Node.js 24.13.0, Java 25 and Firebase CLI 15.40.0.
+
+The minimum line coverage requirement is 60%. Coverage is calculated from the lines recorded in `coverage/lcov.info`, including generated files when present. Files not represented in the coverage report are not counted.
 
 Coverage reports are available as workflow artifacts.
 
-The same Flutter checks can be run locally:
+The Flutter checks can also be run locally:
 
 ```sh
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter analyze --fatal-infos --no-pub
 flutter test --coverage --no-pub
 dart run tool/coverage_summary.dart
+git diff --check
 ```
 
-The Firestore tests use the isolated `demo-campuslost`
-project and do not require access to production Firebase
-data.
+To check Dart formatting using Bash:
 
-Both CI jobs must pass before a pull request is merged.
+```sh
+git ls-files -z -- \
+  ':(glob)lib/**/*.dart' \
+  ':(glob)test/**/*.dart' \
+  ':(glob)tool/**/*.dart' \
+  ':(exclude,glob)**/*.freezed.dart' \
+  ':(exclude,glob)**/*.g.dart' \
+  ':(exclude)lib/firebase_options.dart' \
+  | xargs -0 dart format --output=none --set-exit-if-changed
+```
 
+The Firestore tests use the isolated `demo-campuslost` project and do not require access to production Firebase data.
+
+Both CI jobs must pass and a peer must review the pull request before merging. This is currently a team policy and is not automatically enforced through branch protection.
 ## Troubleshooting
 
 ### Java is not recognized
