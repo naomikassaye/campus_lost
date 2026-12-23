@@ -1,0 +1,139 @@
+name: CampusLost CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    tags:
+      - final
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-checks:
+    name: Flutter analysis, tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      - name: Display Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check Dart formatting
+        shell: bash
+        run: |
+          git ls-files -z -- \
+            ':(glob)lib/**/*.dart' \
+            ':(glob)test/**/*.dart' \
+            ':(glob)tool/**/*.dart' \
+            ':(exclude,glob)**/*.freezed.dart' \
+            ':(exclude,glob)**/*.g.dart' \
+            ':(exclude)lib/firebase_options.dart' \
+            | xargs -0 -r dart format --output=none --set-exit-if-changed
+
+      - name: Check pull request whitespace
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --check "$BASE_SHA"...HEAD
+
+      - name: Static analysis
+        run: flutter analyze --fatal-infos --no-pub
+
+      - name: Run Flutter tests with coverage
+        run: flutter test --coverage --no-pub
+
+      - name: Check minimum line coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          dart run tool/coverage_summary.dart | tee coverage-summary.txt
+
+          awk -F ': ' '
+            $1 == "Lines found" { found = $2 }
+            $1 == "Lines hit" { hit = $2 }
+            END {
+              if (found !~ /^[0-9]+$/ || hit !~ /^[0-9]+$/ ||
+                  found <= 0 || hit > found) {
+                print "Invalid or missing coverage data."
+                exit 1
+              }
+
+              if (100 * hit < 60 * found) {
+                print "Line coverage is below the required 60%."
+                exit 1
+              }
+
+              print "Minimum line coverage requirement passed."
+            }
+          ' coverage-summary.txt
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: flutter-coverage
+          path: |
+            coverage/lcov.info
+            coverage-summary.txt
+          if-no-files-found: warn
+
+  firestore-rules:
+    name: Firestore security rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.13.0'
+          cache: npm
+          cache-dependency-path: tool/firestore_rules_tests/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.40.0
+
+      - name: Install rules test dependencies
+        run: npm ci --prefix tool/firestore_rules_tests
+
+      - name: Run Firestore security rules tests
+        run: |
+          firebase emulators:exec \
+            --only firestore \
+            --project demo-campuslost \
+            --non-interactive \
+            "npm --prefix tool/firestore_rules_tests test"
