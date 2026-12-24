@@ -99,7 +99,6 @@ class ImageLabellingNotifier extends Notifier<LabellingState> {
     state = result;
   }
 
-
   void reset() {
     _request++;
     state = const LabellingIdle();

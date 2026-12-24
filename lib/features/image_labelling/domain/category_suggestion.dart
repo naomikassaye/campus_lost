@@ -1,17 +1,14 @@
 import 'package:campus_lost/features/image_labelling/domain/detected_label.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 
-const double minSuggestionConfidence = 0.6;
+/// Lowest confidence that may produce a suggestion.
+const double minSuggestionConfidence = 0.8;
 
 const Map<String, ItemCategory> labelCategories = {
   'key': ItemCategory.keys,
-  'keychain': ItemCategory.keys,
   'calculator': ItemCategory.calculators,
   'charger': ItemCategory.chargers,
-  'cable': ItemCategory.chargers,
-  'adapter': ItemCategory.chargers,
-  'identity document': ItemCategory.ids,
-  'passport': ItemCategory.ids,
+  'id_card': ItemCategory.ids,
 };
 
 final class CategorySuggestion {

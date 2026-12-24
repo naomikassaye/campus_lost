@@ -14,8 +14,8 @@ void main() {
 
   test('picks the most confident mapped label, ignoring case', () {
     final result = suggestCategory([
-      _label('Metal', 0.99),
-      _label('Cable', 0.7),
+      _label('other', 0.99),
+      _label('charger', 0.85),
       _label('Calculator', 0.9),
     ]);
 
@@ -30,8 +30,8 @@ void main() {
 
   test('gives nothing for empty, unknown, partial or weak labels', () {
     expect(suggestCategory(const []), isNull);
-    expect(suggestCategory([_label('Dog', 0.99)]), isNull);
+    expect(suggestCategory([_label('other', 0.99)]), isNull);
     expect(suggestCategory([_label('Keyboard', 0.99)]), isNull);
-    expect(suggestCategory([_label('Key', 0.59)]), isNull);
+    expect(suggestCategory([_label('key', 0.79)]), isNull);
   });
 }
