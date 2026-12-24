@@ -28,6 +28,9 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Both application IDs coexist on the Android emulator.
 - [x] Development Authentication and Firestore verified against `demo-campuslost`.
 - [x] Production debug startup verified against `campuslost-aau`.
+- [x] Verified on Android that production rejects emulator host overrides and development rejects the obsolete emulator flag.
+- [x] Verified Android startup logs identify `demo-campuslost` for development and `campuslost-aau` for production.
+- [x] Environment resolution and validation are tested independently, and the environment provider requires an explicit override.
 - [ ] Complete and verify local REST test server integration.
 - [ ] Verify production networking on the signed release build.
 - [x] Verified integrated Firebase Authentication and Firestore workflows using local emulators.

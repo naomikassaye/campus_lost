@@ -16,11 +16,9 @@ Future<void> main() async {
 
   final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  final environment = isAndroid
-      ? AppEnvironment.fromFlavor(appFlavor)
-      : AppEnvironment.production;
-
-  environment.validateConfiguration(
+  final environment = AppEnvironment.resolve(
+    isAndroid: isAndroid,
+    flavor: appFlavor,
     hasLegacyEmulatorFlag: const bool.hasEnvironment('USE_FIREBASE_EMULATOR'),
     hasEmulatorHostOverride: const bool.hasEnvironment(
       'FIREBASE_EMULATOR_HOST',

@@ -46,6 +46,24 @@ enum AppEnvironment {
     }
   }
 
+  static AppEnvironment resolve({
+    required bool isAndroid,
+    required String? flavor,
+    required bool hasLegacyEmulatorFlag,
+    required bool hasEmulatorHostOverride,
+  }) {
+    final environment = isAndroid
+        ? fromFlavor(flavor)
+        : AppEnvironment.production;
+
+    environment.validateConfiguration(
+      hasLegacyEmulatorFlag: hasLegacyEmulatorFlag,
+      hasEmulatorHostOverride: hasEmulatorHostOverride,
+    );
+
+    return environment;
+  }
+
   static AppEnvironment fromFlavor(String? flavor) {
     return switch (flavor) {
       'development' => AppEnvironment.development,

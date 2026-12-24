@@ -120,12 +120,125 @@ void main() {
       );
     });
 
-    test('environment provider defaults to development', () {
+    test('environment provider requires an explicit override', () {
       final container = ProviderContainer.test();
 
       expect(
-        container.read(appEnvironmentProvider),
+        () => container.read(appEnvironmentProvider),
+        throwsA(
+          predicate<Object>(
+            (error) => error.toString().contains(
+              'appEnvironmentProvider must be overridden at startup.',
+            ),
+          ),
+        ),
+      );
+    });
+    test('resolve selects development and accepts a host override', () {
+      expect(
+        AppEnvironment.resolve(
+          isAndroid: true,
+          flavor: 'development',
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: true,
+        ),
         AppEnvironment.development,
+      );
+    });
+
+    test('resolve selects production with valid configuration', () {
+      expect(
+        AppEnvironment.resolve(
+          isAndroid: true,
+          flavor: 'production',
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: false,
+        ),
+        AppEnvironment.production,
+      );
+    });
+
+    test('resolve rejects missing and unknown Android flavors', () {
+      for (final flavor in [null, 'unknown']) {
+        expect(
+          () => AppEnvironment.resolve(
+            isAndroid: true,
+            flavor: flavor,
+            hasLegacyEmulatorFlag: false,
+            hasEmulatorHostOverride: false,
+          ),
+          throwsStateError,
+        );
+      }
+    });
+
+    test('resolve rejects the legacy flag in development', () {
+      expect(
+        () => AppEnvironment.resolve(
+          isAndroid: true,
+          flavor: 'development',
+          hasLegacyEmulatorFlag: true,
+          hasEmulatorHostOverride: false,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('resolve rejects the legacy flag in production', () {
+      expect(
+        () => AppEnvironment.resolve(
+          isAndroid: true,
+          flavor: 'production',
+          hasLegacyEmulatorFlag: true,
+          hasEmulatorHostOverride: false,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('resolve rejects emulator host overrides in production', () {
+      expect(
+        () => AppEnvironment.resolve(
+          isAndroid: true,
+          flavor: 'production',
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: true,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('resolve preserves the non-Android environment selection', () {
+      expect(
+        AppEnvironment.resolve(
+          isAndroid: false,
+          flavor: null,
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: false,
+        ),
+        AppEnvironment.production,
+      );
+    });
+
+    test('resolve rejects emulator settings on non-Android platforms', () {
+      expect(
+        () => AppEnvironment.resolve(
+          isAndroid: false,
+          flavor: null,
+          hasLegacyEmulatorFlag: true,
+          hasEmulatorHostOverride: false,
+        ),
+        throwsStateError,
+      );
+
+      expect(
+        () => AppEnvironment.resolve(
+          isAndroid: false,
+          flavor: null,
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: true,
+        ),
+        throwsStateError,
       );
     });
   });

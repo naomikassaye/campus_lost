@@ -200,7 +200,8 @@ firebase --version
 java -version
 ```
 
-Use Java 25 with the course toolchain.
+Java 25 was used for local verification and is configured
+in continuous integration for Firestore emulator testing.
 
 ### 2. Start the Firebase emulators
 
