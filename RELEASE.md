@@ -37,6 +37,9 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Review network requests, error messages and debug logging in release builds.
 - [ ] Verify that no passwords, service-account credentials, signing keys or other private secrets are tracked in the repository.
 - [ ] Review Firebase access policies and Nominatim usage-policy compliance after final integration.
+- [x] Reject obsolete emulator flags and production emulator host overrides before Firebase initialization.
+- [x] Verify development and production REST repository wiring through automated tests without external network requests.
+- [ ] Configure Firebase Storage, Storage security rules and the Storage emulator on port 9199 in F-N3.
 
 ## 3. Quality and accessibility
 

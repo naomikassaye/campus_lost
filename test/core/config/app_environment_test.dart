@@ -51,13 +51,77 @@ void main() {
         'https://nominatim.openstreetmap.org',
       );
     });
-
-    test('environment provider supports overrides', () {
+    test('environment provider supports production override', () {
       final container = ProviderContainer.test(
         overrides: [
-          appEnvironmentProvider.overrideWithValue(AppEnvironment.development),
+          appEnvironmentProvider.overrideWithValue(AppEnvironment.production),
         ],
       );
+
+      expect(container.read(appEnvironmentProvider), AppEnvironment.production);
+    });
+    test('development accepts configuration without overrides', () {
+      expect(
+        () => AppEnvironment.development.validateConfiguration(
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: false,
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('production accepts configuration without overrides', () {
+      expect(
+        () => AppEnvironment.production.validateConfiguration(
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: false,
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('development accepts a custom emulator host', () {
+      expect(
+        () => AppEnvironment.development.validateConfiguration(
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: true,
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('production rejects a custom emulator host', () {
+      expect(
+        () => AppEnvironment.production.validateConfiguration(
+          hasLegacyEmulatorFlag: false,
+          hasEmulatorHostOverride: true,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('development rejects the legacy emulator flag', () {
+      expect(
+        () => AppEnvironment.development.validateConfiguration(
+          hasLegacyEmulatorFlag: true,
+          hasEmulatorHostOverride: false,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('production rejects the legacy emulator flag', () {
+      expect(
+        () => AppEnvironment.production.validateConfiguration(
+          hasLegacyEmulatorFlag: true,
+          hasEmulatorHostOverride: false,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('environment provider defaults to development', () {
+      final container = ProviderContainer.test();
 
       expect(
         container.read(appEnvironmentProvider),

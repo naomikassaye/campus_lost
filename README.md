@@ -141,6 +141,13 @@ The production Firebase project currently uses the Spark (free) plan.
 | Database | Cloud Firestore |
 | Production database location | africa-south1 |
 
+The Firebase CLI defaults to the isolated `demo-campuslost`
+project. Production deployment must explicitly select
+`--project production` to target `campuslost-aau`.
+
+Production deployment and release signing remain part
+of F-N4.
+
 ### Android flavours
 
 | Setting | Development | Production |
@@ -154,6 +161,17 @@ The production Firebase project currently uses the Spark (free) plan.
 | Cleartext HTTP | Permitted for local testing | Disabled |
 
 Both flavours can be installed on the same Android device.
+
+Android builds require an explicit `development` or
+`production` flavour.
+
+The previous `USE_FIREBASE_EMULATOR` flag is no longer
+supported. Passing it with either flavour causes a
+configuration error.
+
+`FIREBASE_EMULATOR_HOST` can only be supplied with the
+development flavour. Production rejects emulator-specific
+configuration before Firebase initialization.
 
 The development flavour initializes the isolated `demo-campuslost` project. It does not require production Firebase credentials.
 
@@ -200,6 +218,10 @@ Keep this terminal running during development.
 | Cloud Firestore | 8081 |
 | Emulator Suite UI | 4000 |
 | Local REST test server (F-M3) | 8787 |
+
+Firebase Storage and its emulator are not configured in
+F-N2. Photo uploads, Storage security rules and Storage
+emulator integration on port 9199 are planned for F-N3.
 
 Open the Firebase Emulator Suite UI at http://127.0.0.1:4000.
 
@@ -280,6 +302,11 @@ completed in F-M3.
 The integration uses Dio for HTTP requests, a DTO for response
 parsing and mapping, and the `PlaceRepository` interface to
 separate the presentation layer from the external service.
+
+Automated repository wiring tests verify that development
+uses the local REST endpoint and production uses the public
+HTTPS endpoint. These tests intercept HTTP requests and
+do not require external network access.
 
 ### Supported campuses
 
@@ -768,7 +795,7 @@ without coordinating with the team.
 - Custodian privileges require authorized assignment.
 - Cleartext HTTP access is restricted to the Android development flavour.
 - Service account private keys must not be committed.
-- Cloud photo storage is outside the current milestone scope.
+- Cloud photo storage is not yet implemented and is planned for F-N3.
 - Report photos remain local to the device.
 
 Further details about data collection, storage, third-party

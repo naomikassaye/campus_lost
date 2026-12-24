@@ -20,6 +20,13 @@ Future<void> main() async {
       ? AppEnvironment.fromFlavor(appFlavor)
       : AppEnvironment.production;
 
+  environment.validateConfiguration(
+    hasLegacyEmulatorFlag: const bool.hasEnvironment('USE_FIREBASE_EMULATOR'),
+    hasEmulatorHostOverride: const bool.hasEnvironment(
+      'FIREBASE_EMULATOR_HOST',
+    ),
+  );
+
   if (isAndroid) {
     if (environment.usesEmulators) {
       await Firebase.initializeApp(

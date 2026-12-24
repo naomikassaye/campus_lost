@@ -28,6 +28,24 @@ enum AppEnvironment {
     AppEnvironment.production => productionPlaceServiceBaseUrl,
   };
 
+  void validateConfiguration({
+    required bool hasLegacyEmulatorFlag,
+    required bool hasEmulatorHostOverride,
+  }) {
+    if (hasLegacyEmulatorFlag) {
+      throw StateError(
+        'USE_FIREBASE_EMULATOR is no longer supported. '
+        'Select the development or production flavor instead.',
+      );
+    }
+
+    if (!usesEmulators && hasEmulatorHostOverride) {
+      throw StateError(
+        'FIREBASE_EMULATOR_HOST is only supported in the development flavor.',
+      );
+    }
+  }
+
   static AppEnvironment fromFlavor(String? flavor) {
     return switch (flavor) {
       'development' => AppEnvironment.development,

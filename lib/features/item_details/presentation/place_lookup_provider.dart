@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_lost/core/config/app_environment_provider.dart';
@@ -6,11 +7,21 @@ import 'package:campus_lost/features/item_details/data/services/nominatim_servic
 import 'package:campus_lost/features/item_details/domain/place_location.dart';
 import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 
-final placeRepositoryProvider = Provider<PlaceRepository>((ref) {
+final placeDioProvider = Provider<Dio>((ref) {
   final environment = ref.watch(appEnvironmentProvider);
 
+  final dio = NominatimService.createClient(
+    baseUrl: environment.placeServiceBaseUrl,
+  );
+
+  ref.onDispose(() => dio.close());
+
+  return dio;
+});
+
+final placeRepositoryProvider = Provider<PlaceRepository>((ref) {
   return NominatimPlaceRepository(
-    service: NominatimService(baseUrl: environment.placeServiceBaseUrl),
+    service: NominatimService(dio: ref.watch(placeDioProvider)),
   );
 });
 

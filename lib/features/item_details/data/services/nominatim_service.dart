@@ -9,19 +9,21 @@ class NominatimService {
   NominatimService({
     Dio? dio,
     String baseUrl = AppEnvironment.productionPlaceServiceBaseUrl,
-  }) : _dio =
-           dio ??
-           Dio(
-             BaseOptions(
-               baseUrl: baseUrl,
-               connectTimeout: const Duration(seconds: 5),
-               receiveTimeout: const Duration(seconds: 10),
-               headers: {
-                 'User-Agent': 'CampusLost/1.0 (campus lost and found app)',
-                 'Accept': 'application/json',
-               },
-             ),
-           );
+  }) : _dio = dio ?? createClient(baseUrl: baseUrl);
+
+  static Dio createClient({required String baseUrl}) {
+    return Dio(
+      BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 10),
+        headers: {
+          'User-Agent': 'CampusLost/1.0 (campus lost and found app)',
+          'Accept': 'application/json',
+        },
+      ),
+    );
+  }
 
   // Public OpenStreetMap reference points (© OpenStreetMap contributors).
   // The response supplies the name and coordinates for the selected campus.
