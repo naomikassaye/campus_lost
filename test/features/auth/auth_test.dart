@@ -6,6 +6,8 @@ import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/domain/auth_validators.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
+import 'package:campus_lost/features/profile/domain/cache_maintenance.dart';
+import 'package:campus_lost/features/profile/presentation/providers/profile_providers.dart';
 
 class _ThrowingRepository implements AuthRepository {
   @override
@@ -31,12 +33,30 @@ class _ThrowingRepository implements AuthRepository {
   Future<void> signOut() async {}
 }
 
+class _FakeCacheMaintenance implements CacheMaintenance {
+  bool clearCalled = false;
+  bool shouldFail = false;
+
+  @override
+  Future<void> save(String key, String value) async {}
+
+  @override
+  Future<String?> read(String key) async => null;
+
+  @override
+  Future<void> clear() async {
+    clearCalled = true;
+    if (shouldFail) {
+      throw Exception('Cache clearing failed');
+    }
+  }
+}
+
 void main() {
   group('AuthValidators', () {
     test('email accepts @aau.edu.et and rejects invalid or other domains', () {
       expect(AuthValidators.email('student@aau.edu.et'), isNull);
       expect(AuthValidators.email('Student@AAU.EDU.ET'), isNull);
-
       expect(AuthValidators.email(''), isNotNull);
       expect(AuthValidators.email('not-an-email'), isNotNull);
       expect(
@@ -80,17 +100,23 @@ void main() {
 
       expect(created.isCustodian, isFalse);
       expect(signedIn.id, created.id);
+
+      await repository.dispose();
     });
 
     test('register rejects a duplicate email', () {
+      final repository = InMemoryAuthRepository();
+
       expect(
-        InMemoryAuthRepository().register(
+        repository.register(
           fullName: 'Copy',
           email: 'student@aau.edu.et',
           password: 'password123',
         ),
         throwsA(isA<AuthException>()),
       );
+
+      addTearDown(repository.dispose);
     });
   });
 
@@ -98,7 +124,13 @@ void main() {
     late ProviderContainer container;
 
     setUp(() {
-      container = ProviderContainer.test();
+      container = ProviderContainer.test(
+        overrides: [
+          authRepositoryProvider.overrideWith(
+            (ref) => InMemoryAuthRepository(),
+          ),
+        ],
+      );
     });
 
     test('signIn exposes student and custodian users', () async {
@@ -108,6 +140,7 @@ void main() {
         email: '  Student@AAU.edu.et ',
         password: 'password123',
       );
+
       expect(studentOk, isTrue);
       expect(container.read(currentUserProvider)?.id, 'user-1');
       expect(container.read(currentUserProvider)?.isCustodian, isFalse);
@@ -116,6 +149,7 @@ void main() {
         email: 'custodian@aau.edu.et',
         password: 'password123',
       );
+
       expect(container.read(currentUserProvider)?.isCustodian, isTrue);
     });
 
@@ -143,10 +177,24 @@ void main() {
       expect(ok, isFalse);
       expect(c.read(authControllerProvider).isLoading, isFalse);
       expect(c.read(authControllerProvider).error, isNotNull);
+
+      c.dispose();
     });
 
-    test('signOut clears the current user', () async {
-      final controller = container.read(authControllerProvider.notifier);
+    test('signOut clears cache before clearing the current user', () async {
+      final cache = _FakeCacheMaintenance();
+
+      final c = ProviderContainer.test(
+        overrides: [
+          authRepositoryProvider.overrideWith(
+            (ref) => InMemoryAuthRepository(),
+          ),
+          cacheMaintenanceProvider.overrideWithValue(cache),
+        ],
+      );
+
+      final controller = c.read(authControllerProvider.notifier);
+
       await controller.signIn(
         email: 'student@aau.edu.et',
         password: 'password123',
@@ -154,7 +202,37 @@ void main() {
 
       await controller.signOut();
 
-      expect(container.read(currentUserProvider), isNull);
+      expect(cache.clearCalled, isTrue);
+      expect(c.read(currentUserProvider), isNull);
+
+      c.dispose();
+    });
+
+    test('signOut does not sign out when cache clearing fails', () async {
+      final cache = _FakeCacheMaintenance()..shouldFail = true;
+
+      final c = ProviderContainer.test(
+        overrides: [
+          authRepositoryProvider.overrideWith(
+            (ref) => InMemoryAuthRepository(),
+          ),
+          cacheMaintenanceProvider.overrideWithValue(cache),
+        ],
+      );
+
+      final controller = c.read(authControllerProvider.notifier);
+
+      await controller.signIn(
+        email: 'student@aau.edu.et',
+        password: 'password123',
+      );
+
+      await expectLater(controller.signOut(), throwsException);
+
+      expect(cache.clearCalled, isTrue);
+      expect(c.read(currentUserProvider)?.id, 'user-1');
+
+      c.dispose();
     });
   });
 }

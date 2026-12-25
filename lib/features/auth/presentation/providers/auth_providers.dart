@@ -9,6 +9,7 @@ import 'package:campus_lost/features/auth/data/firebase_auth_repository.dart';
 import 'package:campus_lost/features/auth/data/in_memory_auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
+import 'package:campus_lost/features/profile/presentation/providers/profile_providers.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   if (ref.watch(firebaseEnabledProvider)) {
@@ -40,11 +41,7 @@ class AuthState {
 
   final AuthUser? user;
   final bool isLoading;
-
-  /// True while a stored session is being restored at start-up.
-  /// The router shows the splash screen during restoration.
   final bool isRestoring;
-
   final String? error;
 }
 
@@ -127,6 +124,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> signOut() async {
+    await ref.read(cacheMaintenanceProvider).clear();
     await ref.read(authRepositoryProvider).signOut();
     state = const AuthState();
   }
@@ -146,7 +144,6 @@ final currentUserProvider = Provider<AuthUser?>(
   (ref) => ref.watch(authControllerProvider.select((state) => state.user)),
 );
 
-/// Indicates whether a stored session is being restored.
 final authRestoringProvider = Provider<bool>(
   (ref) =>
       ref.watch(authControllerProvider.select((state) => state.isRestoring)),
