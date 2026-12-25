@@ -1,3 +1,4 @@
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,7 +52,11 @@ void main() {
   );
 
   test('itemsProvider reflects a newly added item', () async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        itemRepositoryProvider.overrideWith((ref) => repo),
+      ],
+    );
     addTearDown(container.dispose);
 
     final before = await container.read(itemsProvider.future);

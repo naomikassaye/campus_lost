@@ -166,7 +166,7 @@ void main() {
 
   testWidgets('sign out signs out and goes to login', (tester) async {
     final auth = _FakeAuthRepository();
-    await _pump(tester, auth: auth);
+    await _pump(tester, cache: InMemoryCacheMaintenance(), auth: auth);
 
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();

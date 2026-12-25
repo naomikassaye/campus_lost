@@ -8,6 +8,8 @@ import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/claim/presentation/claim_form_screen.dart';
 import 'package:campus_lost/features/claim/presentation/providers/claims_provider.dart';
+import 'package:campus_lost/features/feed/data/in_memory_item_repository.dart';
+import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 
 void main() {
   testWidgets('claim form is available for a found item with held status', (
@@ -16,12 +18,15 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          initialAuthUserProvider.overrideWith(
+          currentUserProvider.overrideWith(
             (ref) => const AuthUser(
               id: 'user-2',
               fullName: 'Test Student',
               email: 'student@test.com',
             ),
+          ),
+          itemRepositoryProvider.overrideWith(
+            (ref) => InMemoryItemRepository(),
           ),
         ],
         child: const MaterialApp(home: ClaimFormScreen(itemId: 'item-3')),
@@ -44,12 +49,15 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          initialAuthUserProvider.overrideWith(
+          currentUserProvider.overrideWith(
             (ref) => const AuthUser(
               id: 'user-1',
               fullName: 'Selam Kebede',
               email: 'selam@test.com',
             ),
+          ),
+          itemRepositoryProvider.overrideWith(
+            (ref) => InMemoryItemRepository(),
           ),
         ],
         child: const MaterialApp(home: ClaimFormScreen(itemId: 'item-2')),
@@ -68,12 +76,15 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          initialAuthUserProvider.overrideWith(
+          currentUserProvider.overrideWith(
             (ref) => const AuthUser(
               id: 'user-2',
               fullName: 'Test Student',
               email: 'student@test.com',
             ),
+          ),
+          itemRepositoryProvider.overrideWith(
+            (ref) => InMemoryItemRepository(),
           ),
         ],
         child: const MaterialApp(home: ClaimFormScreen(itemId: 'item-5')),
@@ -94,12 +105,15 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          initialAuthUserProvider.overrideWith(
+          currentUserProvider.overrideWith(
             (ref) => const AuthUser(
               id: 'user-2',
               fullName: 'Test Student',
               email: 'student@test.com',
             ),
+          ),
+          itemRepositoryProvider.overrideWith(
+            (ref) => InMemoryItemRepository(),
           ),
         ],
         child: const MaterialApp(home: ClaimFormScreen(itemId: 'item-3')),
@@ -117,13 +131,14 @@ void main() {
   testWidgets('successfully submits a claim', (tester) async {
     final container = ProviderContainer(
       overrides: [
-        initialAuthUserProvider.overrideWith(
+        currentUserProvider.overrideWith(
           (ref) => const AuthUser(
             id: 'user-2',
             fullName: 'Test Student',
             email: 'student@test.com',
           ),
         ),
+        itemRepositoryProvider.overrideWith((ref) => InMemoryItemRepository()),
       ],
     );
 

@@ -4,12 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
+import 'package:campus_lost/features/claim/data/in_memory_claim_repository.dart';
 import 'package:campus_lost/features/claim/domain/claim_repository.dart';
 import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/domain/claim_status.dart';
 import 'package:campus_lost/features/claim/presentation/providers/claims_provider.dart';
+import 'package:campus_lost/features/feed/data/in_memory_item_repository.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
+import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/review_claims/domain/claim_rules.dart';
 import 'package:campus_lost/features/review_claims/presentation/providers/review_claims_providers.dart';
@@ -40,13 +43,17 @@ ClaimRequest _claim(ClaimStatus status) => ClaimRequest(
 class _FailingClaimRepository implements ClaimRepository {
   @override
   Future<List<ClaimRequest>> getAll() async => [];
+
   @override
   Future<List<ClaimRequest>> getForItem(String itemId) async => [];
+
   @override
   Future<List<ClaimRequest>> getForUser(String userId) async => [];
+
   @override
   Future<ClaimRequest> add(ClaimRequest claim) async =>
       throw StateError('boom');
+
   @override
   Future<ClaimRequest> updateStatus(String id, ClaimStatus status) async =>
       throw StateError('boom');
@@ -89,26 +96,49 @@ void main() {
   testWidgets('ReviewClaimsScreen restricts students and handles workflow', (
     tester,
   ) async {
-    // 1. Student view
+    // Student view
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [initialAuthUserProvider.overrideWithValue(_student)],
+        overrides: [
+          currentUserProvider.overrideWithValue(_student),
+          claimRepositoryProvider.overrideWith(
+            (ref) => InMemoryClaimRepository(),
+          ),
+          itemRepositoryProvider.overrideWith(
+            (ref) => InMemoryItemRepository(),
+          ),
+        ],
         child: const MaterialApp(home: ReviewClaimsScreen()),
       ),
     );
+
     await tester.pumpAndSettle();
+
     expect(find.text('Only custodians can review claims.'), findsOneWidget);
 
-    // 2. Custodian workflow (Approve + Mark Returned)
+    // Custodian workflow with a predictable pending claim and item.
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [initialAuthUserProvider.overrideWithValue(_custodian)],
+        overrides: [
+          currentUserProvider.overrideWithValue(_custodian),
+          claimRepositoryProvider.overrideWith(
+            (ref) => InMemoryClaimRepository(),
+          ),
+          itemRepositoryProvider.overrideWith(
+            (ref) => InMemoryItemRepository(),
+          ),
+        ],
         retry: (retryCount, error) => null,
         child: const MaterialApp(home: ReviewClaimsScreen()),
       ),
     );
+
     await tester.pumpAndSettle();
 
+    expect(find.text('Pending'), findsWidgets);
+    expect(find.text('Set of keys'), findsOneWidget);
+
+    // The seeded repository uses claim-1 for item-2.
     await tester.tap(find.byKey(const Key('approve-claim-1')));
     await tester.pumpAndSettle();
 
