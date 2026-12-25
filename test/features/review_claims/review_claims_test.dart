@@ -142,7 +142,13 @@ void main() {
     await tester.tap(find.byKey(const Key('approve-claim-1')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Approved'));
+    final approvedFilter = find.descendant(
+      of: find.byType(SegmentedButton<ClaimStatus>),
+      matching: find.text('Approved'),
+    );
+
+    expect(approvedFilter, findsOneWidget);
+    await tester.tap(approvedFilter);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('return-claim-1')));
