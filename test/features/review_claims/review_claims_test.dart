@@ -117,16 +117,14 @@ void main() {
     expect(find.text('Only custodians can review claims.'), findsOneWidget);
 
     // Custodian workflow with a predictable pending claim and item.
+    final claimRepository = InMemoryClaimRepository();
+    final itemRepository = InMemoryItemRepository();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           currentUserProvider.overrideWithValue(_custodian),
-          claimRepositoryProvider.overrideWith(
-            (ref) => InMemoryClaimRepository(),
-          ),
-          itemRepositoryProvider.overrideWith(
-            (ref) => InMemoryItemRepository(),
-          ),
+          claimRepositoryProvider.overrideWithValue(claimRepository),
+          itemRepositoryProvider.overrideWithValue(itemRepository),
         ],
         retry: (retryCount, error) => null,
         child: const MaterialApp(home: ReviewClaimsScreen()),
