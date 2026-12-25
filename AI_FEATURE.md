@@ -33,4 +33,12 @@ First custom model, commit `ab00366`, reviewer's device (Android 15):
 | Mock ID card | 3/7 correct |
 | Unrelated objects | 4/5 correctly rejected |
 
-The retrained model has not been independently tested yet.
+Retrained model, held-out test evaluation (`tool/training/test_results.csv`):
+
+| Item | Held-out score | Notes |
+| --- | --- | --- |
+| Calculator | 5/5 (100%) | Confidently detected across distinct calculator models |
+| Charger | 4/5 (80%) | Major improvement after adding curated phone & PC chargers |
+| Mock ID card | 4/5 (80%) | Strong recognition on mock cards; tested with sample cards only |
+| Keys | 2/5 (40%) | Conservative on novel key designs (<0.8 threshold), defaulting to none |
+| Unrelated objects | 5/5 (100%) | All unrelated items (phones, mice, etc.) correctly rejected as none |
