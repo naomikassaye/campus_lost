@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -15,6 +16,13 @@ MlKitImageLabellingService _service() =>
 Matcher _fails(LabellingFailure reason) => throwsA(
   isA<LabellingException>().having((e) => e.reason, 'reason', reason),
 );
+
+Future<void> _until(bool Function() ready) async {
+  for (var i = 0; i < 100 && !ready(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+  expect(ready(), isTrue);
+}
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -112,6 +120,73 @@ void main() {
     await service.labelImage(photo);
     await service.dispose();
 
+    expect(calls.last, 'vision#closeImageLabelDetector');
+  });
+
+  test('drops native results with invalid confidence', () async {
+    mockNative(
+      (call) async => [
+        {'text': '', 'confidence': double.nan, 'index': 0},
+        {'text': '', 'confidence': double.infinity, 'index': 1},
+        {'text': '', 'confidence': 1.5, 'index': 2},
+        {'text': '', 'confidence': 0.9, 'index': 3},
+      ],
+    );
+
+    final labels = await _service().labelImage(photo);
+
+    expect(labels, const [DetectedLabel(text: 'key', confidence: 0.9)]);
+  });
+
+  test('runs one native call at a time and drops stale waiters', () async {
+    final running = <Completer<Object?>>[];
+    mockNative((call) {
+      if (call.method != 'vision#startImageLabelDetector') {
+        return Future<Object?>.value();
+      }
+      final native = Completer<Object?>();
+      running.add(native);
+      return native.future;
+    });
+    final service = _service();
+
+    final first = service.labelImage(photo);
+    await _until(() => running.length == 1);
+    final stale = expectLater(
+      service.labelImage(photo),
+      _fails(LabellingFailure.failed),
+    );
+    final latest = service.labelImage(photo);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(running, hasLength(1));
+
+    running[0].complete(<Object?>[]);
+    await first;
+    await stale;
+    await _until(() => running.length == 2);
+    running[1].complete(<Object?>[]);
+    await latest;
+  });
+
+  test('closes only after the running call finishes', () async {
+    final native = Completer<Object?>();
+    mockNative((call) {
+      calls.add(call.method);
+      return call.method == 'vision#startImageLabelDetector'
+          ? native.future
+          : Future<Object?>.value();
+    });
+    final service = _service();
+
+    final pending = service.labelImage(photo);
+    await _until(() => calls.length == 1);
+    final closed = service.dispose();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(calls, hasLength(1));
+
+    native.complete(<Object?>[]);
+    await pending;
+    await closed;
     expect(calls.last, 'vision#closeImageLabelDetector');
   });
 }

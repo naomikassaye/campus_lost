@@ -30,6 +30,10 @@ class MlKitImageLabellingService implements ImageLabellingService {
   final Future<String> Function() _modelPath;
   Future<ImageLabeler>? _labeler;
 
+  Future<void> _idle = Future<void>.value();
+  int _latestRequest = 0;
+  bool _disposed = false;
+
   Future<ImageLabeler> _createLabeler() async => ImageLabeler(
     options: LocalLabelerOptions(
       modelPath: await _modelPath(),
@@ -39,7 +43,19 @@ class MlKitImageLabellingService implements ImageLabellingService {
   );
 
   @override
-  Future<List<DetectedLabel>> labelImage(String imagePath) async {
+  Future<List<DetectedLabel>> labelImage(String imagePath) {
+    final request = ++_latestRequest;
+    final result = _idle.then((_) {
+      if (_disposed || request != _latestRequest) {
+        throw const LabellingException(LabellingFailure.failed);
+      }
+      return _label(imagePath);
+    });
+    _idle = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<List<DetectedLabel>> _label(String imagePath) async {
     final file = File(imagePath);
     if (!file.existsSync() || file.lengthSync() == 0) {
       throw const LabellingException(LabellingFailure.unreadableImage);
@@ -64,7 +80,7 @@ class MlKitImageLabellingService implements ImageLabellingService {
               text: itemModelLabels[label.index],
               confidence: label.confidence,
             ),
-      ];
+      ].where((label) => label.hasValidConfidence).toList();
     } on MissingPluginException {
       throw const LabellingException(LabellingFailure.unavailable);
     } on PlatformException catch (error) {
@@ -78,6 +94,8 @@ class MlKitImageLabellingService implements ImageLabellingService {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
+    await _idle;
     final pending = _labeler;
     if (pending == null) return;
     try {

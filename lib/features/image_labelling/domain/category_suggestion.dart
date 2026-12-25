@@ -25,7 +25,9 @@ CategorySuggestion? suggestCategory(List<DetectedLabel> labels) {
 
   for (final label in labels) {
     final category = labelCategories[label.text.trim().toLowerCase()];
-    if (category == null || label.confidence < minSuggestionConfidence) {
+    if (category == null ||
+        !label.hasValidConfidence ||
+        label.confidence < minSuggestionConfidence) {
       continue;
     }
     if (best == null || label.confidence > best.label.confidence) {

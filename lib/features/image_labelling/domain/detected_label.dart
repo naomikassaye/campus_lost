@@ -7,6 +7,9 @@ final class DetectedLabel {
   /// Between 0 and 1.
   final double confidence;
 
+  bool get hasValidConfidence =>
+      confidence.isFinite && confidence >= 0 && confidence <= 1;
+
   @override
   bool operator ==(Object other) =>
       other is DetectedLabel &&
