@@ -1,8 +1,8 @@
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
 import 'package:campus_lost/core/firebase/firestore_helpers.dart';
+import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/data/cached_item_repository.dart';
 import 'package:campus_lost/features/feed/data/firestore_item_repository.dart';
 import 'package:campus_lost/features/feed/data/in_memory_item_repository.dart';
@@ -22,37 +22,50 @@ final itemLocalDataSourceProvider = Provider<ItemLocalDataSource>((ref) {
   return source;
 });
 
+final remoteItemRepositoryProvider = Provider<ItemRepository>((ref) {
+  if (!ref.watch(firebaseEnabledProvider)) return InMemoryItemRepository();
+  return FirestoreItemRepository(ref.watch(firestoreProvider));
+});
+
 final itemRepositoryProvider = Provider<ItemRepository>((ref) {
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    final remote = FirestoreItemRepository(ref.watch(firestoreProvider));
-    final local = ref.watch(itemLocalDataSourceProvider);
+  final remote = ref.watch(remoteItemRepositoryProvider);
 
-    return CachedItemRepository(remote, local);
-  }
+  if (!ref.watch(firebaseEnabledProvider)) return remote;
 
-  return InMemoryItemRepository();
+  return CachedItemRepository(remote, ref.watch(itemLocalDataSourceProvider));
 });
 
 class ItemsNotifier extends AsyncNotifier<List<ItemReport>> {
   @override
-  Future<List<ItemReport>> build() =>
-      ref.watch(itemRepositoryProvider).getAll();
+  Future<List<ItemReport>> build() {
+    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+    if (ref.watch(firebaseEnabledProvider) && userId == null) {
+      return Future.value(const <ItemReport>[]);
+    }
+    return ref.watch(itemRepositoryProvider).getAll();
+  }
 
   Future<void> add(ItemReport item) async {
     await ref.read(itemRepositoryProvider).add(item);
-    ref.invalidateSelf();
-    await future;
+    await _refresh();
   }
 
   Future<void> updateStatus(String id, ItemStatus status) async {
     await ref.read(itemRepositoryProvider).updateStatus(id, status);
+    await _refresh();
+  }
+
+  Future<void> _refresh() async {
     ref.invalidateSelf();
-    await future;
+    try {
+      await future;
+    } catch (_) {}
   }
 }
 
 final itemsProvider = AsyncNotifierProvider<ItemsNotifier, List<ItemReport>>(
   ItemsNotifier.new,
+  retry: (_, _) => null,
 );
 
 final itemByIdProvider = Provider.family<AsyncValue<ItemReport?>, String>((

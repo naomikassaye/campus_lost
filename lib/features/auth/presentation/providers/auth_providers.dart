@@ -1,18 +1,18 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:campus_lost/features/profile/presentation/providers/profile_providers.dart';
+
+import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
 import 'package:campus_lost/core/firebase/firestore_helpers.dart';
 import 'package:campus_lost/features/auth/data/firebase_auth_repository.dart';
 import 'package:campus_lost/features/auth/data/in_memory_auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
+import 'package:campus_lost/features/profile/presentation/providers/profile_providers.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+  if (ref.watch(firebaseEnabledProvider)) {
     return FirebaseAuthRepository(
       auth: FirebaseAuth.instance,
       firestore: ref.watch(firestoreProvider),
@@ -30,6 +30,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 
 final authStateProvider = StreamProvider<AuthUser?>(
   (ref) => ref.watch(authRepositoryProvider).authStateChanges(),
+  retry: (_, _) => null,
 );
 
 final initialAuthUserProvider = Provider<AuthUser?>((ref) => null);
