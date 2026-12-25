@@ -156,6 +156,7 @@ void main() {
     // Approve claim-1 for item-2.
     await tester.tap(find.byKey(const Key('approve-claim-1')));
     await tester.pumpAndSettle();
+    expect(find.text('Claim approved.'), findsOneWidget);
 
     // Verify that the repository updated the item.
     expect(
