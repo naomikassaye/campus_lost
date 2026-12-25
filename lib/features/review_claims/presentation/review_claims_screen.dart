@@ -9,6 +9,10 @@ import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/review_claims/presentation/providers/review_claims_providers.dart';
 import 'package:campus_lost/features/review_claims/presentation/widgets/claim_review_card.dart';
+import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/core/widgets/empty_view.dart';
+import 'package:campus_lost/core/widgets/error_retry_view.dart';
+import 'package:campus_lost/core/widgets/loading_view.dart';
 
 class ReviewClaimsScreen extends ConsumerWidget {
   const ReviewClaimsScreen({super.key});
@@ -65,13 +69,17 @@ class ReviewClaimsScreen extends ConsumerWidget {
           ),
           Expanded(
             child: claimsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) =>
-                  const Center(child: Text('Could not load claims.')),
+              loading: () => const LoadingView(),
+              error: (error, _) => ErrorRetryView(
+                message: describeFailure(error),
+                onRetry: () => ref.invalidate(claimsProvider),
+              ),
               data: (claims) => itemsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) =>
-                    const Center(child: Text('Could not load items.')),
+                loading: () => const LoadingView(),
+                error: (error, _) => ErrorRetryView(
+                  message: describeFailure(error),
+                  onRetry: () => ref.invalidate(itemsProvider),
+                ),
                 data: (items) => _ClaimList(
                   claims: claims.where((c) => c.status == filter).toList(),
                   items: items,
@@ -100,7 +108,7 @@ class _ClaimList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (claims.isEmpty) {
-      return Center(child: Text('No ${filter.name} claims.'));
+      return EmptyView(message: 'No ${filter.name} claims.');
     }
 
     return ListView.builder(

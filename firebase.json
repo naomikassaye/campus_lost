@@ -1,24 +1,4 @@
-
 {
-  "flutter": {
-    "platforms": {
-      "android": {
-        "default": {
-          "projectId": "campuslost-aau",
-          "appId": "1:76556010783:android:a805c9b017659b6ba71c2a",
-          "fileOutput": "android/app/google-services.json"
-        }
-      },
-      "dart": {
-        "lib/firebase_options.dart": {
-          "projectId": "campuslost-aau",
-          "configurations": {
-            "android": "1:76556010783:android:a805c9b017659b6ba71c2a"
-          }
-        }
-      }
-    }
-  },
   "firestore": {
     "rules": "firestore.rules"
   },

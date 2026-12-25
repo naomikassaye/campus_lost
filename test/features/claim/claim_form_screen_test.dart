@@ -3,13 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/core/router/app_routes.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
+import 'package:campus_lost/features/claim/data/in_memory_claim_repository.dart';
+import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/presentation/claim_form_screen.dart';
 import 'package:campus_lost/features/claim/presentation/providers/claims_provider.dart';
 import 'package:campus_lost/features/feed/data/in_memory_item_repository.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+
+class _RetryClaimRepo extends InMemoryClaimRepository {
+  bool failReads = true;
+
+  @override
+  Future<List<ClaimRequest>> getForUser(String userId) async {
+    if (failReads) throw const NetworkException('No connection.');
+    return super.getForUser(userId);
+  }
+}
 
 void main() {
   testWidgets('claim form is available for a found item with held status', (
@@ -126,6 +139,37 @@ void main() {
     await tester.pump();
 
     expect(find.text('Please explain why this item is yours.'), findsOneWidget);
+  });
+
+  testWidgets('shows ErrorRetryView and recovers on Retry', (tester) async {
+    final claimsRepo = _RetryClaimRepo();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          initialAuthUserProvider.overrideWithValue(
+            const AuthUser(
+              id: 'user-2',
+              fullName: 'Test Student',
+              email: 'student@test.com',
+            ),
+          ),
+          claimRepositoryProvider.overrideWithValue(claimsRepo),
+        ],
+        child: const MaterialApp(home: ClaimFormScreen(itemId: 'item-3')),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('No connection.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    claimsRepo.failReads = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Submit Claim'), findsOneWidget);
   });
 
   testWidgets('successfully submits a claim', (tester) async {

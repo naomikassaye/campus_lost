@@ -7,6 +7,7 @@ import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/claim/data/firestore_claim_repository.dart';
 import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/domain/claim_status.dart';
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 
 class _MockFirestore extends Mock implements FirebaseFirestore {}
 
@@ -97,6 +98,81 @@ void main() {
 
         final stored = await firestore.collection('claims').doc('bad').get();
         expect(stored.data()!['status'], 'invalid-status');
+      },
+    );
+  });
+
+  group('approve', () {
+    Future<void> seedItem(String id, {String status = 'held'}) =>
+        firestore.collection('items').doc(id).set({
+          'type': 'found',
+          'title': 'Keys',
+          'description': 'Blue keyring',
+          'category': 'keys',
+          'location': '5 Kilo',
+          'handoverPoint': 'Guard desk',
+          'imageUrl': null,
+          'reporterId': 'custodian-1',
+          'createdAt': Timestamp.fromDate(DateTime(2026, 12, 1)),
+          'status': status,
+        });
+
+    test(
+      'approves target, rejects pending siblings, and marks item claimed',
+      () async {
+        await seedItem('item-1');
+        final target = await repo.add(_claim(claimantId: 'user-1'));
+        final sibling = await repo.add(_claim(claimantId: 'user-2'));
+        final otherItem = await repo.add(_claim(itemId: 'item-2'));
+
+        final approved = await repo.approve(target.id);
+
+        expect(approved.status, ClaimStatus.approved);
+        expect(
+          (await firestore.collection('claims').doc(target.id).get())
+              .data()!['status'],
+          'approved',
+        );
+        expect(
+          (await firestore.collection('claims').doc(sibling.id).get())
+              .data()!['status'],
+          'rejected',
+        );
+        expect(
+          (await firestore.collection('claims').doc(otherItem.id).get())
+              .data()!['status'],
+          'pending',
+        );
+        expect(
+          (await firestore.collection('items').doc('item-1').get())
+              .data()!['status'],
+          ItemStatus.claimed.name,
+        );
+      },
+    );
+
+    test(
+      'throws and leaves claims untouched when item is not claimable',
+      () async {
+        await seedItem('item-1', status: 'claimed');
+        final target = await repo.add(_claim(claimantId: 'user-1'));
+        final sibling = await repo.add(_claim(claimantId: 'user-2'));
+
+        await expectLater(
+          repo.approve(target.id),
+          throwsA(isA<ValidationException>()),
+        );
+
+        expect(
+          (await firestore.collection('claims').doc(target.id).get())
+              .data()!['status'],
+          'pending',
+        );
+        expect(
+          (await firestore.collection('claims').doc(sibling.id).get())
+              .data()!['status'],
+          'pending',
+        );
       },
     );
   });

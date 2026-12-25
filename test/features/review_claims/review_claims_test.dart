@@ -58,6 +58,10 @@ class _FailingClaimRepository implements ClaimRepository {
   @override
   Future<ClaimRequest> updateStatus(String id, ClaimStatus status) async =>
       throw StateError('boom');
+
+  @override
+  Future<ClaimRequest> approve(String claimId) async =>
+      throw StateError('boom');
 }
 
 const _student = AuthUser(

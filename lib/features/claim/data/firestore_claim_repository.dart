@@ -6,6 +6,9 @@ import 'package:campus_lost/features/claim/data/dto/claim_dto.dart';
 import 'package:campus_lost/features/claim/domain/claim_repository.dart';
 import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/domain/claim_status.dart';
+import 'package:campus_lost/features/feed/data/dto/item_dto.dart';
+import 'package:campus_lost/features/feed/domain/item_report.dart';
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 
 class FirestoreClaimRepository implements ClaimRepository {
   FirestoreClaimRepository(this._firestore);
@@ -53,4 +56,47 @@ class FirestoreClaimRepository implements ClaimRepository {
         await ref.update({'status': status.name});
         return current.copyWith(status: status);
       });
+
+  @override
+  Future<ClaimRequest> approve(String claimId) => guardFirestore(() async {
+    final claimRef = _claims.doc(claimId);
+    final claimDoc = await claimRef.get();
+    if (!claimDoc.exists) {
+      throw NotFoundException('Claim $claimId was not found.');
+    }
+    final claim = ClaimDto.fromDoc(claimDoc).toDomain();
+    if (claim.status != ClaimStatus.pending) {
+      throw const ValidationException('Only pending claims can be approved.');
+    }
+
+    final itemRef = _firestore.collection('items').doc(claim.itemId);
+    final itemDoc = await itemRef.get();
+    if (!itemDoc.exists) {
+      throw NotFoundException('Item ${claim.itemId} was not found.');
+    }
+    final item = ItemDto.fromDoc(itemDoc).toDomain();
+    if (!item.isClaimable) {
+      throw const ValidationException(
+        'This item is no longer available to claim.',
+      );
+    }
+
+    final itemClaims = await _claims
+        .where('itemId', isEqualTo: claim.itemId)
+        .get();
+
+    final batch = _firestore.batch();
+    for (final doc in itemClaims.docs) {
+      if (doc.id == claimId) continue;
+      final other = ClaimDto.fromDoc(doc).toDomain();
+      if (other.status == ClaimStatus.pending) {
+        batch.update(doc.reference, {'status': ClaimStatus.rejected.name});
+      }
+    }
+    batch.update(claimRef, {'status': ClaimStatus.approved.name});
+    batch.update(itemRef, {'status': ItemStatus.claimed.name});
+    await batch.commit();
+
+    return claim.copyWith(status: ClaimStatus.approved);
+  });
 }

@@ -20,11 +20,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   }
 
   final repository = InMemoryAuthRepository();
-
-  ref.onDispose(() {
-    unawaited(repository.dispose());
-  });
-
+  ref.onDispose(() => unawaited(repository.dispose()));
   return repository;
 });
 
