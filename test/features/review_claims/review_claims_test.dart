@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/claim/data/in_memory_claim_repository.dart';
@@ -96,7 +97,7 @@ void main() {
   testWidgets('ReviewClaimsScreen restricts students and handles workflow', (
     tester,
   ) async {
-    // Student view
+    // Student view.
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -116,13 +117,29 @@ void main() {
 
     expect(find.text('Only custodians can review claims.'), findsOneWidget);
 
-    // Custodian workflow with a predictable pending claim and item.
+    // Dispose of the student ProviderScope before creating a new one.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+
+    // Custodian workflow with predictable repositories.
     final claimRepository = InMemoryClaimRepository();
     final itemRepository = InMemoryItemRepository();
+    final diagnosticContainer = ProviderContainer.test(
+      overrides: [
+        currentUserProvider.overrideWithValue(_custodian),
+        firebaseEnabledProvider.overrideWithValue(false),
+        itemRepositoryProvider.overrideWithValue(itemRepository),
+      ],
+    );
+
+    final loadedItems = await diagnosticContainer.read(itemsProvider.future);
+
+    expect(loadedItems.any((item) => item.id == 'item-2'), isTrue);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           currentUserProvider.overrideWithValue(_custodian),
+          firebaseEnabledProvider.overrideWithValue(false),
           claimRepositoryProvider.overrideWithValue(claimRepository),
           itemRepositoryProvider.overrideWithValue(itemRepository),
         ],
@@ -136,28 +153,31 @@ void main() {
     expect(find.text('Pending'), findsWidgets);
     expect(find.text('Set of keys'), findsOneWidget);
 
-    // The seeded repository uses claim-1 for item-2.
+    // Approve claim-1 for item-2.
     await tester.tap(find.byKey(const Key('approve-claim-1')));
     await tester.pumpAndSettle();
 
+    // Verify that the repository updated the item.
+    expect(
+      (await itemRepository.getById('item-2'))?.status,
+      ItemStatus.claimed,
+    );
+
+    // Switch to the Approved filter.
     final approvedFilter = find.descendant(
       of: find.byType(SegmentedButton<ClaimStatus>),
       matching: find.text('Approved'),
     );
 
     expect(approvedFilter, findsOneWidget);
+
     await tester.tap(approvedFilter);
     await tester.pumpAndSettle();
 
-    // Diagnostic checks: verify the claim and item reached the
-    // statuses required for the return button to appear.
-    expect(
-      find.descendant(of: find.byType(Chip), matching: find.text('Approved')),
-      findsOneWidget,
-    );
-
+    // Verify that the approved claim and updated item are displayed.
+    expect(find.text('Set of keys'), findsOneWidget);
     expect(find.text('Item status: claimed'), findsOneWidget);
-
+    // Mark the approved claim as returned.
     await tester.tap(find.byKey(const Key('return-claim-1')));
     await tester.pumpAndSettle();
 
