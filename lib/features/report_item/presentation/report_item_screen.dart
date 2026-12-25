@@ -89,7 +89,11 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
 
       if (!mounted) return;
 
-      notifier.reset();
+      await notifier.clearSavedDraft();
+
+if (!mounted) return;
+
+notifier.reset();
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

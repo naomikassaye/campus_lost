@@ -227,12 +227,20 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   Future<void> clearSavedDraft() async {
     _saveTimer?.cancel();
 
-    await ref.read(reportDraftLocalDataSourceProvider).clear();
-
     final imagePath = state.selectedImage?.path;
 
+    try {
+      await ref.read(reportDraftLocalDataSourceProvider).clear();
+    } catch (_) {
+      // Draft cleanup should not affect successful report submission.
+    }
+
     if (imagePath != null) {
-      await ref.read(reportDraftImageStorageProvider).deleteImage(imagePath);
+      try {
+        await ref.read(reportDraftImageStorageProvider).deleteImage(imagePath);
+      } catch (_) {
+        // Image cleanup is best-effort.
+      }
     }
   }
 

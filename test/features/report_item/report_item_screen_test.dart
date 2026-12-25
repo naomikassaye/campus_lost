@@ -5,9 +5,53 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/data/in_memory_item_repository.dart';
+import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
+import 'package:campus_lost/features/report_item/data/services/report_draft_image_storage.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
+import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 import 'package:campus_lost/features/report_item/presentation/report_item_screen.dart';
+import 'package:image_picker/image_picker.dart';
+
+class FakeReportDraftStorage implements ReportDraftStorage {
+  @override
+  Future<void> save({
+    required String reportType,
+    required String title,
+    required String description,
+    String? category,
+    required String location,
+    required String handoverPoint,
+    String? imagePath,
+  }) async {}
+
+  @override
+  Future<ReportDraftRow?> load() async => null;
+
+  @override
+  Future<void> clear() async {}
+}
+
+class FakeReportDraftImageStorage implements ReportDraftImageStorageService {
+  @override
+  Future<String> saveImage(XFile image) async => image.path;
+
+  @override
+  Future<void> deleteImage(String? imagePath) async {}
+
+  @override
+  Future<bool> imageExists(String? imagePath) async => false;
+}
+
+final reportDraftTestOverrides = [
+  reportDraftLocalDataSourceProvider.overrideWith(
+    (ref) => FakeReportDraftStorage(),
+  ),
+  reportDraftImageStorageProvider.overrideWith(
+    (ref) => FakeReportDraftImageStorage(),
+  ),
+];
 
 void main() {
   Widget createTestApp({ProviderContainer? container}) {
@@ -18,7 +62,17 @@ void main() {
       );
     }
 
-    return const ProviderScope(child: MaterialApp(home: ReportItemScreen()));
+    return ProviderScope(
+      overrides: [
+        reportDraftLocalDataSourceProvider.overrideWith(
+          (ref) => FakeReportDraftStorage(),
+        ),
+        reportDraftImageStorageProvider.overrideWith(
+          (ref) => FakeReportDraftImageStorage(),
+        ),
+      ],
+      child: const MaterialApp(home: ReportItemScreen()),
+    );
   }
 
   Future<void> fillLostReport(WidgetTester tester) async {
@@ -38,7 +92,6 @@ void main() {
 
     final categoryDropdown = find.byType(DropdownButtonFormField<ItemCategory>);
 
-    // Dismiss the keyboard before interacting with the dropdown.
     tester.testTextInput.hide();
     await tester.pumpAndSettle();
 
@@ -184,6 +237,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          ...reportDraftTestOverrides,
           currentUserProvider.overrideWithValue(
             const AuthUser(
               id: 'test-user-1',
@@ -199,7 +253,6 @@ void main() {
 
       await tester.pumpWidget(createTestApp(container: container));
 
-      // Load the initial Feed data.
       await container.read(itemsProvider.future);
 
       await fillLostReport(tester);
@@ -213,7 +266,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Verify the report was persisted in the shared repository.
       final savedItems = await repository.getAll();
 
       expect(savedItems.length, 6);
@@ -233,13 +285,11 @@ void main() {
       expect(submittedItem.handoverPoint, isNull);
       expect(submittedItem.imageUrl, isNull);
 
-      // Verify that the Feed provider reflects the submitted report.
       final feedItems = await container.read(itemsProvider.future);
 
       expect(feedItems.first.id, 'item-100');
       expect(feedItems.first.title, 'Lost calculator');
 
-      // Verify that the form was reset after submission.
       expect(find.text('Lost calculator'), findsNothing);
     });
 
@@ -250,6 +300,12 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          reportDraftLocalDataSourceProvider.overrideWith(
+            (ref) => FakeReportDraftStorage(),
+          ),
+          reportDraftImageStorageProvider.overrideWith(
+            (ref) => FakeReportDraftImageStorage(),
+          ),
           currentUserProvider.overrideWithValue(null),
           itemRepositoryProvider.overrideWith((ref) => repository),
         ],
@@ -272,7 +328,6 @@ void main() {
         findsOneWidget,
       );
 
-      // No report should have been added.
       final savedItems = await repository.getAll();
 
       expect(savedItems.length, 5);
