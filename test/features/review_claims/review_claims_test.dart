@@ -151,6 +151,15 @@ void main() {
     await tester.tap(approvedFilter);
     await tester.pumpAndSettle();
 
+    // Diagnostic checks: verify the claim and item reached the
+    // statuses required for the return button to appear.
+    expect(
+      find.descendant(of: find.byType(Chip), matching: find.text('Approved')),
+      findsOneWidget,
+    );
+
+    expect(find.text('Item status: claimed'), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('return-claim-1')));
     await tester.pumpAndSettle();
 
