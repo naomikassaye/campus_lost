@@ -17,7 +17,7 @@ time out and the user chooses the category manually.
 ## Limitations
 - Trained on a small dataset. Unfamiliar designs may get no suggestion or a wrong one.
 - Only calculators, chargers, ID cards and keys are recognised.
-- Charger recognition was the weakest result in testing.
+- Novel keys with thin ring attachments were misclassified as chargers in testing.
 - A mobile phone was once suggested as a calculator.
 - ID cards were tested with mock cards only.
 - Verified on Android only.
@@ -39,6 +39,6 @@ Retrained model, held-out test evaluation (`tool/training/test_results.csv`):
 | --- | --- | --- |
 | Calculator | 5/5 (100%) | Confidently detected across distinct calculator models |
 | Charger | 4/5 (80%) | Major improvement after adding curated phone & PC chargers |
-| Mock ID card | 4/5 (80%) | Strong recognition on mock cards; tested with sample cards only |
-| Keys | 2/5 (40%) | Conservative on novel key designs (<0.8 threshold), defaulting to none |
-| Unrelated objects | 5/5 (100%) | All unrelated items (phones, mice, etc.) correctly rejected as none |
+| Mock ID card | 4/5 (80%) | Strong recognition on mock cards; 1 sample below 0.8 threshold |
+| Keys | 2/5 (40%) | 2 correct (0.92+), 2 misclassified as chargers, 1 abstention (none) |
+| Unrelated objects | 5/5 (100%) | All unrelated items correctly rejected as none |
