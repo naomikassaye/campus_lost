@@ -126,8 +126,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Custodian workflow with predictable repositories.
-    final claimRepository = InMemoryClaimRepository();
     final itemRepository = InMemoryItemRepository();
+    final claimRepository = InMemoryClaimRepository(
+      itemRepository: itemRepository,
+    );
     final diagnosticContainer = ProviderContainer.test(
       overrides: [
         currentUserProvider.overrideWithValue(_custodian),
