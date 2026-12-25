@@ -6,22 +6,21 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'cached_items.dart';
+import '../../../report_item/data/local/report_drafts.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [CachedItems])
+@DriftDatabase(tables: [CachedItems, ReportDrafts])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
-  // In-memory database for unit tests.
   AppDatabase.forTesting() : super(NativeDatabase.memory());
 
-  // File-backed database for persistence tests.
   AppDatabase.forFile(File file)
     : super(NativeDatabase.createInBackground(file));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -29,7 +28,9 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      // Add database migrations here when the schema changes.
+      if (from < 2) {
+        await m.createTable(reportDrafts);
+      }
     },
   );
 }

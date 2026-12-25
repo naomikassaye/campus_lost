@@ -1,14 +1,128 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
-import '../../data/services/image_picker_service.dart';
-import '../../domain/models/report_item_enums.dart';
-import '../../domain/models/report_item_state.dart';
+import 'package:campus_lost/features/feed/data/local/app_database.dart';
+import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
+import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
+import 'package:campus_lost/features/report_item/data/services/report_draft_image_storage.dart';
+import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
+import 'package:campus_lost/features/report_item/domain/models/report_item_state.dart';
+
+final reportDraftDatabaseProvider = Provider<AppDatabase>((ref) {
+  final database = AppDatabase();
+
+  ref.onDispose(() {
+    database.close();
+  });
+
+  return database;
+});
+
+final reportDraftLocalDataSourceProvider = Provider<ReportDraftStorage>((ref) {
+  return ReportDraftLocalDataSource(ref.watch(reportDraftDatabaseProvider));
+});
+
+final reportDraftImageStorageProvider =
+    Provider<ReportDraftImageStorageService>((ref) {
+      return ReportDraftImageStorage();
+    });
 
 class ReportItemNotifier extends Notifier<ReportItemState> {
+  Timer? _saveTimer;
+  bool _restoringDraft = false;
+
   @override
   ReportItemState build() {
+    ref.onDispose(() {
+      _saveTimer?.cancel();
+    });
+
+    Future.microtask(_restoreDraft);
+
     return const ReportItemState();
+  }
+
+  Future<void> _restoreDraft() async {
+    _restoringDraft = true;
+
+    try {
+      final draft = await ref.read(reportDraftLocalDataSourceProvider).load();
+
+      if (!ref.mounted || draft == null) return;
+
+      final reportType = ReportType.values.firstWhere(
+        (value) => value.name == draft.reportType,
+        orElse: () => ReportType.lost,
+      );
+
+      final category = draft.category == null
+          ? null
+          : ItemCategory.values.firstWhere(
+              (value) => value.name == draft.category,
+              orElse: () => ItemCategory.keys,
+            );
+
+      XFile? selectedImage;
+
+      if (draft.imagePath != null &&
+          await ref
+              .read(reportDraftImageStorageProvider)
+              .imageExists(draft.imagePath)) {
+        selectedImage = XFile(draft.imagePath!);
+      }
+
+      if (!ref.mounted) return;
+
+      state = state.copyWith(
+        reportType: reportType,
+        title: draft.title,
+        description: draft.description,
+        category: category,
+        location: draft.location,
+        handoverPoint: draft.handoverPoint,
+        selectedImage: selectedImage,
+        formRevision: state.formRevision + 1,
+      );
+    } catch (_) {
+      // Keep the form usable if draft restoration fails.
+    } finally {
+      _restoringDraft = false;
+    }
+  }
+
+  void _scheduleSave() {
+    if (_restoringDraft) return;
+
+    _saveTimer?.cancel();
+
+    _saveTimer = Timer(const Duration(milliseconds: 500), () {
+      _saveDraft();
+    });
+  }
+
+  Future<void> _saveDraft() async {
+    if (!ref.mounted || _restoringDraft) return;
+
+    final current = state;
+
+    try {
+      await ref
+          .read(reportDraftLocalDataSourceProvider)
+          .save(
+            reportType: current.reportType.name,
+            title: current.title,
+            description: current.description,
+            category: current.category?.name,
+            location: current.location,
+            handoverPoint: current.handoverPoint,
+            imagePath: current.selectedImage?.path,
+          );
+    } catch (_) {
+      // Draft save failure should not prevent form editing.
+    }
   }
 
   void setReportType(ReportType type) {
@@ -16,26 +130,32 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       reportType: type,
       handoverPoint: type == ReportType.lost ? '' : state.handoverPoint,
     );
+    _scheduleSave();
   }
 
   void setTitle(String value) {
     state = state.copyWith(title: value);
+    _scheduleSave();
   }
 
   void setDescription(String value) {
     state = state.copyWith(description: value);
+    _scheduleSave();
   }
 
   void setCategory(ItemCategory? value) {
     state = state.copyWith(category: value);
+    _scheduleSave();
   }
 
   void setLocation(String value) {
     state = state.copyWith(location: value);
+    _scheduleSave();
   }
 
   void setHandoverPoint(String value) {
     state = state.copyWith(handoverPoint: value);
+    _scheduleSave();
   }
 
   Future<void> pickImage(ReportImageSource source) async {
@@ -49,11 +169,24 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
       if (!ref.mounted) return;
 
+      if (image == null) {
+        state = state.copyWith(isPickingImage: false);
+        return;
+      }
+
+      final permanentPath = await ref
+          .read(reportDraftImageStorageProvider)
+          .saveImage(image);
+
+      if (!ref.mounted) return;
+
       state = state.copyWith(
-        selectedImage: image ?? state.selectedImage,
+        selectedImage: XFile(permanentPath),
         isPickingImage: false,
         imageError: null,
       );
+
+      _scheduleSave();
     } on PlatformException {
       if (!ref.mounted) return;
 
@@ -72,7 +205,15 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   }
 
   void removeImage() {
+    final oldPath = state.selectedImage?.path;
+
     state = state.copyWith(selectedImage: null, imageError: null);
+
+    if (oldPath != null) {
+      ref.read(reportDraftImageStorageProvider).deleteImage(oldPath);
+    }
+
+    _scheduleSave();
   }
 
   void setSubmitting(bool value) {
@@ -83,7 +224,20 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     state = state.copyWith(imageError: value);
   }
 
+  Future<void> clearSavedDraft() async {
+    _saveTimer?.cancel();
+
+    await ref.read(reportDraftLocalDataSourceProvider).clear();
+
+    final imagePath = state.selectedImage?.path;
+
+    if (imagePath != null) {
+      await ref.read(reportDraftImageStorageProvider).deleteImage(imagePath);
+    }
+  }
+
   void reset() {
+    _saveTimer?.cancel();
     state = ReportItemState(formRevision: state.formRevision + 1);
   }
 }

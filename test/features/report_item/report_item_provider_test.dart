@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:campus_lost/features/feed/data/local/app_database.dart';
+import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
+import 'package:campus_lost/features/report_item/data/services/report_draft_image_storage.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 
@@ -26,16 +29,59 @@ class FakeImagePickerService implements ImagePickerService {
   }
 }
 
+class FakeReportDraftStorage implements ReportDraftStorage {
+  int saveCallCount = 0;
+  int clearCallCount = 0;
+
+  @override
+  Future<void> save({
+    required String reportType,
+    required String title,
+    required String description,
+    String? category,
+    required String location,
+    required String handoverPoint,
+    String? imagePath,
+  }) async {
+    saveCallCount++;
+  }
+
+  @override
+  Future<ReportDraftRow?> load() async => null;
+
+  @override
+  Future<void> clear() async {
+    clearCallCount++;
+  }
+}
+
+class FakeReportDraftImageStorage implements ReportDraftImageStorageService {
+  @override
+  Future<String> saveImage(XFile image) async => image.path;
+
+  @override
+  Future<void> deleteImage(String? imagePath) async {}
+
+  @override
+  Future<bool> imageExists(String? imagePath) async => false;
+}
+
 void main() {
   late ProviderContainer container;
   late FakeImagePickerService fakeImagePicker;
+  late FakeReportDraftStorage fakeDraftStorage;
+  late FakeReportDraftImageStorage fakeImageStorage;
 
   setUp(() {
     fakeImagePicker = FakeImagePickerService();
+    fakeDraftStorage = FakeReportDraftStorage();
+    fakeImageStorage = FakeReportDraftImageStorage();
 
     container = ProviderContainer(
       overrides: [
         imagePickerServiceProvider.overrideWithValue(fakeImagePicker),
+        reportDraftLocalDataSourceProvider.overrideWithValue(fakeDraftStorage),
+        reportDraftImageStorageProvider.overrideWithValue(fakeImageStorage),
       ],
     );
 
@@ -131,7 +177,7 @@ void main() {
 
       final state = container.read(reportItemProvider);
 
-      expect(state.selectedImage, image);
+      expect(state.selectedImage?.path, image.path);
       expect(state.isPickingImage, false);
       expect(state.imageError, isNull);
       expect(fakeImagePicker.callCount, 1);
@@ -151,7 +197,7 @@ void main() {
 
       final state = container.read(reportItemProvider);
 
-      expect(state.selectedImage, existingImage);
+      expect(state.selectedImage?.path, existingImage.path);
       expect(state.isPickingImage, false);
       expect(state.imageError, isNull);
     });
@@ -201,12 +247,19 @@ void main() {
     });
 
     test('prevents concurrent image picker operations', () async {
-      // This test checks that a second request is ignored while
-      // the first image picker request is still running.
       final completer = _DelayedImagePickerService();
+      final concurrentDraftStorage = FakeReportDraftStorage();
 
       final testContainer = ProviderContainer(
-        overrides: [imagePickerServiceProvider.overrideWithValue(completer)],
+        overrides: [
+          imagePickerServiceProvider.overrideWithValue(completer),
+          reportDraftLocalDataSourceProvider.overrideWithValue(
+            concurrentDraftStorage,
+          ),
+          reportDraftImageStorageProvider.overrideWithValue(
+            FakeReportDraftImageStorage(),
+          ),
+        ],
       );
 
       final subscription = testContainer.listen(
