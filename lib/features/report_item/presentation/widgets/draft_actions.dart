@@ -15,6 +15,14 @@ class DraftActions extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (ref.watch(draftSaveFailedProvider))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Auto-save failed. Tap Save Draft to try again.',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         OutlinedButton.icon(
           icon: const Icon(Icons.save_outlined),
           label: const Text('Save Draft'),
