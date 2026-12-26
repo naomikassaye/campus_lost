@@ -6,6 +6,7 @@ import 'package:campus_lost/features/image_labelling/data/ml_kit_image_labelling
 import 'package:campus_lost/features/image_labelling/domain/category_suggestion.dart';
 import 'package:campus_lost/features/image_labelling/domain/detected_label.dart';
 import 'package:campus_lost/features/image_labelling/domain/image_labelling_service.dart';
+import 'package:campus_lost/features/image_labelling/presentation/providers/ai_consent_provider.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 
 final imageLabellingServiceProvider = Provider<ImageLabellingService>((ref) {
@@ -60,11 +61,20 @@ class ImageLabellingNotifier extends Notifier<LabellingState> {
       reportItemProvider.select((report) => report.selectedImage?.path),
       (_, _) => reset(),
     );
+    ref.listen(reportItemProvider.select((report) => report.isSubmitting), (
+      _,
+      isSubmitting,
+    ) {
+      if (isSubmitting) reset();
+    });
+    ref.listen(aiConsentProvider, (_, consent) {
+      if (consent != AiConsent.granted) reset();
+    });
     return const LabellingIdle();
   }
 
   Future<void> analyse(String imagePath, {required bool hasConsent}) async {
-    if (!hasConsent) {
+    if (!hasConsent || ref.read(reportItemProvider).isSubmitting) {
       reset();
       return;
     }
@@ -97,6 +107,15 @@ class ImageLabellingNotifier extends Notifier<LabellingState> {
 
     if (!ref.mounted || request != _request) return;
     state = result;
+  }
+
+  void acceptSuggestion() {
+    final current = state;
+    if (current is! LabellingSuggested) return;
+    if (ref.read(reportItemProvider).isSubmitting) return;
+    ref
+        .read(reportItemProvider.notifier)
+        .setCategory(current.suggestion.category);
   }
 
   void reset() {

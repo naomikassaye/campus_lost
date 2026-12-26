@@ -142,7 +142,8 @@ class _ItemImagePickerState extends ConsumerState<ItemImagePicker> {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
             children: [
               TextButton.icon(
                 onPressed: isPickingImage

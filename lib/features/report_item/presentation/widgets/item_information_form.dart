@@ -77,6 +77,7 @@ class ItemInformationForm extends ConsumerWidget {
         const SizedBox(height: 16),
 
         DropdownButtonFormField<ItemCategory>(
+          key: ValueKey(category),
           isExpanded: true,
           isDense: !largeText,
           itemHeight: largeText ? null : kMinInteractiveDimension,
