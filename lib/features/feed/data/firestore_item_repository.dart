@@ -33,6 +33,24 @@ class FirestoreItemRepository implements ItemRepository {
 
   @override
   Future<ItemReport> add(ItemReport item) => guardFirestore(() async {
+    // Explicit submission IDs make retrying the same report idempotent.
+    if (item.id.startsWith('report-')) {
+      final ref = _items.doc(item.id);
+      return _firestore.runTransaction((transaction) async {
+        final existing = await transaction.get(ref);
+        if (existing.exists) {
+          final saved = ItemDto.fromDoc(existing).toDomain();
+          if (saved.copyWith(status: item.status) != item) {
+            throw const ValidationException(
+              'This report ID is already in use.',
+            );
+          }
+          return saved;
+        }
+        transaction.set(ref, ItemDto.fromDomain(item).toMap());
+        return item;
+      });
+    }
     final ref = await _items.add(ItemDto.fromDomain(item).toMap());
     return item.copyWith(id: ref.id);
   });
