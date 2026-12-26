@@ -6,6 +6,7 @@ import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
+import 'package:campus_lost/features/report_item/presentation/widgets/draft_actions.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/handover_point_field.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/item_image_picker.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/item_information_form.dart';
@@ -84,11 +85,14 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
         reporterId: user.id,
         createdAt: DateTime.now(),
       );
+
       final items = ref.read(itemsProvider.notifier);
 
       // Keep the draft in case the submission fails.
       await notifier.saveDraftNow();
+
       if (!mounted) return;
+
       final clearDraft = notifier.draftCleaner();
 
       await items.add(item);
@@ -168,6 +172,8 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
                 isSubmitting: isSubmitting,
                 onPressed: _submitReport,
               ),
+              const SizedBox(height: 12),
+              const DraftActions(),
               const SizedBox(height: 24),
             ],
           ),

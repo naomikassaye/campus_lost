@@ -222,6 +222,10 @@ void main() {
       (tester) => _withSemantics(tester, () async {
         await _pumpScreen(tester, const ReportItemScreen(), mode);
 
+        // Tall window so no control is cut off.
+        tester.view.physicalSize = const Size(412, 1600);
+        await tester.pumpAndSettle();
+
         await tester.tap(find.text('Found Item'));
         await tester.pumpAndSettle();
 
