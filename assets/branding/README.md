@@ -38,13 +38,29 @@ The visual identity uses a location pin containing a backpack to represent findi
 
 ## Regenerating Assets
 
-Run from the repository root:
+Run from the repository root using Python 3.11:
 
 ```bash
+python -m pip install Pillow==12.1.0
 python generate_branding.py
+python create_preview.py
 ```
 
-Requires Python and Pillow.
+The splash artwork uses Arial fonts located at:
+
+- `C:/Windows/Fonts/arialbd.ttf`
+- `C:/Windows/Fonts/arial.ttf`
+
+On other operating systems, update these font paths to available
+equivalent fonts before generating the splash artwork.
+
+The 1024 x 1024 master icon is generated once. All Android launcher
+icons and the splash logo are resized proportionally from that master
+using Lanczos resampling.
+
+The generation script verifies launcher dimensions, key artwork colors,
+and the splash logo. The branding preview includes all five launcher
+densities for visual inspection.
 
 ## Integration Notes
 

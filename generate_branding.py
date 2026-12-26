@@ -17,10 +17,10 @@ CREAM = "#FAF9F2"
 WHITE = "#FFFFFF"
 
 
-def create_icon(size):
+def create_master_icon():
+    size = 1024
     scale = 4
     s = size * scale
-
     image = Image.new("RGB", (s, s), CREAM)
     draw = ImageDraw.Draw(image)
 
@@ -86,7 +86,7 @@ def create_icon(size):
 
 
 # Master icon
-master = create_icon(1024)
+master = create_master_icon()
 master.save(SOURCE / "campuslost_icon_master.png")
 
 # Android launcher icons
@@ -101,7 +101,10 @@ sizes = {
 for folder, size in sizes.items():
     target = ANDROID / folder
     target.mkdir(parents=True, exist_ok=True)
-    create_icon(size).save(target / "ic_launcher.png")
+    master.resize(
+        (size, size),
+        Image.Resampling.LANCZOS
+    ).save(target / "ic_launcher.png")
 
 
 # Splash screen
@@ -112,7 +115,10 @@ draw = ImageDraw.Draw(splash)
 draw.ellipse((700, -150, 1250, 400), fill=PALE)
 draw.ellipse((-250, 1500, 400, 2100), fill=PALE)
 
-logo = create_icon(520)
+logo = master.resize(
+    (520, 520),
+    Image.Resampling.LANCZOS
+)
 splash.paste(logo, (280, 350))
 
 font_path = "C:/Windows/Fonts/arialbd.ttf"
@@ -160,6 +166,31 @@ for path in [SOURCE / "campuslost_icon_master.png",
     assert colors > 1, f"Blank image detected: {path}"
 
     print(f"Verified: {path} | {check.size} | {colors} colors")
+
+for folder, size in sizes.items():
+    path = ANDROID / folder / "ic_launcher.png"
+
+    with Image.open(path) as image:
+        assert image.size == (size, size), (
+            f"Incorrect dimensions: {path}"
+        )
+
+        colors = set(image.convert("RGB").get_flattened_data())
+
+        assert (0, 105, 92) in colors, (
+            f"Missing teal location pin: {path}"
+        )
+
+        assert (255, 255, 255) in colors, (
+            f"Missing white backpack: {path}"
+        )
+
+        print(f"Verified launcher: {folder} | {image.size}")
+
+with Image.open(EXPORTS / "campuslost_splash.png") as image:
+    assert image.size == (1080, 1920)
+    assert image.crop((280, 350, 800, 870)).tobytes() == logo.tobytes()
+    print("Verified splash logo dimensions and content")
 
 
 print("\nCampusLost branding assets generated and verified!")
