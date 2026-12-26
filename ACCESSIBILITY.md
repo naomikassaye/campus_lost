@@ -101,3 +101,27 @@ Result: `2.0`.
 - Repeat accessibility tests after Firebase and local-cache integration.
 
 **Peer-review revision:** 22 December 2026.
+
+## Extended screen review — 25 December 2026
+
+The following screens and supporting widgets received an additional source-code review. These observations are preliminary; they do not replace emulator, visual, or TalkBack testing.
+
+| Screen | Code inspection observations | Further verification needed |
+|---|---|---|
+| Item Details | Content is presented in a scrollable layout. The claim action has a descriptive text label. | Check long descriptions, map controls, and focus order at 200% text scaling with TalkBack. |
+| Claim Form | The claim message field has a label, hint and validation. Submission feedback is provided through SnackBars. | Check validation announcements, loading feedback, and keyboard navigation with TalkBack. |
+| My Activity | Reports and claims use titled list items with supporting information and status text. | Check long titles and descriptions at 200% scaling, and verify spoken status information. |
+| Review Claims | Pending, Approved and Rejected filters have text labels. Claim cards show textual status and labeled Reject, Approve and Mark item returned actions. Unavailable actions are disabled. | Check selected-filter announcements, disabled-action announcements, long claim messages and action feedback with TalkBack. |
+| Profile & Settings | Profile information, theme options, cache controls and sign-out actions use labeled text and controls. | Check theme selection announcements, confirmation-dialog navigation and layout at 200% scaling. |
+
+### Supporting widget observations
+
+- **PlaceSection:** Map search, retry and OpenStreetMap actions have descriptive text labels. The loading state includes a semantic label. Error and unavailable-location messages still need TalkBack verification.
+- **ClaimReviewCard:** Action buttons have descriptive labels. Claim status is communicated through text as well as chip styling, rather than color alone.
+- **Text scaling:** Long content and multi-button layouts in these widgets still require emulator checks at 200%.
+
+### Verification status
+
+This extended review is based on source-code inspection only. No new manual emulator or TalkBack results are claimed for these screens.
+
+The original automated test results remain limited to Login, Feed and Report Item. Additional widget and screen-level accessibility tests should be considered during final integration.
