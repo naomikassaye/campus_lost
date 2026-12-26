@@ -1,0 +1,31 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg"
+     width="1024" height="1024"
+     viewBox="0 0 1024 1024">
+
+  <rect id="tile"
+        x="8" y="8" width="1008" height="1008"
+        rx="225" fill="#E0F2EF"/>
+
+  <g id="mark">
+    <circle cx="512" cy="310" r="210"
+            fill="#00695C"/>
+
+    <polygon points="342,390 682,390 512,850"
+             fill="#00695C"/>
+
+    <rect x="397" y="285" width="230" height="285"
+          rx="45" fill="#FFFFFF"/>
+
+    <path d="M458 300 A54 44 0 0 1 566 300"
+          fill="none" stroke="#FFFFFF"
+          stroke-width="22"/>
+
+    <rect x="443" y="426" width="138" height="88"
+          rx="12" fill="none"
+          stroke="#00695C" stroke-width="12"/>
+
+    <path d="M467 468 H557"
+          stroke="#00695C" stroke-width="10"/>
+  </g>
+
+</svg>
