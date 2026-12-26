@@ -36,9 +36,25 @@ final reportDraftImageStorageProvider =
       return ReportDraftImageStorage();
     });
 
+/// True when the latest automatic draft save failed.
+class DraftSaveFailed extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final draftSaveFailedProvider = NotifierProvider<DraftSaveFailed, bool>(
+  DraftSaveFailed.new,
+);
+
 class ReportItemNotifier extends Notifier<ReportItemState> {
   Timer? _saveTimer;
   bool _restoringDraft = false;
+
+  /// The save that is waiting for the timer. It holds its own values, so it
+  /// can still run after the form is closed.
+  Future<void> Function()? _pendingSave;
 
   @override
   ReportItemState build() {
@@ -47,6 +63,9 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
     ref.onDispose(() {
       _saveTimer?.cancel();
+      // Do not lose what was typed just before leaving the form.
+      _pendingSave?.call().catchError((Object _) {});
+      _pendingSave = null;
     });
 
     Future.microtask(_restoreDraft);
@@ -83,6 +102,8 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         selectedImage = XFile(draft.imagePath!);
       }
 
+      final photoIsMissing = draft.imagePath != null && selectedImage == null;
+
       if (!ref.mounted) return;
 
       state = state.copyWith(
@@ -93,6 +114,9 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         location: draft.location,
         handoverPoint: draft.handoverPoint,
         selectedImage: selectedImage,
+        imageError: photoIsMissing
+            ? 'Your saved photo is missing. Please select it again.'
+            : null,
         formRevision: state.formRevision + 1,
       );
     } catch (_) {
@@ -102,35 +126,55 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     }
   }
 
+  /// Captures the current form so it can be saved now or later.
+  Future<void> Function() _snapshot() {
+    final storage = ref.read(reportDraftLocalDataSourceProvider);
+    final current = state;
+
+    return () => storage.save(
+      reportType: current.reportType.name,
+      title: current.title,
+      description: current.description,
+      category: current.category?.name,
+      location: current.location,
+      handoverPoint: current.handoverPoint,
+      imagePath: current.selectedImage?.path,
+    );
+  }
+
   void _scheduleSave() {
     if (_restoringDraft) return;
 
     _saveTimer?.cancel();
-
-    _saveTimer = Timer(const Duration(milliseconds: 500), () {
-      _saveDraft();
-    });
+    _pendingSave = _snapshot();
+    _saveTimer = Timer(const Duration(milliseconds: 500), saveDraftNow);
   }
 
-  Future<void> _saveDraft() async {
-    if (!ref.mounted || _restoringDraft) return;
+  /// Saves the form immediately. Returns false if saving failed.
+  Future<bool> saveDraftNow() async {
+    if (!ref.mounted) return false;
 
-    final current = state;
+    _saveTimer?.cancel();
+    _pendingSave = null;
+
+    final save = _snapshot();
+    final status = ref.read(draftSaveFailedProvider.notifier);
 
     try {
-      await ref
-          .read(reportDraftLocalDataSourceProvider)
-          .save(
-            reportType: current.reportType.name,
-            title: current.title,
-            description: current.description,
-            category: current.category?.name,
-            location: current.location,
-            handoverPoint: current.handoverPoint,
-            imagePath: current.selectedImage?.path,
-          );
+      await save();
+      if (ref.mounted) status.set(false);
+      return true;
     } catch (_) {
-      // Draft save failure should not prevent form editing.
+      if (ref.mounted) status.set(true);
+      return false;
+    }
+  }
+
+  Future<void> _deletePhoto(String path) async {
+    try {
+      await ref.read(reportDraftImageStorageProvider).deleteImage(path);
+    } catch (_) {
+      // Photo cleanup is best-effort.
     }
   }
 
@@ -172,6 +216,8 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
     state = state.copyWith(isPickingImage: true, imageError: null);
 
+    final oldPath = state.selectedImage?.path;
+
     try {
       final imagePicker = ref.read(imagePickerServiceProvider);
       final image = await imagePicker.pickImage(source);
@@ -195,7 +241,11 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         imageError: null,
       );
 
-      _scheduleSave();
+      // Delete the old photo only after the draft points to the new one.
+      final saved = await saveDraftNow();
+      if (saved && oldPath != null && oldPath != permanentPath && ref.mounted) {
+        await _deletePhoto(oldPath);
+      }
     } on PlatformException {
       if (!ref.mounted) return;
 
@@ -213,16 +263,15 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     }
   }
 
-  void removeImage() {
+  Future<void> removeImage() async {
     final oldPath = state.selectedImage?.path;
 
     state = state.copyWith(selectedImage: null, imageError: null);
 
-    if (oldPath != null) {
-      ref.read(reportDraftImageStorageProvider).deleteImage(oldPath);
+    final saved = await saveDraftNow();
+    if (saved && oldPath != null && ref.mounted) {
+      await _deletePhoto(oldPath);
     }
-
-    _scheduleSave();
   }
 
   void setSubmitting(bool value) {
@@ -233,28 +282,41 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     state = state.copyWith(imageError: value);
   }
 
-  Future<void> clearSavedDraft() async {
-    _saveTimer?.cancel();
-
+  /// Returns a cleanup that still works if the form is closed while a
+  /// report is being submitted.
+  Future<bool> Function() draftCleaner() {
+    final storage = ref.read(reportDraftLocalDataSourceProvider);
+    final images = ref.read(reportDraftImageStorageProvider);
     final imagePath = state.selectedImage?.path;
 
-    try {
-      await ref.read(reportDraftLocalDataSourceProvider).clear();
-    } catch (_) {
-      // Draft cleanup should not affect successful report submission.
-    }
+    return () async {
+      _saveTimer?.cancel();
+      _pendingSave = null;
 
-    if (imagePath != null) {
       try {
-        await ref.read(reportDraftImageStorageProvider).deleteImage(imagePath);
+        await storage.clear();
       } catch (_) {
-        // Image cleanup is best-effort.
+        return false;
       }
-    }
+
+      try {
+        await images.deleteImage(imagePath);
+      } catch (_) {
+        // Photo cleanup is best-effort.
+      }
+      return true;
+    };
+  }
+
+  Future<bool> discardDraft() async {
+    final discarded = await draftCleaner()();
+    if (discarded && ref.mounted) reset();
+    return discarded;
   }
 
   void reset() {
     _saveTimer?.cancel();
+    _pendingSave = null;
     state = ReportItemState(formRevision: state.formRevision + 1);
   }
 }

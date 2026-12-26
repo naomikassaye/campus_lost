@@ -84,12 +84,15 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
         reporterId: user.id,
         createdAt: DateTime.now(),
       );
+      final items = ref.read(itemsProvider.notifier);
 
-      await ref.read(itemsProvider.notifier).add(item);
-
+      // Keep the draft in case the submission fails.
+      await notifier.saveDraftNow();
       if (!mounted) return;
+      final clearDraft = notifier.draftCleaner();
 
-      await notifier.clearSavedDraft();
+      await items.add(item);
+      await clearDraft();
 
       if (!mounted) return;
 
