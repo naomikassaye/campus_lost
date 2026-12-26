@@ -62,14 +62,34 @@ The generation script verifies launcher dimensions, key artwork colors,
 and the splash logo. The branding preview includes all five launcher
 densities for visual inspection.
 
-## Integration Notes
+## Android Integration
 
-These assets are prepared but have not yet been integrated into Android launcher resources or application flavors.
+Run from the repository root:
 
-The integration owner should review and copy the appropriate exports into the relevant flavor resources.
+```bash
+python generate_branding.py
+python create_preview.py
+python tool/generate_android_branding.py
+```
 
-Do not modify flavor-specific configuration, application IDs, Firebase configuration, or Gradle settings as part of this asset package.
+Both Android flavours share the CampusLost launcher artwork and native
+splash branding while retaining their separate application IDs and names.
+
+The native splash screen uses a warm cream background in light mode
+and a dark teal background in dark mode. Android versions before API 31
+use a centered logo. API 31 and newer use the native SplashScreen API
+with a padded logo to accommodate Android's icon masking.
+
+The full splash artwork remains a branding reference.
+
+The integration preserves the existing application IDs, Firebase
+configuration and Gradle flavour settings.
 
 ## License and Ownership
+
+Original CampusLost branding designed by Solyana Alemseged Zewdie.
+
+Asset scaling corrections and Android resource integration by
+Naomi Kassaye.
 
 Created for the CampusLost academic project.
