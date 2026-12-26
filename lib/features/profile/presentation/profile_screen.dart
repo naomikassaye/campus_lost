@@ -167,7 +167,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ListTile(
                     leading: const Icon(Icons.delete_outline),
                     title: const Text('Clear cached data'),
-                    subtitle: const Text('Remove recent items and drafts'),
+                    subtitle: const Text('Remove recent items'),
                     onTap: () => setState(() => _confirmingClear = true),
                   ),
                   if (_confirmingClear)
@@ -177,7 +177,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Clear cached data? Recent items and unsent drafts will be removed.',
+                            'Clear cached data? Recent items will be removed.',
                           ),
                           const SizedBox(height: 8),
                           Row(
