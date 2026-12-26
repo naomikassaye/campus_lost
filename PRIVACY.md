@@ -1,9 +1,9 @@
 # CampusLost - Privacy and Data Handling
 
 **Project:** CampusLost
-**Milestone:** 2
-**Version:** First pass (integrated revision)
-**Last updated:** 22 December 2026
+**Milestone:** Final submission (in progress)
+**Version:** Environment configuration revision
+**Last updated:** 23 December 2026
 
 ## 1. Purpose
 
@@ -86,15 +86,20 @@ services in the integrated Android application.
 Production Firebase connections use encrypted transport.
 Cloud Firestore provides server-side encryption at rest.
 
-The local development emulator is different from the
-production environment and may use cleartext connections.
+The Android development flavour uses the isolated `demo-campuslost` Firebase project and local emulators. Its REST endpoint is configured for a local test server.
 
-Cleartext HTTP access is explicitly enabled only by the
-Android debug manifest:
+Cleartext HTTP is permitted only in the Android development flavour to support local testing. Development should use synthetic accounts and test data.
 
-`android/app/src/debug/AndroidManifest.xml`
+The development network configuration is defined in:
 
-Release builds do not enable this debug-only exception.
+- `android/app/src/development/AndroidManifest.xml`
+- `android/app/src/development/res/xml/network_security_config.xml`
+
+The production flavour connects to `campuslost-aau` and the public Nominatim HTTPS endpoint. Its manifest explicitly disables cleartext HTTP.
+
+Production network configuration:
+
+- `android/app/src/production/AndroidManifest.xml`
 
 No production passwords, service-account keys or other
 private credentials should be committed to the repository.
@@ -212,7 +217,10 @@ identified in the current project setup.
 - firestore.rules
 - firebase.json
 - lib/main.dart
-- android/app/src/debug/AndroidManifest.xml
+- android/app/src/development/AndroidManifest.xml
+- android/app/src/development/res/xml/network_security_config.xml
+- android/app/src/production/AndroidManifest.xml
+- lib/core/config/app_environment.dart
 - lib/features/auth/domain/auth_user.dart
 - lib/features/auth/presentation/providers/auth_providers.dart
 - lib/features/feed/domain/item_report.dart

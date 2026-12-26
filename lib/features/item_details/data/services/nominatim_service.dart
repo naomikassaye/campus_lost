@@ -1,24 +1,29 @@
 import 'package:dio/dio.dart';
 
+import 'package:campus_lost/core/config/app_environment.dart';
 import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/item_details/data/models/nominatim_place_dto.dart';
 import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 
 class NominatimService {
-  NominatimService({Dio? dio})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              baseUrl: 'https://nominatim.openstreetmap.org',
-              connectTimeout: const Duration(seconds: 5),
-              receiveTimeout: const Duration(seconds: 10),
-              headers: {
-                'User-Agent': 'CampusLost/1.0 (campus lost and found app)',
-                'Accept': 'application/json',
-              },
-            ),
-          );
+  NominatimService({
+    Dio? dio,
+    String baseUrl = AppEnvironment.productionPlaceServiceBaseUrl,
+  }) : _dio = dio ?? createClient(baseUrl: baseUrl);
+
+  static Dio createClient({required String baseUrl}) {
+    return Dio(
+      BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 10),
+        headers: {
+          'User-Agent': 'CampusLost/1.0 (campus lost and found app)',
+          'Accept': 'application/json',
+        },
+      ),
+    );
+  }
 
   // Public OpenStreetMap reference points (© OpenStreetMap contributors).
   // The response supplies the name and coordinates for the selected campus.
