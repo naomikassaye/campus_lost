@@ -29,7 +29,7 @@ been verified locally. Production deployment remains pending.
 | Item title, description, category and status | Lost and found reporting | Firestore and local Drift item cache | No for reporting | Yes, in production | Not yet |
 | Item location and handover point | Locate and recover items | Firestore and local item cache; only predefined public campus IDs are sent to Nominatim for requested lookups | Location required; handover point depends on report type | Yes, in production | Not yet |
 | Claimant identity, claim message and status | Evaluate ownership claims | Firestore; accessible to the claimant and authorized custodians | No for submitting a claim | Yes, in production | Not yet |
-| Selected item photo | Preview an item image | Device-local handling; cloud image uploads are not implemented | Yes | No transmission currently implemented | Device-local controls |
+| Selected item photo | Preview and publish an item image | Local until submission; uploaded to Firebase Storage and readable by signed-in app users | Required for found reports, optional for lost reports | HTTPS in production; development emulator uses local HTTP | Remove before submission; remote deletion process pending |
 | Theme preference | Preserve appearance settings | Local SharedPreferences storage (`theme_mode`) | Yes | Not transmitted to the backend | Can select system theme; no dedicated deletion action |
 | Cached item reports | Provide offline access | Local Drift/SQLite database | Part of the caching feature | Not applicable to local storage | Clear Cached Data action |
 
@@ -206,9 +206,16 @@ numbers, financial information, private addresses,
 or unrelated personal details in public item descriptions
 or claim messages.
 
-Cloud photo upload is outside the current implementation.
-The report submission screen leaves imageUrl null. Selected
-photo files are not uploaded to Firestore by this workflow.
+Photo bytes are uploaded to Firebase Storage when the user submits a report.
+Firestore stores only the relative object reference in imageUrl.
+Authenticated users can read shared item photos; only the uploading account
+can create or delete its own objects under the proposed Storage rules.
+The app does not generate public download links. Selected photos may contain
+original image metadata; metadata stripping has not been verified. Do not
+submit private proofs, personal identification details, or images of people.
+Unsubmitted photos remain local. Automated retention, abandoned upload
+cleanup, and account deletion are pending; production rules and bucket access
+must be verified before release.
 No analytics or advertising integration has been
 identified in the current project setup.
 

@@ -147,7 +147,8 @@ void main() {
 
       fakeImagePicker.imageToReturn = null;
 
-      await notifier.pickImage(ReportImageSource.camera);
+      final message = await notifier.pickImage(ReportImageSource.camera);
+      expect(message, "Camera capture cancelled.");
 
       final state = container.read(reportItemProvider);
 
@@ -182,6 +183,45 @@ void main() {
       expect(state.selectedImage, isNull);
       expect(state.isPickingImage, false);
       expect(state.imageError, 'Unable to access the selected image source.');
+    });
+
+    for (final entry in {
+      'camera_access_denied': 'Camera access was denied.',
+      'camera_access_denied_without_prompt': 'Camera access is blocked.',
+      'camera_access_restricted': 'Camera access is restricted',
+      'photo_access_denied': 'Gallery access was denied.',
+      'photo_access_denied_without_prompt': 'Gallery access is blocked.',
+      'photo_access_restricted': 'Gallery access is restricted',
+      'no_available_camera': 'No camera is available.',
+    }.entries) {
+      test('reports ${entry.key}', () async {
+        fakeImagePicker.errorToThrow = PlatformException(code: entry.key);
+
+        final source = entry.key.startsWith('photo_')
+            ? ReportImageSource.gallery
+            : ReportImageSource.camera;
+
+        await container.read(reportItemProvider.notifier).pickImage(source);
+
+        expect(
+          container.read(reportItemProvider).imageError,
+          startsWith(entry.value),
+        );
+
+        expect(container.read(reportItemProvider).isPickingImage, isFalse);
+      });
+    }
+
+    test('does not replace or remove a photo during submission', () async {
+      final notifier = container.read(reportItemProvider.notifier);
+      final photo = XFile('photo.jpg');
+      fakeImagePicker.imageToReturn = photo;
+      await notifier.pickImage(ReportImageSource.gallery);
+      notifier.setSubmitting(true);
+      notifier.removeImage();
+      await notifier.pickImage(ReportImageSource.camera);
+      expect(container.read(reportItemProvider).selectedImage, photo);
+      expect(fakeImagePicker.callCount, 1);
     });
 
     test('handles unexpected image picker exceptions', () async {
@@ -257,27 +297,34 @@ void main() {
       expect(state.formRevision, previousRevision + 1);
     });
 
+    test('gallery cancellation returns non-error feedback', () async {
+      fakeImagePicker.imageToReturn = null;
+
+      final message = await container
+          .read(reportItemProvider.notifier)
+          .pickImage(ReportImageSource.gallery);
+
+      expect(message, 'Gallery selection cancelled.');
+      expect(container.read(reportItemProvider).imageError, isNull);
+      expect(container.read(reportItemProvider).isPickingImage, isFalse);
+    });
+
     test('updates submitting state', () {
       final notifier = container.read(reportItemProvider.notifier);
-
       notifier.setSubmitting(true);
 
       expect(container.read(reportItemProvider).isSubmitting, true);
 
       notifier.setSubmitting(false);
-
       expect(container.read(reportItemProvider).isSubmitting, false);
     });
 
     test('updates image error', () {
       final notifier = container.read(reportItemProvider.notifier);
-
       notifier.setImageError('Photo required');
-
       expect(container.read(reportItemProvider).imageError, 'Photo required');
 
       notifier.setImageError(null);
-
       expect(container.read(reportItemProvider).imageError, isNull);
     });
   });

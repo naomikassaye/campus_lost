@@ -12,6 +12,8 @@ import 'package:campus_lost/core/widgets/empty_view.dart';
 import 'package:campus_lost/core/widgets/error_retry_view.dart';
 import 'package:campus_lost/core/widgets/loading_view.dart';
 
+import 'package:campus_lost/features/report_item/presentation/widgets/report_photo.dart';
+
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
 
@@ -112,13 +114,19 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
                     return Card(
                       child: ListTile(
-                        leading: CircleAvatar(
-                          child: Icon(
-                            item.type == ReportType.lost
-                                ? Icons.search
-                                : Icons.inventory_2_outlined,
-                          ),
-                        ),
+                        leading: item.imageUrl != null
+                            ? ReportPhoto(
+                                path: item.imageUrl!,
+                                width: 48,
+                                height: 48,
+                              )
+                            : CircleAvatar(
+                                child: Icon(
+                                  item.type == ReportType.lost
+                                      ? Icons.search
+                                      : Icons.inventory_2_outlined,
+                                ),
+                              ),
                         title: Text(item.title),
                         subtitle: Text(
                           '${item.type.label.toUpperCase()} • '
