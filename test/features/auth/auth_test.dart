@@ -181,34 +181,7 @@ void main() {
       c.dispose();
     });
 
-    test('signOut clears cache before clearing the current user', () async {
-      final cache = _FakeCacheMaintenance();
-
-      final c = ProviderContainer.test(
-        overrides: [
-          authRepositoryProvider.overrideWith(
-            (ref) => InMemoryAuthRepository(),
-          ),
-          cacheMaintenanceProvider.overrideWithValue(cache),
-        ],
-      );
-
-      final controller = c.read(authControllerProvider.notifier);
-
-      await controller.signIn(
-        email: 'student@aau.edu.et',
-        password: 'password123',
-      );
-
-      await controller.signOut();
-
-      expect(cache.clearCalled, isTrue);
-      expect(c.read(currentUserProvider), isNull);
-
-      c.dispose();
-    });
-
-    test('signOut does not sign out when cache clearing fails', () async {
+    test('signOut still signs out when cache clearing fails', () async {
       final cache = _FakeCacheMaintenance()..shouldFail = true;
 
       final c = ProviderContainer.test(
@@ -227,10 +200,11 @@ void main() {
         password: 'password123',
       );
 
-      await expectLater(controller.signOut(), throwsException);
+      final cacheCleared = await controller.signOut();
 
+      expect(cacheCleared, isFalse);
       expect(cache.clearCalled, isTrue);
-      expect(c.read(currentUserProvider)?.id, 'user-1');
+      expect(c.read(currentUserProvider), isNull);
 
       c.dispose();
     });

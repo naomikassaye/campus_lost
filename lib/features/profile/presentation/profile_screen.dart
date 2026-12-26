@@ -32,20 +32,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(authControllerProvider.notifier).signOut();
+      final cacheCleared = await ref
+          .read(authControllerProvider.notifier)
+          .signOut();
 
+      if (!cacheCleared) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Signed out, but cached data could not be cleared.'),
+          ),
+        );
+      }
       if (!mounted) return;
       context.go(AppRoutes.login);
     } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not clear local data. Please try signing out again.',
-          ),
-        ),
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not sign out. Please try again.')),
       );
     }
   }

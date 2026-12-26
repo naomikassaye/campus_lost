@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
@@ -123,10 +124,20 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<void> signOut() async {
-    await ref.read(cacheMaintenanceProvider).clear();
+  /// Signs out even if the cache cannot be cleared.
+  /// Returns false when cache clearing failed.
+  /// Throws if the sign-out itself fails.
+  Future<bool> signOut() async {
+    var cacheCleared = true;
+    try {
+      await ref.read(cacheMaintenanceProvider).clear();
+    } catch (error) {
+      cacheCleared = false;
+      debugPrint('Cache clearing failed: $error');
+    }
     await ref.read(authRepositoryProvider).signOut();
     state = const AuthState();
+    return cacheCleared;
   }
 
   void clearError() {
