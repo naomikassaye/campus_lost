@@ -1,9 +1,9 @@
 # CampusLost - Privacy and Data Handling
 
 **Project:** CampusLost
-**Milestone:** 2
-**Version:** First pass (integrated revision)
-**Last updated:** 22 December 2026
+**Milestone:** Final submission (in progress)
+**Version:** Environment configuration revision
+**Last updated:** 23 December 2026
 
 ## 1. Purpose
 
@@ -29,7 +29,7 @@ been verified locally. Production deployment remains pending.
 | Item title, description, category and status | Lost and found reporting | Firestore and local Drift item cache | No for reporting | Yes, in production | Not yet |
 | Item location and handover point | Locate and recover items | Firestore and local item cache; only predefined public campus IDs are sent to Nominatim for requested lookups | Location required; handover point depends on report type | Yes, in production | Not yet |
 | Claimant identity, claim message and status | Evaluate ownership claims | Firestore; accessible to the claimant and authorized custodians | No for submitting a claim | Yes, in production | Not yet |
-| Selected item photo | Preview an item image | Device-local handling; cloud image uploads are not implemented | Yes | No transmission currently implemented | Device-local controls |
+| Selected item photo | Preview and publish an item image | Local until submission; uploaded to Firebase Storage and readable by signed-in app users | Required for found reports, optional for lost reports | HTTPS in production; development emulator uses local HTTP | Remove before submission; remote deletion process pending |
 | Theme preference | Preserve appearance settings | Local SharedPreferences storage (`theme_mode`) | Yes | Not transmitted to the backend | Can select system theme; no dedicated deletion action |
 | Cached item reports | Provide offline access | Local Drift/SQLite database | Part of the caching feature | Not applicable to local storage | Clear Cached Data action |
 
@@ -86,15 +86,20 @@ services in the integrated Android application.
 Production Firebase connections use encrypted transport.
 Cloud Firestore provides server-side encryption at rest.
 
-The local development emulator is different from the
-production environment and may use cleartext connections.
+The Android development flavour uses the isolated `demo-campuslost` Firebase project and local emulators. Its REST endpoint is configured for a local test server.
 
-Cleartext HTTP access is explicitly enabled only by the
-Android debug manifest:
+Cleartext HTTP is permitted only in the Android development flavour to support local testing. Development should use synthetic accounts and test data.
 
-`android/app/src/debug/AndroidManifest.xml`
+The development network configuration is defined in:
 
-Release builds do not enable this debug-only exception.
+- `android/app/src/development/AndroidManifest.xml`
+- `android/app/src/development/res/xml/network_security_config.xml`
+
+The production flavour connects to `campuslost-aau` and the public Nominatim HTTPS endpoint. Its manifest explicitly disables cleartext HTTP.
+
+Production network configuration:
+
+- `android/app/src/production/AndroidManifest.xml`
 
 No production passwords, service-account keys or other
 private credentials should be committed to the repository.
@@ -201,9 +206,16 @@ numbers, financial information, private addresses,
 or unrelated personal details in public item descriptions
 or claim messages.
 
-Cloud photo upload is outside the current implementation.
-The report submission screen leaves imageUrl null. Selected
-photo files are not uploaded to Firestore by this workflow.
+Photo bytes are uploaded to Firebase Storage when the user submits a report.
+Firestore stores only the relative object reference in imageUrl.
+Authenticated users can read shared item photos; only the uploading account
+can create or delete its own objects under the proposed Storage rules.
+The app does not generate public download links. Selected photos may contain
+original image metadata; metadata stripping has not been verified. Do not
+submit private proofs, personal identification details, or images of people.
+Unsubmitted photos remain local. Automated retention, abandoned upload
+cleanup, and account deletion are pending; production rules and bucket access
+must be verified before release.
 No analytics or advertising integration has been
 identified in the current project setup.
 
@@ -212,7 +224,10 @@ identified in the current project setup.
 - firestore.rules
 - firebase.json
 - lib/main.dart
-- android/app/src/debug/AndroidManifest.xml
+- android/app/src/development/AndroidManifest.xml
+- android/app/src/development/res/xml/network_security_config.xml
+- android/app/src/production/AndroidManifest.xml
+- lib/core/config/app_environment.dart
 - lib/features/auth/domain/auth_user.dart
 - lib/features/auth/presentation/providers/auth_providers.dart
 - lib/features/feed/domain/item_report.dart
