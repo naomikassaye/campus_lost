@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test --test-concurrency=1 firestore.rules.test.mjs"
+    "test": "node --test --test-concurrency=1 firestore.rules.test.mjs",
+    "test:storage": "node --test --test-concurrency=1 storage.rules.test.mjs"
   },
   "keywords": [],
   "author": "",
