@@ -120,6 +120,17 @@ class $CachedItemsTable extends CachedItems
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _matchedItemIdMeta = const VerificationMeta(
+    'matchedItemId',
+  );
+  @override
+  late final GeneratedColumn<String> matchedItemId = GeneratedColumn<String>(
+    'matched_item_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -133,6 +144,7 @@ class $CachedItemsTable extends CachedItems
     reporterId,
     createdAt,
     status,
+    matchedItemId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -225,6 +237,15 @@ class $CachedItemsTable extends CachedItems
     } else if (isInserting) {
       context.missing(_statusMeta);
     }
+    if (data.containsKey('matched_item_id')) {
+      context.handle(
+        _matchedItemIdMeta,
+        matchedItemId.isAcceptableOrUnknown(
+          data['matched_item_id']!,
+          _matchedItemIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -280,6 +301,10 @@ class $CachedItemsTable extends CachedItems
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      matchedItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}matched_item_id'],
+      ),
     );
   }
 
@@ -304,6 +329,7 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
   final String reporterId;
   final DateTime createdAt;
   final String status;
+  final String? matchedItemId;
   const CachedItemRow({
     required this.id,
     required this.type,
@@ -316,6 +342,7 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
     required this.reporterId,
     required this.createdAt,
     required this.status,
+    this.matchedItemId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -339,6 +366,9 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
       );
     }
     map['status'] = Variable<String>(status);
+    if (!nullToAbsent || matchedItemId != null) {
+      map['matched_item_id'] = Variable<String>(matchedItemId);
+    }
     return map;
   }
 
@@ -359,6 +389,9 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
       reporterId: Value(reporterId),
       createdAt: Value(createdAt),
       status: Value(status),
+      matchedItemId: matchedItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(matchedItemId),
     );
   }
 
@@ -379,6 +412,7 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
       reporterId: serializer.fromJson<String>(json['reporterId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       status: serializer.fromJson<String>(json['status']),
+      matchedItemId: serializer.fromJson<String?>(json['matchedItemId']),
     );
   }
   @override
@@ -396,6 +430,7 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
       'reporterId': serializer.toJson<String>(reporterId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'status': serializer.toJson<String>(status),
+      'matchedItemId': serializer.toJson<String?>(matchedItemId),
     };
   }
 
@@ -411,6 +446,7 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
     String? reporterId,
     DateTime? createdAt,
     String? status,
+    Value<String?> matchedItemId = const Value.absent(),
   }) => CachedItemRow(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -425,6 +461,9 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
     reporterId: reporterId ?? this.reporterId,
     createdAt: createdAt ?? this.createdAt,
     status: status ?? this.status,
+    matchedItemId: matchedItemId.present
+        ? matchedItemId.value
+        : this.matchedItemId,
   );
   CachedItemRow copyWithCompanion(CachedItemsCompanion data) {
     return CachedItemRow(
@@ -445,6 +484,9 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
           : this.reporterId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       status: data.status.present ? data.status.value : this.status,
+      matchedItemId: data.matchedItemId.present
+          ? data.matchedItemId.value
+          : this.matchedItemId,
     );
   }
 
@@ -461,7 +503,8 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
           ..write('imageUrl: $imageUrl, ')
           ..write('reporterId: $reporterId, ')
           ..write('createdAt: $createdAt, ')
-          ..write('status: $status')
+          ..write('status: $status, ')
+          ..write('matchedItemId: $matchedItemId')
           ..write(')'))
         .toString();
   }
@@ -479,6 +522,7 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
     reporterId,
     createdAt,
     status,
+    matchedItemId,
   );
   @override
   bool operator ==(Object other) =>
@@ -494,7 +538,8 @@ class CachedItemRow extends DataClass implements Insertable<CachedItemRow> {
           other.imageUrl == this.imageUrl &&
           other.reporterId == this.reporterId &&
           other.createdAt == this.createdAt &&
-          other.status == this.status);
+          other.status == this.status &&
+          other.matchedItemId == this.matchedItemId);
 }
 
 class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
@@ -509,6 +554,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
   final Value<String> reporterId;
   final Value<DateTime> createdAt;
   final Value<String> status;
+  final Value<String?> matchedItemId;
   final Value<int> rowid;
   const CachedItemsCompanion({
     this.id = const Value.absent(),
@@ -522,6 +568,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
     this.reporterId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.status = const Value.absent(),
+    this.matchedItemId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CachedItemsCompanion.insert({
@@ -536,6 +583,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
     required String reporterId,
     required DateTime createdAt,
     required String status,
+    this.matchedItemId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        type = Value(type),
@@ -558,6 +606,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
     Expression<String>? reporterId,
     Expression<int>? createdAt,
     Expression<String>? status,
+    Expression<String>? matchedItemId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -572,6 +621,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
       if (reporterId != null) 'reporter_id': reporterId,
       if (createdAt != null) 'created_at': createdAt,
       if (status != null) 'status': status,
+      if (matchedItemId != null) 'matched_item_id': matchedItemId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -588,6 +638,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
     Value<String>? reporterId,
     Value<DateTime>? createdAt,
     Value<String>? status,
+    Value<String?>? matchedItemId,
     Value<int>? rowid,
   }) {
     return CachedItemsCompanion(
@@ -602,6 +653,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
       reporterId: reporterId ?? this.reporterId,
       createdAt: createdAt ?? this.createdAt,
       status: status ?? this.status,
+      matchedItemId: matchedItemId ?? this.matchedItemId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -644,6 +696,9 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (matchedItemId.present) {
+      map['matched_item_id'] = Variable<String>(matchedItemId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -664,6 +719,7 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
           ..write('reporterId: $reporterId, ')
           ..write('createdAt: $createdAt, ')
           ..write('status: $status, ')
+          ..write('matchedItemId: $matchedItemId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1270,6 +1326,7 @@ typedef $$CachedItemsTableCreateCompanionBuilder =
       required String reporterId,
       required DateTime createdAt,
       required String status,
+      Value<String?> matchedItemId,
       Value<int> rowid,
     });
 typedef $$CachedItemsTableUpdateCompanionBuilder =
@@ -1285,6 +1342,7 @@ typedef $$CachedItemsTableUpdateCompanionBuilder =
       Value<String> reporterId,
       Value<DateTime> createdAt,
       Value<String> status,
+      Value<String?> matchedItemId,
       Value<int> rowid,
     });
 
@@ -1352,6 +1410,11 @@ class $$CachedItemsTableFilterComposer
     column: $table.status,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get matchedItemId => $composableBuilder(
+    column: $table.matchedItemId,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$CachedItemsTableOrderingComposer
@@ -1417,6 +1480,11 @@ class $$CachedItemsTableOrderingComposer
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get matchedItemId => $composableBuilder(
+    column: $table.matchedItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CachedItemsTableAnnotationComposer
@@ -1466,6 +1534,11 @@ class $$CachedItemsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get matchedItemId => $composableBuilder(
+    column: $table.matchedItemId,
+    builder: (column) => column,
+  );
 }
 
 class $$CachedItemsTableTableManager
@@ -1510,6 +1583,7 @@ class $$CachedItemsTableTableManager
                 Value<String> reporterId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<String?> matchedItemId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CachedItemsCompanion(
                 id: id,
@@ -1523,6 +1597,7 @@ class $$CachedItemsTableTableManager
                 reporterId: reporterId,
                 createdAt: createdAt,
                 status: status,
+                matchedItemId: matchedItemId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1538,6 +1613,7 @@ class $$CachedItemsTableTableManager
                 required String reporterId,
                 required DateTime createdAt,
                 required String status,
+                Value<String?> matchedItemId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CachedItemsCompanion.insert(
                 id: id,
@@ -1551,6 +1627,7 @@ class $$CachedItemsTableTableManager
                 reporterId: reporterId,
                 createdAt: createdAt,
                 status: status,
+                matchedItemId: matchedItemId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

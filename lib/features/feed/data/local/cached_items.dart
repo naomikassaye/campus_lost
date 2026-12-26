@@ -24,6 +24,8 @@ class CachedItems extends Table {
 
   TextColumn get status => text()();
 
+  TextColumn get matchedItemId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
