@@ -14,6 +14,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Configured launcher names as CampusLost Dev and CampusLost.
 - [x] Original CampusLost branding assets generated and visually verified.
 - [x] All five Android launcher icon densities corrected and integrated.
+- [x] Android 8+ adaptive launcher icon integrated and verified on both debug flavours.
 - [x] Native splash resources configured for Android before API 31 and API 31+.
 - [x] Development and production launcher icons verified on debug APKs.
 - [x] Native splash verified in light and dark modes on the Android 17 emulator.
