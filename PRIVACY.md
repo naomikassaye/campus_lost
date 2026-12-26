@@ -172,6 +172,17 @@ report is submitted successfully. Drafts are not removed by
 sign-out or by the Clear Cached Data action, and are not
 encrypted by the application.
 
+Draft text is stored in the report_drafts table of the local
+database. Draft photos are copied to the report_draft_images
+folder in the app's private storage.
+
+When a report is submitted, the app also saves the report ID,
+creation time, uploaded photo reference and a copy of the entered
+form details in SharedPreferences. This lets a retry after a
+restart reuse the same ID instead of creating a duplicate. It is
+removed after successful submission or Discard Draft, and remains
+after sign-out and Clear Cached Data.
+
 Offline submission of reports, offline claim submission and
 synchronization are not implemented.
 
