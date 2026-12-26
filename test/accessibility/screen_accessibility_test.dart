@@ -15,6 +15,8 @@ import 'package:campus_lost/features/feed/presentation/providers/items_provider.
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/report_item_screen.dart';
 
+import '../helpers/report_draft_fakes.dart';
+
 class _SignedOutAuthRepository implements AuthRepository {
   @override
   Stream<AuthUser?> authStateChanges() => Stream.value(null);
@@ -59,6 +61,7 @@ Future<void> _pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...draftTestOverrides,
         authRepositoryProvider.overrideWithValue(_SignedOutAuthRepository()),
         itemRepositoryProvider.overrideWithValue(
           itemRepository ?? InMemoryItemRepository(),
