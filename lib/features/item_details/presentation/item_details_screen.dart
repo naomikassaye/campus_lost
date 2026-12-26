@@ -13,6 +13,8 @@ import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/core/widgets/error_retry_view.dart';
 import 'package:campus_lost/core/widgets/loading_view.dart';
 
+import 'package:campus_lost/features/report_item/presentation/widgets/report_photo.dart';
+
 class ItemDetailsScreen extends ConsumerWidget {
   const ItemDetailsScreen({required this.itemId, super.key});
 
@@ -42,6 +44,18 @@ class ItemDetailsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (item.imageUrl != null) ...[
+                ReportPhoto(
+                  path: item.imageUrl!,
+                  width: double.infinity,
+                  height: 220,
+                ),
+                const SizedBox(height: 12),
+              ] else
+                Semantics(
+                  label: 'No photo available',
+                  child: Icon(Icons.image_not_supported_outlined),
+                ),
               Text(
                 item.title,
                 style: Theme.of(context).textTheme.headlineSmall,

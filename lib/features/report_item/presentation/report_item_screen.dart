@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/features/report_item/domain/report_photo_repository.dart';
+import 'package:campus_lost/features/report_item/presentation/providers/report_photo_provider.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
@@ -23,12 +26,14 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
   GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   int _lastFormRevision = 0;
+  ItemReport? _pendingItem;
+  String? _pendingPhotoPath;
 
   Future<void> _submitReport() async {
     final notifier = ref.read(reportItemProvider.notifier);
     final report = ref.read(reportItemProvider);
 
-    if (report.isSubmitting) return;
+    if (report.isSubmitting || report.isPickingImage) return;
 
     final isValid = _formKey.currentState?.validate() ?? false;
 
@@ -66,12 +71,14 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
     // Defensive check in case the form validation is changed later.
     if (category == null) return;
 
+    FocusScope.of(context).unfocus();
     notifier.setSubmitting(true);
 
     try {
-      final item = ItemReport(
-        // The in-memory repository assigns the actual ID in add().
-        id: 'pending',
+      final items = ref.read(itemsProvider.notifier);
+      final photos = ref.read(reportPhotoRepositoryProvider);
+      var item = ItemReport(
+        id: 'report-${newReportIdentifier()}',
         type: report.reportType,
         title: report.title.trim(),
         description: report.description.trim(),
@@ -80,12 +87,40 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
         handoverPoint: report.reportType == ReportType.found
             ? report.handoverPoint.trim()
             : null,
-        // No image upload service exists yet, so imageUrl remains null.
         reporterId: user.id,
-        createdAt: DateTime.now(),
+        createdAt: DateTime.fromMillisecondsSinceEpoch(
+          DateTime.now().millisecondsSinceEpoch,
+        ),
       );
 
-      await ref.read(itemsProvider.notifier).add(item);
+      // Reuse a confirmed upload and report ID when retrying the same form.
+      final pending = _pendingItem;
+      if (pending != null &&
+          _pendingPhotoPath == report.selectedImage?.path &&
+          item.copyWith(
+                id: pending.id,
+                createdAt: pending.createdAt,
+                imageUrl: pending.imageUrl,
+              ) ==
+              pending) {
+        item = pending;
+      } else {
+        if (report.selectedImage != null) {
+          final path = await photos.upload(user.id, report.selectedImage!);
+          item = item.copyWith(imageUrl: path);
+        }
+        if (!mounted) return;
+        _pendingItem = item;
+        _pendingPhotoPath = report.selectedImage?.path;
+      }
+
+      if (!mounted) return;
+      if (ref.read(currentUserProvider)?.id != user.id) {
+        throw const PermissionException('Sign in again before submitting.');
+      }
+      await items.add(item);
+      _pendingItem = null;
+      _pendingPhotoPath = null;
 
       if (!mounted) return;
 
@@ -96,12 +131,16 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
           content: Text('Your item report has been submitted successfully.'),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to submit your report. Please try again.'),
+        SnackBar(
+          content: Text(
+            error is AppException
+                ? describeFailure(error)
+                : 'Unable to submit your report. Please try again.',
+          ),
         ),
       );
     } finally {
@@ -125,6 +164,8 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
     if (formRevision != _lastFormRevision) {
       _lastFormRevision = formRevision;
       _formKey = GlobalKey<FormState>();
+      _pendingItem = null;
+      _pendingPhotoPath = null;
     }
 
     return Scaffold(
@@ -143,7 +184,10 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              const ReportTypeSelector(),
+              AbsorbPointer(
+                absorbing: isSubmitting,
+                child: const ReportTypeSelector(),
+              ),
               const SizedBox(height: 24),
               Text(
                 'Item Information',
@@ -151,11 +195,20 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              const ItemInformationForm(),
+              AbsorbPointer(
+                absorbing: isSubmitting,
+                child: const ItemInformationForm(),
+              ),
               const SizedBox(height: 24),
               const ItemImagePicker(),
               const SizedBox(height: 24),
-              const HandoverPointField(),
+              AbsorbPointer(
+                absorbing: isSubmitting,
+                child: const HandoverPointField(),
+              ),
+              if (isSubmitting &&
+                  ref.watch(reportItemProvider).selectedImage != null)
+                const Text('Uploading photo and saving report…'),
               const SizedBox(height: 32),
               ReportSubmitButton(
                 isSubmitting: isSubmitting,

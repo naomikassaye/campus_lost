@@ -137,3 +137,11 @@ jobs:
             --project demo-campuslost \
             --non-interactive \
             "npm --prefix tool/firestore_rules_tests test"
+
+      - name: Run Storage security rules tests
+        run: |
+          firebase emulators:exec \
+            --only storage \
+            --project demo-campuslost \
+            --non-interactive \
+            "npm --prefix tool/firestore_rules_tests run test:storage"

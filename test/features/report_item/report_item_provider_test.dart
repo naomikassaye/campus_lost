@@ -184,6 +184,37 @@ void main() {
       expect(state.imageError, 'Unable to access the selected image source.');
     });
 
+    for (final entry in {
+      'camera_access_denied': 'Photo access was denied.',
+      'camera_access_denied_without_prompt': 'Photo access is blocked.',
+      'camera_access_restricted': 'Photo access is restricted',
+      'no_available_camera': 'No camera is available.',
+    }.entries) {
+      test('reports ${entry.key}', () async {
+        fakeImagePicker.errorToThrow = PlatformException(code: entry.key);
+        await container
+            .read(reportItemProvider.notifier)
+            .pickImage(ReportImageSource.camera);
+        expect(
+          container.read(reportItemProvider).imageError,
+          startsWith(entry.value),
+        );
+        expect(container.read(reportItemProvider).isPickingImage, isFalse);
+      });
+    }
+
+    test('does not replace or remove a photo during submission', () async {
+      final notifier = container.read(reportItemProvider.notifier);
+      final photo = XFile('photo.jpg');
+      fakeImagePicker.imageToReturn = photo;
+      await notifier.pickImage(ReportImageSource.gallery);
+      notifier.setSubmitting(true);
+      notifier.removeImage();
+      await notifier.pickImage(ReportImageSource.camera);
+      expect(container.read(reportItemProvider).selectedImage, photo);
+      expect(fakeImagePicker.callCount, 1);
+    });
+
     test('handles unexpected image picker exceptions', () async {
       fakeImagePicker.errorToThrow = Exception('Unexpected error');
 

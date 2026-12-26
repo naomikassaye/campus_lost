@@ -2,7 +2,7 @@
 
 - **Application:** CampusLost
 - **Milestone:** Final submission (in progress)
-- **Last updated:** 25 December 2026
+- **Last updated:** 26 December 2026
 
 Checked boxes represent items verified during current development. Unchecked boxes identify work requiring completion or further verification before final release.
 
@@ -42,7 +42,13 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Review Firebase access policies and Nominatim usage-policy compliance after final integration.
 - [x] Reject obsolete emulator flags and production emulator host overrides before Firebase initialization.
 - [x] Verify development and production REST repository wiring through automated tests without external network requests.
-- [ ] Configure Firebase Storage, Storage security rules and the Storage emulator on port 9199 in F-N3.
+- [x] Configured Firebase Storage and the development Storage emulator on port 9199.
+- [x] All four Storage security rules tests pass, including ownership, authenticated access, invalid uploads, overwrite prevention and deletion restrictions.
+- [x] Verified camera and gallery photo uploads, Firestore reference persistence and authenticated retrieval on the Android emulator.
+- [x] Verified failed upload recovery and retry without duplicate reports under tested conditions.
+- [ ] Verify recovery after ambiguous Firestore writes and cross-restart submission retries.
+- [ ] Confirm production Storage bucket access, authorized billing and security rules deployment.
+- [ ] Implement and verify orphan cleanup and retention procedures.
 
 ## 3. Quality and accessibility
 
@@ -64,6 +70,11 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Run `flutter analyze --fatal-infos` on the final integrated commit.
 - [ ] Run `flutter test --coverage` and record the results in `MILESTONE.md`.
 - [x] Verified README setup from a clean clone at d5d7804; repeat final automated verification on merged main.
+- [x] F-N3 static analysis completed with no issues.
+- [x] F-N3 regression suite: 340 passing Flutter tests with 78.52% line coverage.
+- [x] Verified camera capture, gallery selection, image replacement, cancellation and removal on the Android emulator.
+- [x] Verified found-item photo validation and lost-item submission without a photo.
+- [ ] Verify explicit upload cancellation and physical-device permission outcomes.
 
 ## 4. Permissions and privacy
 
@@ -71,7 +82,9 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Android manifest contains an HTTPS intent query for opening external links.
 - [x] First-pass `PRIVACY.md` includes the data-safety table, access control, local storage, retention and external-service disclosures.
 - [x] Nominatim lookup requests do not use private free-text report locations.
-- [x] Selected item photographs remain device-local in the current implementation.
+- [x] Verified selected photos remain local until submission under tested development conditions.
+- [x] Verified authorized image retrieval and anonymous access denial through Storage emulator tests.
+- [ ] Verify production Storage access controls after deployment.
 - [ ] Review the merged Android release manifest, including plugin-added permissions.
 - [ ] Review camera and photo-picker permission behaviour on supported devices.
 - [ ] Verify development-only cleartext configuration is not included in the production release manifest.
@@ -173,3 +186,47 @@ be repeated on the final merged commit before tagging.
 
 Production deployment, signing, distribution and outstanding
 release checks are not established by these development tests.
+
+## 9. F-N3 - Camera and Firebase Storage verification
+
+Verified on 26 December 2026.
+
+| Verification | Result |
+| --- | --- |
+| Static analysis | No issues found |
+| Flutter regression suite | 340 tests passed |
+| Accessibility suite | 42 tests passed |
+| Firestore security rules | 58 tests passed |
+| Storage security rules | 4 tests passed |
+| Lines found | 2,658 |
+| Lines hit | 2,087 |
+| Line coverage | 78.52% |
+
+The accessibility tests are included in the Flutter regression suite.
+The Firestore and Storage rules suites are separate.
+
+### Manual Android emulator verification
+
+- [x] Camera capture and image preview.
+- [x] Gallery image selection.
+- [x] Image replacement, cancellation and removal.
+- [x] Found-item photo validation.
+- [x] Actual Firebase Storage upload.
+- [x] Storage object reference saved in Firestore using imageUrl.
+- [x] Uploaded image displayed in Feed and Item Details.
+- [x] Image retrieval after application restart.
+- [x] Image retrieval by another authenticated student.
+- [x] Failed upload preserves the report form and selected photo.
+- [x] Successful retry after connectivity is restored.
+- [x] Lost-item submission without a photo.
+
+### Verification scope and limitations
+
+Testing was performed on the Android 17 (API 37) emulator
+using the isolated demo-campuslost Firebase project.
+
+Production Storage access, physical-device permission testing,
+automatic orphan cleanup, explicit upload cancellation and
+cross-restart retry verification remain outstanding.
+
+Repeat automated verification on the final integrated commit.

@@ -208,7 +208,7 @@ in continuous integration for Firestore emulator testing.
 From the project root:
 
 ```bash
-firebase emulators:start --only auth,firestore --project demo-campuslost
+firebase emulators:start --only auth,firestore,storage --project demo-campuslost
 ```
 
 Keep this terminal running during development.
@@ -217,12 +217,37 @@ Keep this terminal running during development.
 | --- | --- |
 | Firebase Authentication | 9099 |
 | Cloud Firestore | 8081 |
+| Firebase Storage | 9199 |
 | Emulator Suite UI | 4000 |
 | Local REST test server (F-M3) | 8787 |
 
-Firebase Storage and its emulator are not configured in
-F-N2. Photo uploads, Storage security rules and Storage
-emulator integration on port 9199 are planned for F-N3.
+F-N3 uses the isolated bucket `gs://demo-campuslost.appspot.com` in
+development. Production uses the bucket in Firebase options; provisioning,
+billing approval, deployment and production verification are still required.
+
+Report photos are captured or selected locally, then uploaded on explicit
+submission (not when selected or analysed by ML Kit). Found reports require a
+photo; Lost reports can omit it. JPEG, PNG and WebP up to 5 MiB are accepted.
+The existing `imageUrl` field stores a relative Storage object path instead of
+a device path or public download URL. The app retrieves bytes through the
+authenticated Storage SDK. Signed-in users may read item photos; do not
+include real ID details, private proof, faces or other sensitive information.
+
+Upload failure preserves the form and photo. Retrying an unchanged report
+in the same screen session reuses a confirmed upload and stable item ID.
+An ambiguous upload/write or abandoned/edited submission can leave an
+unreferenced object; automated cleanup and cross-restart retry are not yet
+implemented. Do not delete such objects without checking Firestore references.
+The Android system camera intent and photo picker handle access without
+requesting broad storage permissions. If access is blocked, check device
+settings. Camera outcomes still require device verification.
+
+Run the Storage rules suite independently (stop other emulator instances first):
+
+```bash
+npm ci --prefix tool/firestore_rules_tests
+firebase emulators:exec --only storage --project demo-campuslost "npm --prefix tool/firestore_rules_tests run test:storage"
+```
 
 Open the Firebase Emulator Suite UI at http://127.0.0.1:4000.
 
@@ -796,8 +821,8 @@ without coordinating with the team.
 - Custodian privileges require authorized assignment.
 - Cleartext HTTP access is restricted to the Android development flavour.
 - Service account private keys must not be committed.
-- Cloud photo storage is not yet implemented and is planned for F-N3.
-- Report photos remain local to the device.
+- Submitted item photos use Firebase Storage; unsubmitted photos stay local.
+- Storage rules and production access require final verification.
 
 Further details about data collection, storage, third-party
 services, retention and deletion are documented in
@@ -829,8 +854,8 @@ services, retention and deletion are documented in
 - Account deletion and automatic remote data retention
   mechanisms are not yet implemented.
 - Local REST server integration and signed production release verification remain pending.
-- Cloud photo uploads are not supported. The report screen
-  leaves imageUrl null.
+- Report photo uploads require a working Storage backend.
+  Offline binary caching, automatic orphan cleanup and production Storage verification remain pending.
 - Duplicate claim prevention is implemented in the claim form.
   Server-side claim uniqueness has not been established by
   the current security rules tests.

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:campus_lost/app.dart';
 import 'package:campus_lost/core/config/app_environment.dart';
 import 'package:campus_lost/core/config/app_environment_provider.dart';
+import 'package:campus_lost/core/firebase/firebase_storage_instance.dart';
 import 'package:campus_lost/firebase_options.dart';
 
 Future<void> main() async {
@@ -40,6 +41,10 @@ Future<void> main() async {
       FirebaseFirestore.instance.useFirestoreEmulator(
         AppEnvironment.emulatorHost,
         AppEnvironment.firestoreEmulatorPort,
+      );
+      await campusStorage().useStorageEmulator(
+        AppEnvironment.emulatorHost,
+        AppEnvironment.storageEmulatorPort,
       );
     } else {
       await Firebase.initializeApp(

@@ -58,6 +58,23 @@ void main() {
     },
   );
 
+  test(
+    'retry with the same submission ID does not duplicate a report',
+    () async {
+      final item = _item().copyWith(
+        id: 'report-123',
+        imageUrl: 'item-photos/user-1/0123456789abcdef0123456789abcdef',
+      );
+      expect(await repo.add(item), item);
+      expect(await repo.add(item), item);
+      expect(await repo.getAll(), [item]);
+      await expectLater(
+        repo.add(item.copyWith(title: 'Different item')),
+        throwsA(isA<ValidationException>()),
+      );
+    },
+  );
+
   test('getAll returns the newest item first', () async {
     await repo.add(_item(title: 'Old', at: DateTime(2026, 11, 1)));
     await repo.add(_item(title: 'New', at: DateTime(2026, 12, 1)));
