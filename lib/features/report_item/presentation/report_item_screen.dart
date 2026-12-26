@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
-import 'package:campus_lost/features/feed/domain/item_report.dart';
-import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
-import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/draft_actions.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/handover_point_field.dart';
@@ -25,11 +21,26 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
 
   int _lastFormRevision = 0;
 
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final message = ref.read(reportItemProvider.notifier).restoreLostPhoto();
+
+      if (message != null && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    });
+  }
+
   Future<void> _submitReport() async {
-    final notifier = ref.read(reportItemProvider.notifier);
     final report = ref.read(reportItemProvider);
 
-    if (report.isSubmitting) return;
+    if (report.isSubmitting || report.isPickingImage) return;
 
     final isValid = _formKey.currentState?.validate() ?? false;
 
@@ -40,86 +51,14 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
       return;
     }
 
-    // A photo is mandatory when reporting a found item.
-    if (report.reportType == ReportType.found && report.selectedImage == null) {
-      notifier.setImageError('Please add a photo of the found item.');
+    FocusScope.of(context).unfocus();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add a photo before continuing.')),
-      );
-      return;
-    }
+    final message = await ref.read(reportItemProvider.notifier).submitReport();
 
-    // The report must be associated with an authenticated user.
-    final user = ref.read(currentUserProvider);
+    if (!mounted || message == null) return;
 
-    if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please sign in before submitting a report.'),
-        ),
-      );
-      return;
-    }
-
-    final category = report.category;
-
-    // Defensive check in case the form validation is changed later.
-    if (category == null) return;
-
-    notifier.setSubmitting(true);
-
-    try {
-      final item = ItemReport(
-        // The in-memory repository assigns the actual ID in add().
-        id: 'pending',
-        type: report.reportType,
-        title: report.title.trim(),
-        description: report.description.trim(),
-        category: category,
-        location: report.location.trim(),
-        handoverPoint: report.reportType == ReportType.found
-            ? report.handoverPoint.trim()
-            : null,
-        // No image upload service exists yet, so imageUrl remains null.
-        reporterId: user.id,
-        createdAt: DateTime.now(),
-      );
-
-      final items = ref.read(itemsProvider.notifier);
-
-      // Keep the draft in case the submission fails.
-      await notifier.saveDraftNow();
-
-      if (!mounted) return;
-
-      final clearDraft = notifier.draftCleaner();
-
-      await items.add(item);
-      await clearDraft();
-
-      if (!mounted) return;
-
-      notifier.reset();
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your item report has been submitted successfully.'),
-        ),
-      );
-    } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to submit your report. Please try again.'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        notifier.setSubmitting(false);
-      }
-    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -154,7 +93,10 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              const ReportTypeSelector(),
+              AbsorbPointer(
+                absorbing: isSubmitting,
+                child: const ReportTypeSelector(),
+              ),
               const SizedBox(height: 24),
               Text(
                 'Item Information',
@@ -162,11 +104,20 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              const ItemInformationForm(),
+              AbsorbPointer(
+                absorbing: isSubmitting,
+                child: const ItemInformationForm(),
+              ),
               const SizedBox(height: 24),
               const ItemImagePicker(),
               const SizedBox(height: 24),
-              const HandoverPointField(),
+              AbsorbPointer(
+                absorbing: isSubmitting,
+                child: const HandoverPointField(),
+              ),
+              if (isSubmitting &&
+                  ref.watch(reportItemProvider).selectedImage != null)
+                const Text('Uploading photo and saving report…'),
               const SizedBox(height: 32),
               ReportSubmitButton(
                 isSubmitting: isSubmitting,

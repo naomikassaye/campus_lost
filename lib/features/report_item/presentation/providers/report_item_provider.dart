@@ -1,16 +1,20 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
-
+import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/data/local/app_database.dart';
+import 'package:campus_lost/features/feed/domain/item_report.dart';
+import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/features/report_item/data/services/report_draft_image_storage.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_state.dart';
+import 'package:campus_lost/features/report_item/domain/report_photo_repository.dart';
+import 'package:campus_lost/features/report_item/presentation/providers/report_photo_provider.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 final reportDraftDatabaseProvider = Provider<AppDatabase>((ref) {
   final database = AppDatabase();
@@ -55,6 +59,10 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   /// The save that is waiting for the timer. It holds its own values, so it
   /// can still run after the form is closed.
   Future<void> Function()? _pendingSave;
+  Future<void>? _restoring;
+
+  ItemReport? _pendingItem;
+  String? _pendingPhotoPath;
 
   @override
   ReportItemState build() {
@@ -68,7 +76,9 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       _pendingSave = null;
     });
 
-    Future.microtask(_restoreDraft);
+    _pendingItem = null;
+    _pendingPhotoPath = null;
+    _restoring = Future.microtask(_restoreDraft);
 
     return const ReportItemState();
   }
@@ -113,8 +123,9 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         category: category,
         location: draft.location,
         handoverPoint: draft.handoverPoint,
-        selectedImage: selectedImage,
-        imageError: photoIsMissing
+        // A photo recovered while the draft was loading is newer.
+        selectedImage: state.selectedImage ?? selectedImage,
+        imageError: photoIsMissing && state.selectedImage == null
             ? 'Your saved photo is missing. Please select it again.'
             : null,
         formRevision: state.formRevision + 1,
@@ -179,6 +190,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   }
 
   void setReportType(ReportType type) {
+    if (state.isSubmitting) return;
     state = state.copyWith(
       reportType: type,
       handoverPoint: type == ReportType.lost ? '' : state.handoverPoint,
@@ -187,32 +199,41 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   }
 
   void setTitle(String value) {
+    if (state.isSubmitting) return;
     state = state.copyWith(title: value);
     _scheduleSave();
   }
 
   void setDescription(String value) {
+    if (state.isSubmitting) return;
     state = state.copyWith(description: value);
     _scheduleSave();
   }
 
   void setCategory(ItemCategory? value) {
+    if (state.isSubmitting) return;
     state = state.copyWith(category: value);
     _scheduleSave();
   }
 
   void setLocation(String value) {
+    if (state.isSubmitting) return;
     state = state.copyWith(location: value);
     _scheduleSave();
   }
 
   void setHandoverPoint(String value) {
+    if (state.isSubmitting) return;
     state = state.copyWith(handoverPoint: value);
     _scheduleSave();
   }
 
-  Future<void> pickImage(ReportImageSource source) async {
-    if (state.isPickingImage) return;
+  Future<String?> pickImage(ReportImageSource source) async {
+    if (state.isPickingImage || state.isSubmitting) {
+      return null;
+    }
+
+    final isCamera = source == ReportImageSource.camera;
 
     state = state.copyWith(isPickingImage: true, imageError: null);
 
@@ -222,21 +243,25 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       final imagePicker = ref.read(imagePickerServiceProvider);
       final image = await imagePicker.pickImage(source);
 
-      if (!ref.mounted) return;
+      if (!ref.mounted) return null;
 
       if (image == null) {
         state = state.copyWith(isPickingImage: false);
-        return;
+        return isCamera
+            ? 'Camera capture cancelled.'
+            : 'Gallery selection cancelled.';
       }
 
       final permanentPath = await ref
           .read(reportDraftImageStorageProvider)
           .saveImage(image);
 
-      if (!ref.mounted) return;
+      if (!ref.mounted) return null;
 
       state = state.copyWith(
-        selectedImage: XFile(permanentPath),
+        selectedImage: permanentPath == image.path
+            ? image
+            : XFile(permanentPath),
         isPickingImage: false,
         imageError: null,
       );
@@ -246,24 +271,100 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       if (saved && oldPath != null && oldPath != permanentPath && ref.mounted) {
         await _deletePhoto(oldPath);
       }
-    } on PlatformException {
-      if (!ref.mounted) return;
+
+      return isCamera
+          ? 'Photo captured successfully.'
+          : 'Photo selected successfully.';
+    } on PlatformException catch (error) {
+      if (!ref.mounted) return null;
 
       state = state.copyWith(
         isPickingImage: false,
-        imageError: 'Unable to access the selected image source.',
+        imageError: switch (error.code) {
+          'camera_access_denied' => 'Camera access was denied. Allow access in device settings and retry.',
+          'photo_access_denied' => 'Gallery access was denied. Allow access in device settings and retry.',
+          'camera_access_denied_without_prompt' =>
+            'Camera access is blocked. Open device settings to allow access.',
+          'photo_access_denied_without_prompt' =>
+            'Gallery access is blocked. Open device settings to allow access.',
+          'camera_access_restricted' =>
+            'Camera access is restricted on this device.',
+          'photo_access_restricted' =>
+            'Gallery access is restricted on this device.',
+          'no_available_camera' || 'camera_unavailable' =>
+            'No camera is available. Try selecting a photo instead.',
+          _ => 'Unable to access the selected image source.',
+        },
       );
+
+      return null;
     } catch (_) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) return null;
 
       state = state.copyWith(
         isPickingImage: false,
         imageError: 'Something went wrong while selecting the image.',
       );
+
+      return null;
+    }
+  }
+
+  String? restoreLostPhoto() {
+    final inbox = ref.read(recoveredReportPhotoProvider);
+
+    if (!inbox.hasPending) return null;
+
+    final recovered = inbox.take(ref.read(currentUserProvider)?.id);
+
+    if (recovered == null ||
+        state.isSubmitting ||
+        state.isPickingImage ||
+        state.selectedImage != null) {
+      return null;
+    }
+
+    if (recovered.error != null) {
+      state = state.copyWith(imageError: recovered.error);
+      return null;
+    }
+
+    if (recovered.file == null) return null;
+
+    state = state.copyWith(selectedImage: recovered.file, imageError: null);
+    unawaited(_keepRecoveredPhoto(recovered.file!));
+
+    return 'Your previous photo was recovered. Review it before submitting.';
+  }
+
+  /// Copies a recovered photo into draft storage so it survives a restart.
+  Future<void> _keepRecoveredPhoto(XFile photo) async {
+    try {
+      await _restoring;
+      if (!ref.mounted || state.selectedImage?.path != photo.path) return;
+
+      final path = await ref
+          .read(reportDraftImageStorageProvider)
+          .saveImage(photo);
+
+      if (!ref.mounted ||
+          state.isSubmitting ||
+          state.selectedImage?.path != photo.path) {
+        return;
+      }
+
+      if (path == photo.path) return;
+
+      state = state.copyWith(selectedImage: XFile(path));
+      await saveDraftNow();
+    } catch (_) {
+      // The recovered photo stays usable even if it cannot be kept.
     }
   }
 
   Future<void> removeImage() async {
+    if (state.isPickingImage || state.isSubmitting) return;
+
     final oldPath = state.selectedImage?.path;
 
     state = state.copyWith(selectedImage: null, imageError: null);
@@ -314,9 +415,116 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     return discarded;
   }
 
+  Future<String?> submitReport() async {
+    final report = state;
+
+    if (report.isSubmitting || report.isPickingImage) {
+      return null;
+    }
+
+    if (report.reportType == ReportType.found && report.selectedImage == null) {
+      setImageError('Please add a photo of the found item.');
+      return 'Please add a photo before continuing.';
+    }
+
+    final user = ref.read(currentUserProvider);
+
+    if (user == null) {
+      return 'Please sign in before submitting a report.';
+    }
+
+    final category = report.category;
+
+    if (category == null ||
+        report.title.trim().isEmpty ||
+        report.description.trim().isEmpty ||
+        report.location.trim().isEmpty ||
+        (report.reportType == ReportType.found &&
+            report.handoverPoint.trim().isEmpty)) {
+      return 'Please correct the errors in the form.';
+    }
+
+    setSubmitting(true);
+
+    try {
+      final items = ref.read(itemsProvider.notifier);
+      final photos = ref.read(reportPhotoRepositoryProvider);
+
+      var item = ItemReport(
+        id: 'report-${newReportIdentifier()}',
+        type: report.reportType,
+        title: report.title.trim(),
+        description: report.description.trim(),
+        category: category,
+        location: report.location.trim(),
+        handoverPoint: report.reportType == ReportType.found
+            ? report.handoverPoint.trim()
+            : null,
+        reporterId: user.id,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(
+          DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+
+      // Keep the draft in case the submission fails.
+      await saveDraftNow();
+      if (!ref.mounted) return null;
+
+      final clearDraft = draftCleaner();
+      final pending = _pendingItem;
+
+      if (pending != null &&
+          _pendingPhotoPath == report.selectedImage?.path &&
+          item.copyWith(
+                id: pending.id,
+                createdAt: pending.createdAt,
+                imageUrl: pending.imageUrl,
+              ) ==
+              pending) {
+        item = pending;
+      } else {
+        if (report.selectedImage != null) {
+          final path = await photos.upload(user.id, report.selectedImage!);
+
+          item = item.copyWith(imageUrl: path);
+        }
+
+        if (!ref.mounted) return null;
+
+        _pendingItem = item;
+        _pendingPhotoPath = report.selectedImage?.path;
+      }
+
+      if (!ref.mounted) return null;
+
+      if (ref.read(currentUserProvider)?.id != user.id) {
+        throw const PermissionException('Sign in again before submitting.');
+      }
+
+      await items.add(item);
+      await clearDraft();
+
+      if (!ref.mounted) return null;
+
+      reset();
+
+      return 'Your item report has been submitted successfully.';
+    } catch (error) {
+      return error is AppException
+          ? describeFailure(error)
+          : 'Unable to submit your report. Please try again.';
+    } finally {
+      if (ref.mounted) {
+        setSubmitting(false);
+      }
+    }
+  }
+
   void reset() {
     _saveTimer?.cancel();
     _pendingSave = null;
+    _pendingItem = null;
+    _pendingPhotoPath = null;
     state = ReportItemState(formRevision: state.formRevision + 1);
   }
 }
