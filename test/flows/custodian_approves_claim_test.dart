@@ -19,7 +19,7 @@ void main() {
     tester,
   ) async {
     final items = InMemoryItemRepository();
-    final claims = InMemoryClaimRepository();
+    final claims = InMemoryClaimRepository(itemRepository: items);
 
     await tester.pumpWidget(
       ProviderScope(

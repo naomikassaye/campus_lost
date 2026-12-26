@@ -1,10 +1,14 @@
 import 'package:campus_lost/features/claim/domain/claim_repository.dart';
 import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/domain/claim_status.dart';
+import 'package:campus_lost/features/feed/domain/item_report.dart';
+import 'package:campus_lost/features/feed/domain/item_repository.dart';
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 
 class InMemoryClaimRepository implements ClaimRepository {
-  InMemoryClaimRepository() : _claims = [..._seed];
+  InMemoryClaimRepository({this._itemRepository}) : _claims = [..._seed];
 
+  final ItemRepository? _itemRepository;
   final List<ClaimRequest> _claims;
   int _nextId = 100;
 
@@ -33,6 +37,39 @@ class InMemoryClaimRepository implements ClaimRepository {
     final updated = _claims[index].copyWith(status: status);
     _claims[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<ClaimRequest> approve(String claimId) async {
+    final index = _claims.indexWhere((c) => c.id == claimId);
+    if (index == -1) throw StateError('Claim $claimId not found');
+
+    final target = _claims[index];
+    if (target.status != ClaimStatus.pending) {
+      throw StateError('Claim $claimId is not pending');
+    }
+
+    if (_itemRepository != null) {
+      final item = await _itemRepository.getById(target.itemId);
+      if (item == null) throw StateError('Item ${target.itemId} not found');
+      if (!item.isClaimable) {
+        throw StateError('Item ${target.itemId} is not claimable');
+      }
+      await _itemRepository.updateStatus(target.itemId, ItemStatus.claimed);
+    }
+
+    for (var i = 0; i < _claims.length; i++) {
+      final current = _claims[i];
+      if (current.itemId == target.itemId &&
+          current.id != claimId &&
+          current.status == ClaimStatus.pending) {
+        _claims[i] = current.copyWith(status: ClaimStatus.rejected);
+      }
+    }
+
+    final approved = target.copyWith(status: ClaimStatus.approved);
+    _claims[index] = approved;
+    return approved;
   }
 
   static final _seed = <ClaimRequest>[

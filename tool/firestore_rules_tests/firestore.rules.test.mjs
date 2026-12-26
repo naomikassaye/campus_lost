@@ -19,6 +19,7 @@ import {
   deleteDoc,
   query,
   where,
+  writeBatch,
   Timestamp,
 } from 'firebase/firestore';
 
@@ -814,4 +815,66 @@ test('SECURITY: unauthenticated claim deletion is denied', async () => {
   await assertFails(
     deleteDoc(doc(db, 'claims', 'claim-alice')),
   );
+});
+
+test('REVIEW: atomic claim approval succeeds', async () => {
+  const db = signedIn('custodian');
+  const batch = writeBatch(db);
+
+  batch.update(doc(db, 'claims', 'claim-alice'), {
+    status: 'approved',
+  });
+  batch.update(doc(db, 'claims', 'claim-bob'), {
+    status: 'rejected',
+  });
+  batch.update(doc(db, 'items', 'item-open'), {
+    status: 'claimed',
+  });
+
+  await assertSucceeds(batch.commit());
+
+  const first = await getDocFromServer(
+    doc(db, 'claims', 'claim-alice'),
+  );
+  const second = await getDocFromServer(
+    doc(db, 'claims', 'claim-bob'),
+  );
+  const item = await getDocFromServer(
+    doc(db, 'items', 'item-open'),
+  );
+
+  assert.equal(first.data().status, 'approved');
+  assert.equal(second.data().status, 'rejected');
+  assert.equal(item.data().status, 'claimed');
+});
+
+test('REVIEW: failed approval leaves all records unchanged', async () => {
+  const db = signedIn('custodian');
+  const batch = writeBatch(db);
+
+  batch.update(doc(db, 'claims', 'claim-alice'), {
+    status: 'approved',
+  });
+  batch.update(doc(db, 'claims', 'claim-bob'), {
+    status: 'rejected',
+  });
+  batch.update(doc(db, 'items', 'item-open'), {
+    status: 'returned',
+  });
+
+  await assertFails(batch.commit());
+
+  const first = await getDocFromServer(
+    doc(db, 'claims', 'claim-alice'),
+  );
+  const second = await getDocFromServer(
+    doc(db, 'claims', 'claim-bob'),
+  );
+  const item = await getDocFromServer(
+    doc(db, 'items', 'item-open'),
+  );
+
+  assert.equal(first.data().status, 'pending');
+  assert.equal(second.data().status, 'pending');
+  assert.equal(item.data().status, 'open');
 });

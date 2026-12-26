@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Development permits HTTP because the local emulator and
+         REST server host can be configured. Production does not
+         use this network security configuration. -->
+    <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>
