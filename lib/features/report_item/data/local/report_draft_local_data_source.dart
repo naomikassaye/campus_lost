@@ -19,11 +19,12 @@ abstract interface class ReportDraftStorage {
 }
 
 class ReportDraftLocalDataSource implements ReportDraftStorage {
-  ReportDraftLocalDataSource(this.database);
+  ReportDraftLocalDataSource(this.database, this.userId);
 
   final AppDatabase database;
 
-  static const String _draftId = 'current-report-draft';
+  /// The signed-in user who owns the draft, or null when signed out.
+  final String? userId;
 
   @override
   Future<void> save({
@@ -35,8 +36,11 @@ class ReportDraftLocalDataSource implements ReportDraftStorage {
     required String handoverPoint,
     String? imagePath,
   }) async {
+    final owner = userId;
+    if (owner == null) return;
+
     final draft = ReportDraftsCompanion.insert(
-      id: _draftId,
+      id: owner,
       reportType: reportType,
       title: title,
       description: description,
@@ -52,16 +56,22 @@ class ReportDraftLocalDataSource implements ReportDraftStorage {
 
   @override
   Future<ReportDraftRow?> load() async {
+    final owner = userId;
+    if (owner == null) return null;
+
     final query = database.select(database.reportDrafts)
-      ..where((draft) => draft.id.equals(_draftId));
+      ..where((draft) => draft.id.equals(owner));
 
     return query.getSingleOrNull();
   }
 
   @override
   Future<void> clear() async {
+    final owner = userId;
+    if (owner == null) return;
+
     await (database.delete(
       database.reportDrafts,
-    )..where((draft) => draft.id.equals(_draftId))).go();
+    )..where((draft) => draft.id.equals(owner))).go();
   }
 }

@@ -16,7 +16,7 @@ void main() {
     file = File('${directory.path}/drafts.sqlite');
 
     database = AppDatabase.forFile(file);
-    source = ReportDraftLocalDataSource(database);
+    source = ReportDraftLocalDataSource(database, 'user-a');
   });
 
   tearDown(() async {
@@ -103,7 +103,7 @@ void main() {
     await database.close();
 
     database = AppDatabase.forFile(file);
-    source = ReportDraftLocalDataSource(database);
+    source = ReportDraftLocalDataSource(database, 'user-a');
 
     final draft = await source.load();
 
@@ -114,5 +114,23 @@ void main() {
     expect(draft.location, 'Room 12');
     expect(draft.handoverPoint, 'Security office');
     expect(draft.imagePath, '/photos/calculator.jpg');
+  });
+
+  test('one user cannot see or clear another user\'s draft', () async {
+    await source.save(
+      reportType: 'lost',
+      title: 'Private draft',
+      description: '',
+      location: '',
+      handoverPoint: '',
+    );
+
+    final otherUser = ReportDraftLocalDataSource(database, 'user-b');
+
+    expect(await otherUser.load(), isNull);
+
+    await otherUser.clear();
+
+    expect(await source.load(), isNotNull);
   });
 }

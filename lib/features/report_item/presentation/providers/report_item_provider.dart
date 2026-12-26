@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
@@ -22,7 +23,12 @@ final reportDraftDatabaseProvider = Provider<AppDatabase>((ref) {
 });
 
 final reportDraftLocalDataSourceProvider = Provider<ReportDraftStorage>((ref) {
-  return ReportDraftLocalDataSource(ref.watch(reportDraftDatabaseProvider));
+  final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+
+  return ReportDraftLocalDataSource(
+    ref.watch(reportDraftDatabaseProvider),
+    userId,
+  );
 });
 
 final reportDraftImageStorageProvider =
@@ -36,6 +42,9 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
   @override
   ReportItemState build() {
+    // Rebuild the form when the signed-in account changes.
+    ref.watch(reportDraftLocalDataSourceProvider);
+
     ref.onDispose(() {
       _saveTimer?.cancel();
     });
