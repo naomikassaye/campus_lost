@@ -28,6 +28,21 @@ class CachedItemRepository implements ItemRepository {
   /// cannot save their results afterwards.
   int _cacheGeneration = 0;
 
+  /// Above zero while cache writes are switched off, such as during sign-out.
+  int _suspensions = 0;
+
+  /// Runs [action] without saving any request result to the cache. Requests
+  /// started while it runs cannot save their results afterwards either.
+  Future<T> runWithoutCaching<T>(Future<T> Function() action) async {
+    _suspensions++;
+    try {
+      return await action();
+    } finally {
+      _cacheGeneration++;
+      _suspensions--;
+    }
+  }
+
   /// Serializes cache writes so an older replaceAll cannot finish after
   /// and overwrite a newer mutation's upsert.
   Future<void> _cacheWriteQueue = Future<void>.value();
@@ -47,7 +62,7 @@ class CachedItemRepository implements ItemRepository {
 
   Future<void> _tryCache(int generation, Future<void> Function() write) async {
     final nextWrite = _cacheWriteQueue.then((_) async {
-      if (generation != _cacheGeneration) return;
+      if (_suspensions > 0 || generation != _cacheGeneration) return;
       await write();
     });
 
