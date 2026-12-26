@@ -17,6 +17,7 @@ class ItemImagePicker extends ConsumerStatefulWidget {
 class _ItemImagePickerState extends ConsumerState<ItemImagePicker> {
   String? _loadedImagePath;
   Future<Uint8List>? _imageBytesFuture;
+  String? _pickerMessage;
 
   void _prepareImagePreview(XFile? image) {
     if (image == null) {
@@ -69,7 +70,15 @@ class _ItemImagePickerState extends ConsumerState<ItemImagePicker> {
     );
 
     if (source != null && context.mounted) {
-      await ref.read(reportItemProvider.notifier).pickImage(source);
+      setState(() => _pickerMessage = null);
+
+      final message = await ref
+          .read(reportItemProvider.notifier)
+          .pickImage(source);
+
+      if (!mounted) return;
+
+      setState(() => _pickerMessage = message);
     }
   }
 
@@ -162,7 +171,12 @@ class _ItemImagePickerState extends ConsumerState<ItemImagePicker> {
                 label: const Text('Change image'),
               ),
               TextButton.icon(
-                onPressed: disabled ? null : notifier.removeImage,
+                onPressed: disabled
+                    ? null
+                    : () {
+                        setState(() => _pickerMessage = null);
+                        notifier.removeImage();
+                      },
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Remove image'),
               ),
@@ -186,6 +200,16 @@ class _ItemImagePickerState extends ConsumerState<ItemImagePicker> {
         if (isPickingImage) ...[
           const SizedBox(height: 12),
           const Center(child: CircularProgressIndicator()),
+        ],
+        if (_pickerMessage != null && imageError == null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _pickerMessage!,
+              style: TextStyle(color: colorScheme.onSurface),
+            ),
+          ),
         ],
         if (imageError != null) ...[
           const SizedBox(height: 8),

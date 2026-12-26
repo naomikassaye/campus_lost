@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_lost/app.dart';
 import 'package:campus_lost/core/config/app_environment.dart';
+import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/core/config/app_environment_provider.dart';
 import 'package:campus_lost/core/firebase/firebase_storage_instance.dart';
 import 'package:campus_lost/firebase_options.dart';
@@ -60,9 +61,16 @@ Future<void> main() async {
     }
   }
 
+  final recoveredPhoto = isAndroid ? await recoverLostReportPhoto() : null;
+
   runApp(
     ProviderScope(
-      overrides: [appEnvironmentProvider.overrideWithValue(environment)],
+      overrides: [
+        appEnvironmentProvider.overrideWithValue(environment),
+        recoveredReportPhotoProvider.overrideWithValue(
+          RecoveredPhotoInbox(recoveredPhoto),
+        ),
+      ],
       child: const CampusLostApp(),
     ),
   );

@@ -20,7 +20,7 @@ import 'package:campus_lost/features/report_item/presentation/providers/report_p
 
 class _PhotoPicker implements ImagePickerService {
   _PhotoPicker(this.photo);
-  final XFile photo;
+  final XFile? photo;
 
   @override
   Future<XFile?> pickImage(ReportImageSource source) async => photo;
@@ -92,6 +92,37 @@ void main() {
       expect(find.text('Found Item'), findsOneWidget);
       expect(find.text('Item Information'), findsOneWidget);
       expect(find.text('Submit Report'), findsOneWidget);
+    });
+
+    testWidgets('shows distinct image cancellation messages', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          imagePickerServiceProvider.overrideWithValue(_PhotoPicker(null)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(createTestApp(container: container));
+
+      await tester.ensureVisible(find.text('Add image'));
+      await tester.tap(find.text('Add image'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Camera capture cancelled.'), findsOneWidget);
+      expect(container.read(reportItemProvider).selectedImage, isNull);
+
+      await tester.ensureVisible(find.text('Add image'));
+      await tester.tap(find.text('Add image'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose from gallery'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gallery selection cancelled.'), findsOneWidget);
+      expect(find.text('Camera capture cancelled.'), findsNothing);
     });
 
     testWidgets('does not display handover field for Lost items', (

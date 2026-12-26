@@ -239,8 +239,21 @@ An ambiguous upload/write or abandoned/edited submission can leave an
 unreferenced object; automated cleanup and cross-restart retry are not yet
 implemented. Do not delete such objects without checking Firestore references.
 The Android system camera intent and photo picker handle access without
-requesting broad storage permissions. If access is blocked, check device
-settings. Camera outcomes still require device verification.
+requesting broad storage permissions. Camera and gallery cancellation
+have distinct user-facing messages. Denied, blocked, restricted and
+unavailable-camera outcomes are covered by automated tests.
+
+Submission, upload retry and report persistence are managed by the
+Riverpod notifier.
+
+Android lost-photo recovery uses `retrieveLostData()` at startup.
+Recovered photos are associated with the original authenticated user
+and restored when Report Item is opened.
+
+Camera and gallery selection, cancellation, replacement, removal,
+submission and activity-recreation recovery were verified on the
+Android emulator. Physical-device permission outcomes and complete
+process-death recovery remain unverified.
 
 Run the Storage rules suite independently (stop other emulator instances first):
 

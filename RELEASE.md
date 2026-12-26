@@ -71,7 +71,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Run `flutter test --coverage` and record the results in `MILESTONE.md`.
 - [x] Verified README setup from a clean clone at d5d7804; repeat final automated verification on merged main.
 - [x] F-N3 static analysis completed with no issues.
-- [x] F-N3 regression suite: 340 passing Flutter tests with 78.52% line coverage.
+- [x] F-N3 regression suite after review fixes: 349 passing Flutter tests with 79.04% line coverage.
 - [x] Verified camera capture, gallery selection, image replacement, cancellation and removal on the Android emulator.
 - [x] Verified found-item photo validation and lost-item submission without a photo.
 - [ ] Verify explicit upload cancellation and physical-device permission outcomes.
@@ -189,7 +189,10 @@ release checks are not established by these development tests.
 
 ## 9. F-N3 - Camera and Firebase Storage verification
 
-Verified on 26 December 2026.
+### Initial implementation verification — 26 December 2026
+
+The following results were recorded before the F-N3 review fixes.
+Updated regression results are provided below.
 
 | Verification | Result |
 | --- | --- |
@@ -219,6 +222,25 @@ The Firestore and Storage rules suites are separate.
 - [x] Failed upload preserves the report form and selected photo.
 - [x] Successful retry after connectivity is restored.
 - [x] Lost-item submission without a photo.
+- [x] Submission and retry business logic managed by a Riverpod notifier.
+- [x] Distinct camera and gallery permission outcomes covered by unit tests.
+- [x] Camera and gallery cancellation messages verified on Android.
+- [x] Account-scoped Android lost-photo recovery implemented and tested.
+- [x] Photo recovery verified during Android activity recreation.
+- [x] Photo selection, replacement, removal and submission verified.
+- [ ] Verify photo recovery after complete Android process termination.
+- [ ] Verify permission outcomes on a physical Android device.
+
+### F-N3 review verification — 26 December 2026
+
+| Verification | Result |
+|---|---|
+| Static analysis | No issues |
+| Report Item tests | 43 passed |
+| Flutter regression suite | 349 passed |
+| Line coverage | 79.04% (2150/2720) |
+| Formatting | Passed |
+| Manual Android emulator verification | Passed |
 
 ### Verification scope and limitations
 
@@ -226,7 +248,9 @@ Testing was performed on the Android 17 (API 37) emulator
 using the isolated demo-campuslost Firebase project.
 
 Production Storage access, physical-device permission testing,
-automatic orphan cleanup, explicit upload cancellation and
-cross-restart retry verification remain outstanding.
+complete Android process-death recovery, automatic orphan cleanup,
+explicit upload cancellation and cross-restart retry verification
+remain outstanding. Firestore enforcement of photo references and
+found-item photo requirements is deferred to F-N4.
 
 Repeat automated verification on the final integrated commit.
