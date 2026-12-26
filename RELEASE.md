@@ -12,6 +12,12 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Application version is defined in `pubspec.yaml` as `1.0.0+1`.
 - [x] Android version name and version code are obtained from Flutter configuration.
 - [x] Configured launcher names as CampusLost Dev and CampusLost.
+- [x] Original CampusLost branding assets generated and visually verified.
+- [x] All five Android launcher icon densities corrected and integrated.
+- [x] Native splash resources configured for Android before API 31 and API 31+.
+- [x] Development and production launcher icons verified on debug APKs.
+- [x] Native splash verified in light and dark modes on the Android 17 emulator.
+- [ ] Verify branding on older supported Android versions.
 - [ ] Verify the final launcher icon on an installed release build.
 - [ ] Verify the launch screen and startup appearance.
 - [ ] Confirm final version and build number before distribution.
