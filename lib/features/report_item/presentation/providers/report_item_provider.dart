@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:campus_lost/core/errors/app_exception.dart';
+import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+import 'package:campus_lost/features/report_item/data/local/pending_submission_store.dart';
 import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/features/report_item/data/services/report_draft_image_storage.dart';
@@ -40,6 +43,12 @@ final reportDraftImageStorageProvider =
       return ReportDraftImageStorage();
     });
 
+final pendingSubmissionStoreProvider = Provider<PendingSubmissionStore>(
+  (ref) => ref.watch(firebaseEnabledProvider)
+      ? SharedPreferencesPendingSubmissionStore()
+      : InMemoryPendingSubmissionStore(),
+);
+
 /// True when the latest automatic draft save failed.
 class DraftSaveFailed extends Notifier<bool> {
   @override
@@ -61,8 +70,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   Future<void> Function()? _pendingSave;
   Future<void>? _restoring;
 
-  ItemReport? _pendingItem;
-  String? _pendingPhotoPath;
+  PendingSubmission? _pending;
 
   @override
   ReportItemState build() {
@@ -76,8 +84,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       _pendingSave = null;
     });
 
-    _pendingItem = null;
-    _pendingPhotoPath = null;
+    _pending = null;
     _restoring = Future.microtask(_restoreDraft);
 
     return const ReportItemState();
@@ -389,6 +396,8 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     final storage = ref.read(reportDraftLocalDataSourceProvider);
     final images = ref.read(reportDraftImageStorageProvider);
     final imagePath = state.selectedImage?.path;
+    final pendingStore = ref.read(pendingSubmissionStoreProvider);
+    final userId = ref.read(currentUserProvider)?.id;
 
     return () async {
       _saveTimer?.cancel();
@@ -398,6 +407,12 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         await storage.clear();
       } catch (_) {
         return false;
+      }
+
+      try {
+        if (userId != null) await pendingStore.clear(userId);
+      } catch (_) {
+        // A leftover ID is only reused for identical form content.
       }
 
       try {
@@ -471,17 +486,33 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       if (!ref.mounted) return null;
 
       final clearDraft = draftCleaner();
-      final pending = _pendingItem;
+      final pendingStore = ref.read(pendingSubmissionStoreProvider);
+      final fingerprint = jsonEncode([
+        item.type.name,
+        item.title,
+        item.description,
+        item.category.name,
+        item.location,
+        item.handoverPoint,
+        report.selectedImage?.path,
+      ]);
 
-      if (pending != null &&
-          _pendingPhotoPath == report.selectedImage?.path &&
-          item.copyWith(
-                id: pending.id,
-                createdAt: pending.createdAt,
-                imageUrl: pending.imageUrl,
-              ) ==
-              pending) {
-        item = pending;
+      var pending = _pending;
+      if (pending == null) {
+        try {
+          pending = await pendingStore.load(user.id);
+        } catch (_) {
+          // Without a saved ID this is treated as a new submission.
+        }
+      }
+
+      if (pending != null && pending.fingerprint == fingerprint) {
+        // A retry of the same report: reuse its ID and uploaded photo.
+        item = item.copyWith(
+          id: pending.id,
+          createdAt: pending.createdAt,
+          imageUrl: pending.imageUrl,
+        );
       } else {
         if (report.selectedImage != null) {
           final path = await photos.upload(user.id, report.selectedImage!);
@@ -491,8 +522,18 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
         if (!ref.mounted) return null;
 
-        _pendingItem = item;
-        _pendingPhotoPath = report.selectedImage?.path;
+        final submission = PendingSubmission(
+          fingerprint: fingerprint,
+          id: item.id,
+          createdAt: item.createdAt,
+          imageUrl: item.imageUrl,
+        );
+        _pending = submission;
+        try {
+          await pendingStore.save(user.id, submission);
+        } catch (_) {
+          // Retries still work until the app is closed.
+        }
       }
 
       if (!ref.mounted) return null;
@@ -523,8 +564,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   void reset() {
     _saveTimer?.cancel();
     _pendingSave = null;
-    _pendingItem = null;
-    _pendingPhotoPath = null;
+    _pending = null;
     state = ReportItemState(formRevision: state.formRevision + 1);
   }
 }
