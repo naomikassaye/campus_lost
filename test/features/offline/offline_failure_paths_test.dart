@@ -122,7 +122,7 @@ void main() {
     await expectLater(repository.getAll(), throwsStateError);
   });
 
-  test('a failed preference clear stops before the item cache', () async {
+  test('a failed preference clear still clears the item cache', () async {
     final items = InMemoryItemLocalDataSource();
     await items.upsert(_item('kept'));
     final maintenance = CombinedCacheMaintenance(
@@ -132,7 +132,7 @@ void main() {
 
     await expectLater(maintenance.clear(), throwsStateError);
 
-    expect(await items.readAll(), hasLength(1));
+    expect(await items.readAll(), isEmpty);
   });
 
   test('a corrupted pending submission is reported', () async {
