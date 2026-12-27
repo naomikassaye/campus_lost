@@ -68,17 +68,59 @@ class MyActivityScreen extends ConsumerWidget {
                       if (myItems.isEmpty)
                         const Text('You have not reported any items yet.'),
                       for (final item in myItems)
-                        Card(
-                          child: ListTile(
-                            title: Text(item.title),
-                            subtitle: Text(
-                              '${item.type == ReportType.lost ? 'Lost' : 'Found'}'
-                              ' · ${item.category.label} · ${item.location}',
-                            ),
-                            trailing: Text(item.status.name),
-                            onTap: () =>
-                                context.push(AppRoutes.itemDetails(item.id)),
-                          ),
+                        Builder(
+                          builder: (context) {
+                            // Found reports by others that link to this item.
+                            final matches = items
+                                .where(
+                                  (found) =>
+                                      item.type == ReportType.lost &&
+                                      found.type == ReportType.found &&
+                                      found.matchedItemId == item.id &&
+                                      found.reporterId != user.id,
+                                )
+                                .toList();
+
+                            return Card(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ListTile(
+                                    title: Text(item.title),
+                                    subtitle: Text(
+                                      '${item.type == ReportType.lost ? 'Lost' : 'Found'}'
+                                      ' · ${item.category.label} · ${item.location}',
+                                    ),
+                                    trailing: Text(item.status.name),
+                                    onTap: () => context.push(
+                                      AppRoutes.itemDetails(item.id),
+                                    ),
+                                  ),
+                                  if (matches.isNotEmpty) ...[
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: Chip(
+                                        avatar: Icon(Icons.link),
+                                        label: Text('Possible match'),
+                                      ),
+                                    ),
+                                    for (final found in matches)
+                                      TextButton.icon(
+                                        onPressed: () => context.push(
+                                          AppRoutes.itemDetails(found.id),
+                                        ),
+                                        icon: const Icon(Icons.visibility),
+                                        label: Text(
+                                          'View found item: ${found.title}',
+                                        ),
+                                      ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       const SizedBox(height: 24),
                       Text('My claims', style: titleStyle),
