@@ -32,9 +32,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
-    await ref.read(authControllerProvider.notifier).signOut();
-    if (!mounted) return;
-    context.go(AppRoutes.login);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final cacheCleared = await ref
+          .read(authControllerProvider.notifier)
+          .signOut();
+
+      if (!cacheCleared) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Signed out, but cached data could not be cleared.'),
+          ),
+        );
+      }
+      if (!mounted) return;
+      context.go(AppRoutes.login);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not sign out. Please try again.')),
+      );
+    }
   }
 
   @override

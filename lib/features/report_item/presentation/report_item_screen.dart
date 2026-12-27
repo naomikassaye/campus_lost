@@ -8,6 +8,7 @@ import 'package:campus_lost/features/report_item/presentation/widgets/item_image
 import 'package:campus_lost/features/report_item/presentation/widgets/item_information_form.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/report_submit_button.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/report_type_selector.dart';
+import 'package:campus_lost/features/image_labelling/presentation/widgets/category_suggestion_section.dart';
 
 class ReportItemScreen extends ConsumerStatefulWidget {
   const ReportItemScreen({super.key});
@@ -110,6 +111,7 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
               ),
               const SizedBox(height: 24),
               const ItemImagePicker(),
+              const CategorySuggestionSection(),
               const SizedBox(height: 24),
               AbsorbPointer(
                 absorbing: isSubmitting,

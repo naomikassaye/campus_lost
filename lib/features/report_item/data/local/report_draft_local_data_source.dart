@@ -75,3 +75,44 @@ class ReportDraftLocalDataSource implements ReportDraftStorage {
     )..where((draft) => draft.id.equals(owner))).go();
   }
 }
+
+class InMemoryReportDraftStorage implements ReportDraftStorage {
+  InMemoryReportDraftStorage(this.drafts, this.userId);
+
+  final Map<String, ReportDraftRow> drafts;
+  final String? userId;
+
+  @override
+  Future<void> save({
+    required String reportType,
+    required String title,
+    required String description,
+    String? category,
+    required String location,
+    required String handoverPoint,
+    String? imagePath,
+  }) async {
+    final owner = userId;
+    if (owner == null) return;
+
+    drafts[owner] = ReportDraftRow(
+      id: owner,
+      reportType: reportType,
+      title: title,
+      description: description,
+      category: category,
+      location: location,
+      handoverPoint: handoverPoint,
+      imagePath: imagePath,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  @override
+  Future<ReportDraftRow?> load() async => drafts[userId];
+
+  @override
+  Future<void> clear() async {
+    drafts.remove(userId);
+  }
+}

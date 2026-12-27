@@ -50,3 +50,15 @@ class ReportDraftImageStorage implements ReportDraftImageStorageService {
     return File(imagePath).exists();
   }
 }
+
+class WebReportDraftImageStorage implements ReportDraftImageStorageService {
+  @override
+  Future<String> saveImage(XFile image) async => image.path;
+
+  @override
+  Future<void> deleteImage(String? imagePath) async {}
+
+  // A restored web photo would lose its file details, so ask for it again.
+  @override
+  Future<bool> imageExists(String? imagePath) async => false;
+}

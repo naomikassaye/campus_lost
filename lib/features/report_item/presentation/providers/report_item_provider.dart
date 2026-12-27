@@ -15,6 +15,7 @@ import 'package:campus_lost/features/report_item/domain/models/report_item_enums
 import 'package:campus_lost/features/report_item/domain/models/report_item_state.dart';
 import 'package:campus_lost/features/report_item/domain/report_photo_repository.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_photo_provider.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -29,8 +30,14 @@ final reportDraftDatabaseProvider = Provider<AppDatabase>((ref) {
   return database;
 });
 
+final webDraftsProvider = Provider<Map<String, ReportDraftRow>>((ref) => {});
+
 final reportDraftLocalDataSourceProvider = Provider<ReportDraftStorage>((ref) {
   final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+
+  if (kIsWeb) {
+    return InMemoryReportDraftStorage(ref.watch(webDraftsProvider), userId);
+  }
 
   return ReportDraftLocalDataSource(
     ref.watch(reportDraftDatabaseProvider),
@@ -40,6 +47,7 @@ final reportDraftLocalDataSourceProvider = Provider<ReportDraftStorage>((ref) {
 
 final reportDraftImageStorageProvider =
     Provider<ReportDraftImageStorageService>((ref) {
+      if (kIsWeb) return WebReportDraftImageStorage();
       return ReportDraftImageStorage();
     });
 
@@ -63,7 +71,17 @@ final draftSaveFailedProvider = NotifierProvider<DraftSaveFailed, bool>(
 
 class ReportItemNotifier extends Notifier<ReportItemState> {
   Timer? _saveTimer;
-  bool _restoringDraft = false;
+  int _generation = 0;
+  bool _clearing = false;
+  bool _typeTouched = false;
+  Future<void> _queue = Future.value();
+
+  /// Runs draft writes one at a time, in the order they were requested.
+  Future<void> _enqueue(Future<void> Function() operation) {
+    final result = _queue.then((_) => operation());
+    _queue = result.catchError((Object _) {});
+    return result;
+  }
 
   /// The save that is waiting for the timer. It holds its own values, so it
   /// can still run after the form is closed.
@@ -91,12 +109,13 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   }
 
   Future<void> _restoreDraft() async {
-    _restoringDraft = true;
+    final generation = _generation;
+    _typeTouched = false;
 
     try {
       final draft = await ref.read(reportDraftLocalDataSourceProvider).load();
 
-      if (!ref.mounted || draft == null) return;
+      if (!ref.mounted || draft == null || generation != _generation) return;
 
       final reportType = ReportType.values.firstWhere(
         (value) => value.name == draft.reportType,
@@ -121,26 +140,28 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
       final photoIsMissing = draft.imagePath != null && selectedImage == null;
 
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
+
+      // Anything entered while the draft was loading wins.
+      String keep(String typed, String saved) => typed.isEmpty ? saved : typed;
+      final edited = _pendingSave != null;
 
       state = state.copyWith(
-        reportType: reportType,
-        title: draft.title,
-        description: draft.description,
-        category: category,
-        location: draft.location,
-        handoverPoint: draft.handoverPoint,
-        // A photo recovered while the draft was loading is newer.
+        reportType: _typeTouched ? state.reportType : reportType,
+        title: keep(state.title, draft.title),
+        description: keep(state.description, draft.description),
+        category: state.category ?? category,
+        location: keep(state.location, draft.location),
+        handoverPoint: keep(state.handoverPoint, draft.handoverPoint),
         selectedImage: state.selectedImage ?? selectedImage,
         imageError: photoIsMissing && state.selectedImage == null
             ? 'Your saved photo is missing. Please select it again.'
             : null,
         formRevision: state.formRevision + 1,
       );
+      if (edited) _scheduleSave();
     } catch (_) {
       // Keep the form usable if draft restoration fails.
-    } finally {
-      _restoringDraft = false;
     }
   }
 
@@ -148,21 +169,24 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
   Future<void> Function() _snapshot() {
     final storage = ref.read(reportDraftLocalDataSourceProvider);
     final current = state;
+    final generation = _clearing ? -1 : _generation;
 
-    return () => storage.save(
-      reportType: current.reportType.name,
-      title: current.title,
-      description: current.description,
-      category: current.category?.name,
-      location: current.location,
-      handoverPoint: current.handoverPoint,
-      imagePath: current.selectedImage?.path,
-    );
+    return () => _enqueue(() async {
+      // Skip saves requested before or during a discard.
+      if (generation != _generation) return;
+      await storage.save(
+        reportType: current.reportType.name,
+        title: current.title,
+        description: current.description,
+        category: current.category?.name,
+        location: current.location,
+        handoverPoint: current.handoverPoint,
+        imagePath: current.selectedImage?.path,
+      );
+    });
   }
 
   void _scheduleSave() {
-    if (_restoringDraft) return;
-
     _saveTimer?.cancel();
     _pendingSave = _snapshot();
     _saveTimer = Timer(const Duration(milliseconds: 500), saveDraftNow);
@@ -198,6 +222,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
   void setReportType(ReportType type) {
     if (state.isSubmitting) return;
+    _typeTouched = true;
     state = state.copyWith(
       reportType: type,
       handoverPoint: type == ReportType.lost ? '' : state.handoverPoint,
@@ -246,11 +271,18 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
     final oldPath = state.selectedImage?.path;
 
+    final generation = _generation;
+
     try {
       final imagePicker = ref.read(imagePickerServiceProvider);
       final image = await imagePicker.pickImage(source);
 
       if (!ref.mounted) return null;
+
+      if (generation != _generation) {
+        state = state.copyWith(isPickingImage: false);
+        return null;
+      }
 
       if (image == null) {
         state = state.copyWith(isPickingImage: false);
@@ -264,6 +296,12 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
           .saveImage(image);
 
       if (!ref.mounted) return null;
+
+      if (generation != _generation) {
+        state = state.copyWith(isPickingImage: false);
+        await _deletePhoto(permanentPath);
+        return null;
+      }
 
       state = state.copyWith(
         selectedImage: permanentPath == image.path
@@ -402,11 +440,15 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     return () async {
       _saveTimer?.cancel();
       _pendingSave = null;
+      _generation++;
+      _clearing = true;
 
       try {
-        await storage.clear();
+        await _enqueue(storage.clear);
       } catch (_) {
         return false;
+      } finally {
+        _clearing = false;
       }
 
       try {
@@ -426,7 +468,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
 
   Future<bool> discardDraft() async {
     final discarded = await draftCleaner()();
-    if (discarded && ref.mounted) reset();
+    if (ref.mounted) discarded ? reset() : _scheduleSave();
     return discarded;
   }
 
@@ -543,13 +585,16 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       }
 
       await items.add(item);
-      await clearDraft();
+      final cleared = await clearDraft() || await clearDraft();
 
       if (!ref.mounted) return null;
 
       reset();
 
-      return 'Your item report has been submitted successfully.';
+      return cleared
+          ? 'Your item report has been submitted successfully.'
+          : 'Your report was submitted, but the saved draft could not be '
+                'removed. Please do not submit it again.';
     } catch (error) {
       return error is AppException
           ? describeFailure(error)
