@@ -670,15 +670,591 @@ class CachedItemsCompanion extends UpdateCompanion<CachedItemRow> {
   }
 }
 
+class $ReportDraftsTable extends ReportDrafts
+    with TableInfo<$ReportDraftsTable, ReportDraftRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReportDraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reportTypeMeta = const VerificationMeta(
+    'reportType',
+  );
+  @override
+  late final GeneratedColumn<String> reportType = GeneratedColumn<String>(
+    'report_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _locationMeta = const VerificationMeta(
+    'location',
+  );
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+    'location',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _handoverPointMeta = const VerificationMeta(
+    'handoverPoint',
+  );
+  @override
+  late final GeneratedColumn<String> handoverPoint = GeneratedColumn<String>(
+    'handover_point',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    reportType,
+    title,
+    description,
+    category,
+    location,
+    handoverPoint,
+    imagePath,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'report_drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReportDraftRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('report_type')) {
+      context.handle(
+        _reportTypeMeta,
+        reportType.isAcceptableOrUnknown(data['report_type']!, _reportTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportTypeMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('location')) {
+      context.handle(
+        _locationMeta,
+        location.isAcceptableOrUnknown(data['location']!, _locationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationMeta);
+    }
+    if (data.containsKey('handover_point')) {
+      context.handle(
+        _handoverPointMeta,
+        handoverPoint.isAcceptableOrUnknown(
+          data['handover_point']!,
+          _handoverPointMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_handoverPointMeta);
+    }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReportDraftRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReportDraftRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      reportType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}report_type'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      location: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location'],
+      )!,
+      handoverPoint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}handover_point'],
+      )!,
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ReportDraftsTable createAlias(String alias) {
+    return $ReportDraftsTable(attachedDatabase, alias);
+  }
+}
+
+class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
+  final String id;
+  final String reportType;
+  final String title;
+  final String description;
+  final String? category;
+  final String location;
+  final String handoverPoint;
+  final String? imagePath;
+  final int updatedAt;
+  const ReportDraftRow({
+    required this.id,
+    required this.reportType,
+    required this.title,
+    required this.description,
+    this.category,
+    required this.location,
+    required this.handoverPoint,
+    this.imagePath,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['report_type'] = Variable<String>(reportType);
+    map['title'] = Variable<String>(title);
+    map['description'] = Variable<String>(description);
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    map['location'] = Variable<String>(location);
+    map['handover_point'] = Variable<String>(handoverPoint);
+    if (!nullToAbsent || imagePath != null) {
+      map['image_path'] = Variable<String>(imagePath);
+    }
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  ReportDraftsCompanion toCompanion(bool nullToAbsent) {
+    return ReportDraftsCompanion(
+      id: Value(id),
+      reportType: Value(reportType),
+      title: Value(title),
+      description: Value(description),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      location: Value(location),
+      handoverPoint: Value(handoverPoint),
+      imagePath: imagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imagePath),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ReportDraftRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReportDraftRow(
+      id: serializer.fromJson<String>(json['id']),
+      reportType: serializer.fromJson<String>(json['reportType']),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String>(json['description']),
+      category: serializer.fromJson<String?>(json['category']),
+      location: serializer.fromJson<String>(json['location']),
+      handoverPoint: serializer.fromJson<String>(json['handoverPoint']),
+      imagePath: serializer.fromJson<String?>(json['imagePath']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'reportType': serializer.toJson<String>(reportType),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String>(description),
+      'category': serializer.toJson<String?>(category),
+      'location': serializer.toJson<String>(location),
+      'handoverPoint': serializer.toJson<String>(handoverPoint),
+      'imagePath': serializer.toJson<String?>(imagePath),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  ReportDraftRow copyWith({
+    String? id,
+    String? reportType,
+    String? title,
+    String? description,
+    Value<String?> category = const Value.absent(),
+    String? location,
+    String? handoverPoint,
+    Value<String?> imagePath = const Value.absent(),
+    int? updatedAt,
+  }) => ReportDraftRow(
+    id: id ?? this.id,
+    reportType: reportType ?? this.reportType,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    category: category.present ? category.value : this.category,
+    location: location ?? this.location,
+    handoverPoint: handoverPoint ?? this.handoverPoint,
+    imagePath: imagePath.present ? imagePath.value : this.imagePath,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ReportDraftRow copyWithCompanion(ReportDraftsCompanion data) {
+    return ReportDraftRow(
+      id: data.id.present ? data.id.value : this.id,
+      reportType: data.reportType.present
+          ? data.reportType.value
+          : this.reportType,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      category: data.category.present ? data.category.value : this.category,
+      location: data.location.present ? data.location.value : this.location,
+      handoverPoint: data.handoverPoint.present
+          ? data.handoverPoint.value
+          : this.handoverPoint,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReportDraftRow(')
+          ..write('id: $id, ')
+          ..write('reportType: $reportType, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('category: $category, ')
+          ..write('location: $location, ')
+          ..write('handoverPoint: $handoverPoint, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    reportType,
+    title,
+    description,
+    category,
+    location,
+    handoverPoint,
+    imagePath,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReportDraftRow &&
+          other.id == this.id &&
+          other.reportType == this.reportType &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.category == this.category &&
+          other.location == this.location &&
+          other.handoverPoint == this.handoverPoint &&
+          other.imagePath == this.imagePath &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
+  final Value<String> id;
+  final Value<String> reportType;
+  final Value<String> title;
+  final Value<String> description;
+  final Value<String?> category;
+  final Value<String> location;
+  final Value<String> handoverPoint;
+  final Value<String?> imagePath;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const ReportDraftsCompanion({
+    this.id = const Value.absent(),
+    this.reportType = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.category = const Value.absent(),
+    this.location = const Value.absent(),
+    this.handoverPoint = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReportDraftsCompanion.insert({
+    required String id,
+    required String reportType,
+    required String title,
+    required String description,
+    this.category = const Value.absent(),
+    required String location,
+    required String handoverPoint,
+    this.imagePath = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       reportType = Value(reportType),
+       title = Value(title),
+       description = Value(description),
+       location = Value(location),
+       handoverPoint = Value(handoverPoint),
+       updatedAt = Value(updatedAt);
+  static Insertable<ReportDraftRow> custom({
+    Expression<String>? id,
+    Expression<String>? reportType,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<String>? category,
+    Expression<String>? location,
+    Expression<String>? handoverPoint,
+    Expression<String>? imagePath,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (reportType != null) 'report_type': reportType,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (category != null) 'category': category,
+      if (location != null) 'location': location,
+      if (handoverPoint != null) 'handover_point': handoverPoint,
+      if (imagePath != null) 'image_path': imagePath,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReportDraftsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? reportType,
+    Value<String>? title,
+    Value<String>? description,
+    Value<String?>? category,
+    Value<String>? location,
+    Value<String>? handoverPoint,
+    Value<String?>? imagePath,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ReportDraftsCompanion(
+      id: id ?? this.id,
+      reportType: reportType ?? this.reportType,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      category: category ?? this.category,
+      location: location ?? this.location,
+      handoverPoint: handoverPoint ?? this.handoverPoint,
+      imagePath: imagePath ?? this.imagePath,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (reportType.present) {
+      map['report_type'] = Variable<String>(reportType.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    if (handoverPoint.present) {
+      map['handover_point'] = Variable<String>(handoverPoint.value);
+    }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReportDraftsCompanion(')
+          ..write('id: $id, ')
+          ..write('reportType: $reportType, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('category: $category, ')
+          ..write('location: $location, ')
+          ..write('handoverPoint: $handoverPoint, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CachedItemsTable cachedItems = $CachedItemsTable(this);
+  late final $ReportDraftsTable reportDrafts = $ReportDraftsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [cachedItems];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    cachedItems,
+    reportDrafts,
+  ];
 }
 
 typedef $$CachedItemsTableCreateCompanionBuilder =
@@ -1011,10 +1587,303 @@ typedef $$CachedItemsTableProcessedTableManager =
       CachedItemRow,
       PrefetchHooks Function()
     >;
+typedef $$ReportDraftsTableCreateCompanionBuilder =
+    ReportDraftsCompanion Function({
+      required String id,
+      required String reportType,
+      required String title,
+      required String description,
+      Value<String?> category,
+      required String location,
+      required String handoverPoint,
+      Value<String?> imagePath,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ReportDraftsTableUpdateCompanionBuilder =
+    ReportDraftsCompanion Function({
+      Value<String> id,
+      Value<String> reportType,
+      Value<String> title,
+      Value<String> description,
+      Value<String?> category,
+      Value<String> location,
+      Value<String> handoverPoint,
+      Value<String?> imagePath,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$ReportDraftsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReportDraftsTable> {
+  $$ReportDraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reportType => $composableBuilder(
+    column: $table.reportType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get handoverPoint => $composableBuilder(
+    column: $table.handoverPoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReportDraftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReportDraftsTable> {
+  $$ReportDraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reportType => $composableBuilder(
+    column: $table.reportType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get handoverPoint => $composableBuilder(
+    column: $table.handoverPoint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReportDraftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReportDraftsTable> {
+  $$ReportDraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get reportType => $composableBuilder(
+    column: $table.reportType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get location =>
+      $composableBuilder(column: $table.location, builder: (column) => column);
+
+  GeneratedColumn<String> get handoverPoint => $composableBuilder(
+    column: $table.handoverPoint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ReportDraftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReportDraftsTable,
+          ReportDraftRow,
+          $$ReportDraftsTableFilterComposer,
+          $$ReportDraftsTableOrderingComposer,
+          $$ReportDraftsTableAnnotationComposer,
+          $$ReportDraftsTableCreateCompanionBuilder,
+          $$ReportDraftsTableUpdateCompanionBuilder,
+          (
+            ReportDraftRow,
+            BaseReferences<_$AppDatabase, $ReportDraftsTable, ReportDraftRow>,
+          ),
+          ReportDraftRow,
+          PrefetchHooks Function()
+        > {
+  $$ReportDraftsTableTableManager(_$AppDatabase db, $ReportDraftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReportDraftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReportDraftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReportDraftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> reportType = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<String> location = const Value.absent(),
+                Value<String> handoverPoint = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReportDraftsCompanion(
+                id: id,
+                reportType: reportType,
+                title: title,
+                description: description,
+                category: category,
+                location: location,
+                handoverPoint: handoverPoint,
+                imagePath: imagePath,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String reportType,
+                required String title,
+                required String description,
+                Value<String?> category = const Value.absent(),
+                required String location,
+                required String handoverPoint,
+                Value<String?> imagePath = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ReportDraftsCompanion.insert(
+                id: id,
+                reportType: reportType,
+                title: title,
+                description: description,
+                category: category,
+                location: location,
+                handoverPoint: handoverPoint,
+                imagePath: imagePath,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReportDraftsTable, ReportDraftRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReportDraftsTable,
+                    ReportDraftRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReportDraftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReportDraftsTable,
+      ReportDraftRow,
+      $$ReportDraftsTableFilterComposer,
+      $$ReportDraftsTableOrderingComposer,
+      $$ReportDraftsTableAnnotationComposer,
+      $$ReportDraftsTableCreateCompanionBuilder,
+      $$ReportDraftsTableUpdateCompanionBuilder,
+      (
+        ReportDraftRow,
+        BaseReferences<_$AppDatabase, $ReportDraftsTable, ReportDraftRow>,
+      ),
+      ReportDraftRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$CachedItemsTableTableManager get cachedItems =>
       $$CachedItemsTableTableManager(_db, _db.cachedItems);
+  $$ReportDraftsTableTableManager get reportDrafts =>
+      $$ReportDraftsTableTableManager(_db, _db.reportDrafts);
 }

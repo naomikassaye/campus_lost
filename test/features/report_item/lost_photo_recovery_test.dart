@@ -9,6 +9,8 @@ import 'package:campus_lost/features/auth/presentation/providers/auth_providers.
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 
+import '../../helpers/report_draft_fakes.dart';
+
 class MockImagePicker extends Mock implements ImagePicker {}
 
 void main() {
@@ -58,6 +60,7 @@ void main() {
 
     final container = ProviderContainer.test(
       overrides: [
+        ...draftTestOverrides,
         currentUserProvider.overrideWithValue(
           const AuthUser(
             id: 'student-1',

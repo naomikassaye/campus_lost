@@ -32,6 +32,7 @@ been verified locally. Production deployment remains pending.
 | Selected item photo | Preview and publish an item image | Local until submission; uploaded to Firebase Storage and readable by signed-in app users | Required for found reports, optional for lost reports | HTTPS in production; development emulator uses local HTTP | Remove before submission; remote deletion process pending |
 | Theme preference | Preserve appearance settings | Local SharedPreferences storage (`theme_mode`) | Yes | Not transmitted to the backend | Can select system theme; no dedicated deletion action |
 | Cached item reports | Provide offline access | Local Drift/SQLite database | Part of the caching feature | Not applicable to local storage | Sign-out or Clear Cached Data action |
+| Unsent report draft and draft photo | Restore an unfinished report | Local Drift/SQLite database and app file storage; kept separately for each account | Created automatically while filling in the report form | Not transmitted until submission | Discard Draft action, or removed after successful submission |
 
 Creation timestamps are also retained with profiles,
 reports and claims to support ordering and record
@@ -176,8 +177,29 @@ shown, and some cached data may remain on the device.
 Offline browsing, theme restoration and cache clearing
 were exercised during integrated Android emulator testing.
 
-Offline report creation, claim submission and synchronization
-are not implemented.
+Unfinished report drafts are saved on the device, separately for
+each signed-in account, so they can be restored after the app is
+reopened. A draft is removed when it is discarded or after the
+report is submitted successfully. Drafts are not removed by
+sign-out or by the Clear Cached Data action, and are not
+encrypted by the application.
+
+Draft text is stored in the report_drafts table of the local
+database. Draft photos are copied to the report_draft_images
+folder in the app's private storage.
+
+On web, drafts are kept in memory only and are lost when the page
+is reloaded.
+
+When a report is submitted, the app also saves the report ID,
+creation time, uploaded photo reference and a copy of the entered
+form details in SharedPreferences. This lets a retry after a
+restart reuse the same ID instead of creating a duplicate. It is
+removed after successful submission or Discard Draft, and remains
+after sign-out and Clear Cached Data.
+
+Offline submission of reports, offline claim submission and
+synchronization are not implemented.
 
 ## 6. Data retention and deletion
 
