@@ -189,6 +189,21 @@ void main() {
       expect(find.text('No map location found.'), findsOneWidget);
     });
 
+    testWidgets('an empty result can be retried', (tester) async {
+      final repository = FakePlaceRepository(result: null);
+
+      await tester.pumpWidget(createWidget(repository));
+      await tester.tap(find.text('Find campus on map'));
+      await tester.pumpAndSettle();
+
+      repository.result = place;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls, 2);
+      expect(find.text(place.displayName), findsOneWidget);
+    });
+
     testWidgets('shows place details and OSM attribution', (tester) async {
       final repository = FakePlaceRepository(result: place);
 

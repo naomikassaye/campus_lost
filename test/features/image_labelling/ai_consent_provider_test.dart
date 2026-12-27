@@ -6,6 +6,9 @@ import 'package:campus_lost/features/image_labelling/presentation/providers/imag
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 
+import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
+
+import '../../helpers/fake_draft_image_storage.dart';
 import 'fakes.dart';
 
 void main() {
@@ -16,6 +19,12 @@ void main() {
     labeller = FakeLabeller();
     container = ProviderContainer.test(
       overrides: [
+        reportDraftLocalDataSourceProvider.overrideWithValue(
+          InMemoryReportDraftStorage({}, null),
+        ),
+        reportDraftImageStorageProvider.overrideWithValue(
+          FakeDraftImageStorage(),
+        ),
         imageLabellingServiceProvider.overrideWithValue(labeller),
         imagePickerServiceProvider.overrideWithValue(FakePicker()),
       ],

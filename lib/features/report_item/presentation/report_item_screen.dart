@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
+import 'package:campus_lost/features/report_item/presentation/widgets/draft_actions.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/handover_point_field.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/item_image_picker.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/item_information_form.dart';
@@ -124,6 +125,8 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
                 isSubmitting: isSubmitting,
                 onPressed: _submitReport,
               ),
+              const SizedBox(height: 12),
+              const DraftActions(),
               const SizedBox(height: 24),
             ],
           ),

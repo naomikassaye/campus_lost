@@ -3,13 +3,44 @@ import 'package:dio/dio.dart';
 import 'package:campus_lost/core/config/app_environment.dart';
 import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/item_details/data/models/nominatim_place_dto.dart';
+import 'package:campus_lost/features/item_details/data/services/place_service_url.dart';
 import 'package:campus_lost/features/item_details/domain/place_repository.dart';
+
+typedef ServiceUrlSource = Future<Object?> Function();
 
 class NominatimService {
   NominatimService({
     Dio? dio,
     String baseUrl = AppEnvironment.productionPlaceServiceBaseUrl,
+    this.serviceUrlSource,
+    this.sourceTimeout = const Duration(seconds: 5),
   }) : _dio = dio ?? createClient(baseUrl: baseUrl);
+
+  final ServiceUrlSource? serviceUrlSource;
+  final Duration sourceTimeout;
+
+  Future<String> _lookupPath() async {
+    final read = serviceUrlSource;
+    if (read == null) return '/lookup';
+
+    final Object? value;
+    try {
+      value = await read().timeout(sourceTimeout);
+    } catch (_) {
+      throw const NetworkException(
+        'Could not confirm the map service. Check your connection and retry.',
+      );
+    }
+
+    final uri = parsePlaceServiceUrl(value);
+    if (uri == null) {
+      throw const ValidationException(
+        'The map service is unavailable right now. Try again later.',
+      );
+    }
+
+    return '${uri.toString().replaceFirst(RegExp(r'/+$'), '')}/lookup';
+  }
 
   static Dio createClient({required String baseUrl}) {
     return Dio(
@@ -18,7 +49,8 @@ class NominatimService {
         connectTimeout: const Duration(seconds: 5),
         receiveTimeout: const Duration(seconds: 10),
         headers: {
-          'User-Agent': 'CampusLost/1.0 (campus lost and found app)',
+          'User-Agent':
+              'CampusLost/1.0 (+https://github.com/naomikassaye/campus_lost)',
           'Accept': 'application/json',
         },
       ),
@@ -99,23 +131,34 @@ class NominatimService {
   }
 
   Future<NominatimPlaceDto?> lookupCampus(Campus campus) async {
+    final path = await _lookupPath();
     await _waitForRateLimit();
 
     try {
       final response = await _dio.get<dynamic>(
-        '/lookup',
+        path,
         queryParameters: {'osm_ids': _osmId(campus), 'format': 'jsonv2'},
+        options: Options(followRedirects: serviceUrlSource == null),
       );
 
       return _parseResponse(response.data);
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.sendTimeout ||
-          error.type == DioExceptionType.connectionError) {
+          error.type == DioExceptionType.sendTimeout) {
+        throw const NetworkException(
+          'The location service took too long to respond.',
+        );
+      }
+
+      if (error.type == DioExceptionType.connectionError) {
         throw const NetworkException(
           'Unable to connect to the location service.',
         );
+      }
+
+      if (error.error is FormatException) {
+        throw const ParseException('Invalid location data.');
       }
 
       final statusCode = error.response?.statusCode;
@@ -123,6 +166,13 @@ class NominatimService {
 
       if (statusCode == 404) {
         throw NotFoundException(message);
+      }
+
+      if (statusCode == 429) {
+        throw const ServerException(
+          'The location service is busy. Wait a moment and try again.',
+          429,
+        );
       }
 
       if (statusCode == 400 || statusCode == 422) {

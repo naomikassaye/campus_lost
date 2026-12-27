@@ -11,6 +11,8 @@ import 'package:campus_lost/features/report_item/data/services/image_picker_serv
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 
+import '../../helpers/report_draft_fakes.dart';
+
 class _FakeLabeller implements ImageLabellingService {
   final requests = <Completer<List<DetectedLabel>>>[];
 
@@ -39,6 +41,7 @@ void main() {
   ProviderContainer create({Duration timeout = const Duration(seconds: 10)}) {
     final created = ProviderContainer.test(
       overrides: [
+        ...draftTestOverrides,
         imageLabellingServiceProvider.overrideWithValue(labeller),
         imagePickerServiceProvider.overrideWithValue(_FakePicker()),
         labellingTimeoutProvider.overrideWithValue(timeout),

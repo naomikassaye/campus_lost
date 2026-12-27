@@ -15,6 +15,8 @@ import 'package:campus_lost/features/feed/presentation/providers/items_provider.
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/report_item_screen.dart';
 
+import '../helpers/report_draft_fakes.dart';
+
 class _SignedOutAuthRepository implements AuthRepository {
   @override
   Stream<AuthUser?> authStateChanges() => Stream.value(null);
@@ -59,6 +61,7 @@ Future<void> _pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...draftTestOverrides,
         authRepositoryProvider.overrideWithValue(_SignedOutAuthRepository()),
         itemRepositoryProvider.overrideWithValue(
           itemRepository ?? InMemoryItemRepository(),
@@ -218,6 +221,10 @@ void main() {
       'Report Item - ${mode.name} - found report lower controls',
       (tester) => _withSemantics(tester, () async {
         await _pumpScreen(tester, const ReportItemScreen(), mode);
+
+        // Tall window so no control is cut off.
+        tester.view.physicalSize = const Size(412, 1600);
+        await tester.pumpAndSettle();
 
         await tester.tap(find.text('Found Item'));
         await tester.pumpAndSettle();

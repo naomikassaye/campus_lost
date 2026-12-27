@@ -1,4 +1,3 @@
-
 import { readFileSync } from 'node:fs';
 import { before, beforeEach, after, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -711,6 +710,7 @@ test('SECURITY: unknown collection remains inaccessible', async () => {
     getDocFromServer(doc(db, 'private', 'example')),
   );
 });
+
 // --------------------------------------------------
 // Additional authorization regression tests
 // --------------------------------------------------
@@ -877,4 +877,66 @@ test('REVIEW: failed approval leaves all records unchanged', async () => {
   assert.equal(first.data().status, 'pending');
   assert.equal(second.data().status, 'pending');
   assert.equal(item.data().status, 'open');
+});
+
+// --------------------------------------------------
+// Place service configuration
+// --------------------------------------------------
+
+async function seedPlaceService() {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'config', 'placeService'), {
+      baseUrl: 'https://nominatim.openstreetmap.org',
+    });
+  });
+}
+
+test('CONFIG: signed-in user reads the place service', async () => {
+  await seedPlaceService();
+
+  await assertSucceeds(
+    getDocFromServer(doc(signedIn('alice'), 'config', 'placeService')),
+  );
+});
+
+test('CONFIG: signed-out read is denied', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    getDocFromServer(doc(signedOut(), 'config', 'placeService')),
+  );
+});
+
+test('CONFIG: client update is denied', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    setDoc(doc(signedIn('custodian'), 'config', 'placeService'), {
+      baseUrl: 'https://example.com',
+    }),
+  );
+});
+
+test('CONFIG: client creation is denied', async () => {
+  await assertFails(
+    setDoc(doc(signedIn('custodian'), 'config', 'placeService'), {
+      baseUrl: 'https://example.com',
+    }),
+  );
+});
+
+test('CONFIG: client deletion is denied', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    deleteDoc(doc(signedIn('custodian'), 'config', 'placeService')),
+  );
+});
+
+test('CONFIG: listing the collection is denied', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    getDocsFromServer(collection(signedIn('custodian'), 'config')),
+  );
 });

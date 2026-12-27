@@ -247,6 +247,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Public lookup service address. Edited only in the Firebase console.
+    match /config/placeService {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+
     // Deny access to collections that have not been authorized.
     match /{document=**} {
       allow read, write: if false;
