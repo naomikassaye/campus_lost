@@ -5,11 +5,44 @@ import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/item_details/data/models/nominatim_place_dto.dart';
 import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 
+typedef BaseUrlOverride = Future<Object?> Function();
+
 class NominatimService {
   NominatimService({
     Dio? dio,
     String baseUrl = AppEnvironment.productionPlaceServiceBaseUrl,
+    this.baseUrlOverride,
+    this.overrideTimeout = const Duration(seconds: 3),
   }) : _dio = dio ?? createClient(baseUrl: baseUrl);
+
+  final BaseUrlOverride? baseUrlOverride;
+  final Duration overrideTimeout;
+
+  /// Only a plain HTTPS address is accepted. Anything else, including a
+  /// failed or slow read, keeps the built-in service.
+  Future<String> _lookupPath() async {
+    final read = baseUrlOverride;
+    if (read == null) return '/lookup';
+
+    try {
+      final value = await read().timeout(overrideTimeout);
+      if (value is! String) return '/lookup';
+
+      final uri = Uri.tryParse(value.trim());
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          uri.host.isEmpty ||
+          uri.userInfo.isNotEmpty ||
+          uri.hasQuery ||
+          uri.hasFragment) {
+        return '/lookup';
+      }
+
+      return '${uri.toString().replaceFirst(RegExp(r'/+$'), '')}/lookup';
+    } catch (_) {
+      return '/lookup';
+    }
+  }
 
   static Dio createClient({required String baseUrl}) {
     return Dio(
@@ -100,11 +133,12 @@ class NominatimService {
   }
 
   Future<NominatimPlaceDto?> lookupCampus(Campus campus) async {
+    final path = await _lookupPath();
     await _waitForRateLimit();
 
     try {
       final response = await _dio.get<dynamic>(
-        '/lookup',
+        path,
         queryParameters: {'osm_ids': _osmId(campus), 'format': 'jsonv2'},
       );
 

@@ -107,4 +107,42 @@ void main() {
       ),
     );
   });
+
+  group('service switch', () {
+    Future<Uri> requestedUri(BaseUrlOverride override) async {
+      respondEmpty();
+      await NominatimService(
+        dio: dio,
+        baseUrlOverride: override,
+        overrideTimeout: const Duration(milliseconds: 50),
+      ).lookupCampus(Campus.main);
+      return requests.single.uri;
+    }
+
+    test('uses a configured HTTPS service', () async {
+      final uri = await requestedUri(() async => 'https://other.test/geo/');
+
+      expect(uri.host, 'other.test');
+      expect(uri.path, '/geo/lookup');
+    });
+
+    final rejected = <String, BaseUrlOverride>{
+      'nothing set': () async => null,
+      'not text': () async => 5,
+      'plain HTTP': () async => 'http://other.test',
+      'credentials': () async => 'https://user:pass@other.test',
+      'a query': () async => 'https://other.test?key=1',
+      'a failed read': () async => throw StateError('denied'),
+      'a slow read': () => Future.delayed(const Duration(seconds: 1)),
+    };
+
+    for (final entry in rejected.entries) {
+      test('keeps the built-in service for ${entry.key}', () async {
+        final uri = await requestedUri(entry.value);
+
+        expect(uri.host, 'places.test');
+        expect(uri.path, '/lookup');
+      });
+    }
+  });
 }

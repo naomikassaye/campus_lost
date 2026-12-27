@@ -878,3 +878,41 @@ test('REVIEW: failed approval leaves all records unchanged', async () => {
   assert.equal(second.data().status, 'pending');
   assert.equal(item.data().status, 'open');
 });
+
+// --------------------------------------------------
+// Place service configuration
+// --------------------------------------------------
+
+async function seedPlaceService() {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'config', 'placeService'), {
+      baseUrl: 'https://nominatim.openstreetmap.org',
+    });
+  });
+}
+
+test('CONFIG: signed-in user reads the place service', async () => {
+  await seedPlaceService();
+
+  await assertSucceeds(
+    getDocFromServer(doc(signedIn('alice'), 'config', 'placeService')),
+  );
+});
+
+test('CONFIG: signed-out read is denied', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    getDocFromServer(doc(signedOut(), 'config', 'placeService')),
+  );
+});
+
+test('CONFIG: no client can change the place service', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    setDoc(doc(signedIn('custodian'), 'config', 'placeService'), {
+      baseUrl: 'https://example.com',
+    }),
+  );
+});
