@@ -124,6 +124,9 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - name: Run campus REST server tests
+        run: node --test tool/campus_rest_server/server.test.mjs
+
       - name: Install Firebase CLI
         run: npm install --global firebase-tools@15.40.0
 
