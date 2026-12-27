@@ -15,6 +15,9 @@ import 'package:campus_lost/features/report_item/domain/models/report_item_enums
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 import 'package:campus_lost/features/report_item/presentation/report_item_screen.dart';
 
+import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
+
+import '../../helpers/fake_draft_image_storage.dart';
 import 'fakes.dart';
 
 void main() {
@@ -40,6 +43,12 @@ void main() {
 
     container = ProviderContainer.test(
       overrides: [
+        reportDraftLocalDataSourceProvider.overrideWithValue(
+          InMemoryReportDraftStorage({}, 'u1'),
+        ),
+        reportDraftImageStorageProvider.overrideWithValue(
+          FakeDraftImageStorage(),
+        ),
         imageLabellingServiceProvider.overrideWithValue(labeller),
         imagePickerServiceProvider.overrideWithValue(FakePicker()),
         labellingTimeoutProvider.overrideWithValue(const Duration(seconds: 2)),
@@ -241,6 +250,8 @@ void main() {
       ItemCategory.calculators,
     );
     expect(find.textContaining('Category set to Calculators'), findsOneWidget);
+    // Let the draft auto-save timer finish.
+    await tester.pump(const Duration(milliseconds: 500));
   });
 
   testWidgets('a report submits while the suggestion is still loading', (
