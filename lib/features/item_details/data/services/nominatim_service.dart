@@ -18,7 +18,8 @@ class NominatimService {
         connectTimeout: const Duration(seconds: 5),
         receiveTimeout: const Duration(seconds: 10),
         headers: {
-          'User-Agent': 'CampusLost/1.0 (campus lost and found app)',
+          'User-Agent':
+              'CampusLost/1.0 (+https://github.com/naomikassaye/campus_lost)',
           'Accept': 'application/json',
         },
       ),
@@ -111,11 +112,20 @@ class NominatimService {
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.sendTimeout ||
-          error.type == DioExceptionType.connectionError) {
+          error.type == DioExceptionType.sendTimeout) {
+        throw const NetworkException(
+          'The location service took too long to respond.',
+        );
+      }
+
+      if (error.type == DioExceptionType.connectionError) {
         throw const NetworkException(
           'Unable to connect to the location service.',
         );
+      }
+
+      if (error.error is FormatException) {
+        throw const ParseException('Invalid location data.');
       }
 
       final statusCode = error.response?.statusCode;
@@ -123,6 +133,13 @@ class NominatimService {
 
       if (statusCode == 404) {
         throw NotFoundException(message);
+      }
+
+      if (statusCode == 429) {
+        throw const ServerException(
+          'The location service is busy. Wait a moment and try again.',
+          429,
+        );
       }
 
       if (statusCode == 400 || statusCode == 422) {

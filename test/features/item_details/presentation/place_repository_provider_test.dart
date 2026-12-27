@@ -9,6 +9,31 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('repeated lookups of one campus send one request', () async {
+    final container = ProviderContainer.test(
+      overrides: [
+        appEnvironmentProvider.overrideWithValue(AppEnvironment.development),
+      ],
+    );
+    var requests = 0;
+    container
+        .read(placeDioProvider)
+        .interceptors
+        .add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              requests++;
+              handler.resolve(Response(requestOptions: options, data: []));
+            },
+          ),
+        );
+
+    await container.read(placeLookupProvider(Campus.science).future);
+    await container.read(placeLookupProvider(Campus.science).future);
+
+    expect(requests, 1);
+  });
+
   group('Place repository environment wiring', () {
     for (final environment in AppEnvironment.values) {
       test('${environment.name} uses the correct REST endpoint', () async {
