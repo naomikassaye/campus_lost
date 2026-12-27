@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+﻿import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
@@ -114,7 +114,7 @@ function main() {
     );
     process.exit(1);
   });
-  
+
   server.listen(port, '127.0.0.1', () => {
     console.log(
       `Campus REST server listening on http://127.0.0.1:${server.address().port} (mode=${mode})`,
