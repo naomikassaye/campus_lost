@@ -86,7 +86,7 @@ services in the integrated Android application.
 Production Firebase connections use encrypted transport.
 Cloud Firestore provides server-side encryption at rest.
 
-The Android development flavour uses the isolated `demo-campuslost` Firebase project and local emulators. Its REST endpoint is configured for a local test server.
+The Android development flavour uses the isolated `demo-campuslost` Firebase project and local emulators. Its REST endpoint is the local test server in `tool/campus_rest_server`, which listens on loopback only and holds no user data.
 
 Cleartext HTTP is permitted only in the Android development flavour to support local testing. Development should use synthetic accounts and test data.
 
@@ -121,6 +121,11 @@ details, names, emails, credentials and claim messages
 are not sent to Nominatim.
 
 Unsupported locations do not trigger an external lookup.
+
+Requests carry an application User-Agent containing the project
+repository address, not a user identifier. In production the app
+may first read `config/placeService` from Firestore, so that an
+administrator can move lookups to another HTTPS service.
 
 Opening the external OpenStreetMap link transfers the public
 campus coordinates to the map service. External services may

@@ -239,7 +239,13 @@ The Android emulator uses `10.0.2.2` to access services running on the developme
 
 Development Firebase connections are configured before the application starts.
 
-The development REST endpoint is configured, but the local REST test server and its setup instructions will be completed in F-M3. Map lookup can return a connection error until that server is running.
+Campus map lookup in development needs the local REST server. Start it in another terminal and keep it running:
+
+```bash
+node tool/campus_rest_server/server.mjs
+```
+
+See [tool/campus_rest_server/README.md](tool/campus_rest_server/README.md) for requests, failure modes, port conflicts and physical devices.
 
 ### 4. Build Android APKs
 
@@ -297,8 +303,9 @@ CampusLost uses OpenStreetMap Nominatim to provide approximate campus locations 
 
 The production flavour sends campus lookup requests to
 Nominatim. The Android development flavour uses the configured
-local REST endpoint instead. The local test server will be
-completed in F-M3.
+local REST endpoint instead, served by
+`tool/campus_rest_server`. Its place names start with `[TEST]`
+and its coordinates are approximate fixtures.
 
 The integration uses Dio for HTTP requests, a DTO for response
 parsing and mapping, and the `PlaceRepository` interface to
@@ -352,6 +359,20 @@ The implementation includes:
 - No transmission of user-entered report location text or
   personal details in lookup requests.
 
+### Switching the production service
+
+The policy requires that an app can change service without a
+software update. A project administrator can create the
+Firestore document `config/placeService` with a string field
+`baseUrl` holding the HTTPS address of another
+Nominatim-compatible service. When the document is missing,
+invalid or unreadable, the public Nominatim service is used.
+No client can write the document.
+
+A replacement service receives the same public campus ID, so
+update PRIVACY.md before switching. The rules must be deployed
+before the switch works in production.
+
 The public Nominatim usage policy limits aggregate application
 traffic to one request per second. Before wider deployment,
 application-wide rate limiting and the ability to switch
@@ -363,7 +384,10 @@ https://operations.osmfoundation.org/policies/nominatim/
 ### Verification
 
 The REST integration is covered by repository tests, widget
-tests and an item details retry flow test.
+tests, an item details retry flow test, server tests
+(`node --test tool/campus_rest_server/server.test.mjs`) and a
+Flutter smoke test that sends real HTTP to the local server.
+The smoke test needs `node` on PATH.
 
 Live Nominatim responses for all three campus IDs and external
 OpenStreetMap navigation were verified on an Android emulator.
@@ -396,6 +420,14 @@ Custodian privileges are assigned by an authorized administrator.
 Ordinary users must not be able to grant themselves
 custodian privileges.
 
+
+### Place service configuration
+
+Document path: `config/placeService` (optional)
+
+| Field | Type |
+| --- | --- |
+| baseUrl | string: HTTPS address |
 
 ### Item reports
 
@@ -828,9 +860,9 @@ services, retention and deletion are documented in
   further consideration beyond the implemented atomic batch.
 - Account deletion and automatic remote data retention
   mechanisms are not yet implemented.
-- Local REST server integration and signed production release verification remain pending.
-- Cloud photo uploads are not supported. The report screen
-  leaves imageUrl null.
+- Signed production release verification remains pending.
+- Report photo uploads require a working Storage backend.
+  Offline binary caching, automatic orphan cleanup and production Storage verification remain pending.
 - Duplicate claim prevention is implemented in the claim form.
   Server-side claim uniqueness has not been established by
   the current security rules tests.
