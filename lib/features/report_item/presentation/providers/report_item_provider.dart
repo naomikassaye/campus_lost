@@ -15,6 +15,7 @@ import 'package:campus_lost/features/report_item/domain/models/report_item_enums
 import 'package:campus_lost/features/report_item/domain/models/report_item_state.dart';
 import 'package:campus_lost/features/report_item/domain/report_photo_repository.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_photo_provider.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -29,8 +30,14 @@ final reportDraftDatabaseProvider = Provider<AppDatabase>((ref) {
   return database;
 });
 
+final webDraftsProvider = Provider<Map<String, ReportDraftRow>>((ref) => {});
+
 final reportDraftLocalDataSourceProvider = Provider<ReportDraftStorage>((ref) {
   final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+
+  if (kIsWeb) {
+    return InMemoryReportDraftStorage(ref.watch(webDraftsProvider), userId);
+  }
 
   return ReportDraftLocalDataSource(
     ref.watch(reportDraftDatabaseProvider),
@@ -40,6 +47,7 @@ final reportDraftLocalDataSourceProvider = Provider<ReportDraftStorage>((ref) {
 
 final reportDraftImageStorageProvider =
     Provider<ReportDraftImageStorageService>((ref) {
+      if (kIsWeb) return WebReportDraftImageStorage();
       return ReportDraftImageStorage();
     });
 

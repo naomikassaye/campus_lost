@@ -182,6 +182,9 @@ Draft text is stored in the report_drafts table of the local
 database. Draft photos are copied to the report_draft_images
 folder in the app's private storage.
 
+On web, drafts are kept in memory only and are lost when the page
+is reloaded.
+
 When a report is submitted, the app also saves the report ID,
 creation time, uploaded photo reference and a copy of the entered
 form details in SharedPreferences. This lets a retry after a
