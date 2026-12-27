@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,22 +23,27 @@ final placeDioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
-final placeBaseUrlOverrideProvider = Provider<BaseUrlOverride?>((ref) {
-  if (ref.watch(appEnvironmentProvider) != AppEnvironment.production ||
-      !ref.watch(firebaseEnabledProvider)) {
+final placeServiceUrlSourceProvider = Provider<ServiceUrlSource?>((ref) {
+  if (ref.watch(appEnvironmentProvider) != AppEnvironment.production) {
     return null;
   }
 
+  if (!ref.watch(firebaseEnabledProvider)) return () async => null;
+
   final firestore = ref.watch(firestoreProvider);
-  return () async =>
-      (await firestore.doc('config/placeService').get()).data()?['baseUrl'];
+  return () async {
+    final snapshot = await firestore
+        .doc('config/placeService')
+        .get(const GetOptions(source: Source.server));
+    return snapshot.data()?['baseUrl'];
+  };
 });
 
 final placeRepositoryProvider = Provider<PlaceRepository>((ref) {
   return NominatimPlaceRepository(
     service: NominatimService(
       dio: ref.watch(placeDioProvider),
-      baseUrlOverride: ref.watch(placeBaseUrlOverrideProvider),
+      serviceUrlSource: ref.watch(placeServiceUrlSourceProvider),
     ),
   );
 });

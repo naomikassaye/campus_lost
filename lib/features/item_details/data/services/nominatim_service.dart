@@ -3,45 +3,43 @@ import 'package:dio/dio.dart';
 import 'package:campus_lost/core/config/app_environment.dart';
 import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/item_details/data/models/nominatim_place_dto.dart';
+import 'package:campus_lost/features/item_details/data/services/place_service_url.dart';
 import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 
-typedef BaseUrlOverride = Future<Object?> Function();
+typedef ServiceUrlSource = Future<Object?> Function();
 
 class NominatimService {
   NominatimService({
     Dio? dio,
     String baseUrl = AppEnvironment.productionPlaceServiceBaseUrl,
-    this.baseUrlOverride,
-    this.overrideTimeout = const Duration(seconds: 3),
+    this.serviceUrlSource,
+    this.sourceTimeout = const Duration(seconds: 5),
   }) : _dio = dio ?? createClient(baseUrl: baseUrl);
 
-  final BaseUrlOverride? baseUrlOverride;
-  final Duration overrideTimeout;
+  final ServiceUrlSource? serviceUrlSource;
+  final Duration sourceTimeout;
 
-  /// Only a plain HTTPS address is accepted. Anything else, including a
-  /// failed or slow read, keeps the built-in service.
   Future<String> _lookupPath() async {
-    final read = baseUrlOverride;
+    final read = serviceUrlSource;
     if (read == null) return '/lookup';
 
+    final Object? value;
     try {
-      final value = await read().timeout(overrideTimeout);
-      if (value is! String) return '/lookup';
-
-      final uri = Uri.tryParse(value.trim());
-      if (uri == null ||
-          uri.scheme != 'https' ||
-          uri.host.isEmpty ||
-          uri.userInfo.isNotEmpty ||
-          uri.hasQuery ||
-          uri.hasFragment) {
-        return '/lookup';
-      }
-
-      return '${uri.toString().replaceFirst(RegExp(r'/+$'), '')}/lookup';
+      value = await read().timeout(sourceTimeout);
     } catch (_) {
-      return '/lookup';
+      throw const NetworkException(
+        'Could not confirm the map service. Check your connection and retry.',
+      );
     }
+
+    final uri = parsePlaceServiceUrl(value);
+    if (uri == null) {
+      throw const ValidationException(
+        'The map service is unavailable right now. Try again later.',
+      );
+    }
+
+    return '${uri.toString().replaceFirst(RegExp(r'/+$'), '')}/lookup';
   }
 
   static Dio createClient({required String baseUrl}) {
@@ -140,6 +138,7 @@ class NominatimService {
       final response = await _dio.get<dynamic>(
         path,
         queryParameters: {'osm_ids': _osmId(campus), 'format': 'jsonv2'},
+        options: Options(followRedirects: serviceUrlSource == null),
       );
 
       return _parseResponse(response.data);

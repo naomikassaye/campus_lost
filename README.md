@@ -400,24 +400,35 @@ The implementation includes:
 ### Switching the production service
 
 The policy requires that an app can change service without a
-software update. A project administrator can create the
-Firestore document `config/placeService` with a string field
-`baseUrl` holding the HTTPS address of another
-Nominatim-compatible service. When the document is missing,
-invalid or unreadable, the public Nominatim service is used.
-No client can write the document.
+software update. Production reads the address from the
+Firestore document `config/placeService`, string field
+`baseUrl`. No client can create, change, delete or list it.
 
-A replacement service receives the same public campus ID, so
-update PRIVACY.md before switching. The rules must be deployed
-before the switch works in production.
+**Freshness:** the document is read from the Firestore server
+before every lookup request, never from the local cache. A
+campus result already on screen stays in memory until the app
+restarts and causes no further request.
+
+**Failure:** if the document cannot be read within 5 seconds, is
+missing or holds an unacceptable address, no lookup request is
+sent. The map section shows an error with Retry.
+
+**Accepted addresses:** HTTPS with a public host name. IP
+addresses, `localhost`, single-label and local-network names,
+credentials, queries and fragments are rejected. Redirects are
+not followed. Names are not resolved through DNS, so a public
+name pointing to a private address is not detected.
+
+**Release step:** deploy the rules and create the document with
+`baseUrl` set to `https://nominatim.openstreetmap.org`. Until
+then the production map shows an error. To stop all lookups,
+delete the field. A replacement service receives the same public
+campus ID, so update PRIVACY.md before switching.
 
 The public Nominatim usage policy limits aggregate application
-traffic to one request per second. Before wider deployment,
-application-wide rate limiting and the ability to switch
-service providers without an application update must be addressed.
-
-Usage policy:
-https://operations.osmfoundation.org/policies/nominatim/
+traffic to one request per second. The app enforces this only
+per instance. Application-wide rate limiting remains a
+production release consideration under F-N4.
 
 ### Verification
 
@@ -461,7 +472,7 @@ custodian privileges.
 
 ### Place service configuration
 
-Document path: `config/placeService` (optional)
+Document path: `config/placeService` (required for production map lookup)
 
 | Field | Type |
 | --- | --- |

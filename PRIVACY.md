@@ -123,9 +123,10 @@ are not sent to Nominatim.
 Unsupported locations do not trigger an external lookup.
 
 Requests carry an application User-Agent containing the project
-repository address, not a user identifier. In production the app
-may first read `config/placeService` from Firestore, so that an
-administrator can move lookups to another HTTPS service.
+repository address, not a user identifier. In production the app reads the service address from
+`config/placeService` on the Firestore server before each
+lookup, so that an administrator can move or stop lookups. If it
+cannot confirm a valid address, no lookup request is sent.
 
 Opening the external OpenStreetMap link transfers the public
 campus coordinates to the map service. External services may

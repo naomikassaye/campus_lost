@@ -1,4 +1,3 @@
-
 import { readFileSync } from 'node:fs';
 import { before, beforeEach, after, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -711,6 +710,7 @@ test('SECURITY: unknown collection remains inaccessible', async () => {
     getDocFromServer(doc(db, 'private', 'example')),
   );
 });
+
 // --------------------------------------------------
 // Additional authorization regression tests
 // --------------------------------------------------
@@ -907,12 +907,36 @@ test('CONFIG: signed-out read is denied', async () => {
   );
 });
 
-test('CONFIG: no client can change the place service', async () => {
+test('CONFIG: client update is denied', async () => {
   await seedPlaceService();
 
   await assertFails(
     setDoc(doc(signedIn('custodian'), 'config', 'placeService'), {
       baseUrl: 'https://example.com',
     }),
+  );
+});
+
+test('CONFIG: client creation is denied', async () => {
+  await assertFails(
+    setDoc(doc(signedIn('custodian'), 'config', 'placeService'), {
+      baseUrl: 'https://example.com',
+    }),
+  );
+});
+
+test('CONFIG: client deletion is denied', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    deleteDoc(doc(signedIn('custodian'), 'config', 'placeService')),
+  );
+});
+
+test('CONFIG: listing the collection is denied', async () => {
+  await seedPlaceService();
+
+  await assertFails(
+    getDocsFromServer(collection(signedIn('custodian'), 'config')),
   );
 });
