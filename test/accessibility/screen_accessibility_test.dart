@@ -52,8 +52,12 @@ Future<void> _pumpScreen(
   double textScale = 1.0,
   InMemoryItemRepository? itemRepository,
 }) async {
+  final logicalWidth = const int.fromEnvironment(
+    'A11Y_WIDTH',
+    defaultValue: 412,
+  ).toDouble();
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = const Size(412, 915);
+  tester.view.physicalSize = Size(logicalWidth, 915);
 
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -85,6 +89,14 @@ Future<void> _pumpScreen(
   );
 
   await tester.pumpAndSettle();
+  final context = tester.element(find.byWidget(screen));
+
+  expect(MediaQuery.sizeOf(context), Size(logicalWidth, 915));
+
+  expect(
+    MediaQuery.textScalerOf(context).scale(10),
+    closeTo(10 * textScale, 0.001),
+  );
 }
 
 Future<void> _withSemantics(
