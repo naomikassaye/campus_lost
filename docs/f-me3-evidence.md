@@ -62,3 +62,16 @@
 - Android, emulator and device testing.
 - Regression sweep on merged `main`, both themes, 360 and 900 widths.
 - Final re-run on the tagged commit and handover to Naomi.
+
+
+## Update: 27 December 2026
+
+Re-run after merging `feat/final-offline-drafts` (F-Me2 review fixes and latest main).
+
+- `flutter analyze`: no issues.
+- `flutter test --coverage`: 416 tests passed.
+- Raw line coverage: 75.75% (2671/3526).
+- `flutter build web`: succeeded (run before the final test-only change).
+- Updated one test: cached items are now cleared even if clearing preferences fails.
+- Android, emulator and physical device testing: not run, because the Android SDK is not set up on this machine.
+- Depends on PR 37 (F-Me2).
