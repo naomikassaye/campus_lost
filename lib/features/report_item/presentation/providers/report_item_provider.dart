@@ -6,6 +6,7 @@ import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/report_item/data/local/pending_submission_store.dart';
 import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
@@ -559,7 +560,22 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       // Keep the draft in case the submission fails.
       await saveDraftNow();
       if (!ref.mounted) return null;
+      final linkedId = item.matchedItemId;
+      if (linkedId != null) {
+        // Ask the server, not the cache, so an old status is not trusted.
+        final lost = await ref
+            .read(remoteItemRepositoryProvider)
+            .getById(linkedId);
+        if (!ref.mounted) return null;
 
+        if (lost == null ||
+            lost.type != ReportType.lost ||
+            lost.status != ItemStatus.open ||
+            lost.reporterId == user.id) {
+          return 'This lost item can no longer be linked. '
+              'Tap Remove to submit without the link.';
+        }
+      }
       final clearDraft = draftCleaner();
       final pendingStore = ref.read(pendingSubmissionStoreProvider);
       final fingerprint = jsonEncode([
