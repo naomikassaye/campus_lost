@@ -14,6 +14,7 @@ abstract class ReportItemState with _$ReportItemState {
     ItemCategory? category,
     @Default('') String location,
     @Default('') String handoverPoint,
+    String? matchedItemId,
     XFile? selectedImage,
     @Default(false) bool isSubmitting,
     @Default(false) bool isPickingImage,

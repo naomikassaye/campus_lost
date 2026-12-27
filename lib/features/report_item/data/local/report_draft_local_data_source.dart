@@ -11,6 +11,7 @@ abstract interface class ReportDraftStorage {
     required String location,
     required String handoverPoint,
     String? imagePath,
+    String? matchedItemId,
   });
 
   Future<ReportDraftRow?> load();
@@ -35,6 +36,7 @@ class ReportDraftLocalDataSource implements ReportDraftStorage {
     required String location,
     required String handoverPoint,
     String? imagePath,
+    String? matchedItemId,
   }) async {
     final owner = userId;
     if (owner == null) return;
@@ -48,6 +50,7 @@ class ReportDraftLocalDataSource implements ReportDraftStorage {
       location: location,
       handoverPoint: handoverPoint,
       imagePath: Value(imagePath),
+      matchedItemId: Value(matchedItemId),
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
 
@@ -91,6 +94,7 @@ class InMemoryReportDraftStorage implements ReportDraftStorage {
     required String location,
     required String handoverPoint,
     String? imagePath,
+    String? matchedItemId,
   }) async {
     final owner = userId;
     if (owner == null) return;
@@ -104,6 +108,7 @@ class InMemoryReportDraftStorage implements ReportDraftStorage {
       location: location,
       handoverPoint: handoverPoint,
       imagePath: imagePath,
+      matchedItemId: matchedItemId,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
   }
