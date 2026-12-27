@@ -32,9 +32,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
-    await ref.read(authControllerProvider.notifier).signOut();
-    if (!mounted) return;
-    context.go(AppRoutes.login);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final cacheCleared = await ref
+          .read(authControllerProvider.notifier)
+          .signOut();
+
+      if (!cacheCleared) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Signed out, but cached data could not be cleared.'),
+          ),
+        );
+      }
+      if (!mounted) return;
+      context.go(AppRoutes.login);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not sign out. Please try again.')),
+      );
+    }
   }
 
   @override
@@ -150,7 +167,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ListTile(
                     leading: const Icon(Icons.delete_outline),
                     title: const Text('Clear cached data'),
-                    subtitle: const Text('Remove recent items and drafts'),
+                    subtitle: const Text('Remove recent items'),
                     onTap: () => setState(() => _confirmingClear = true),
                   ),
                   if (_confirmingClear)
@@ -160,7 +177,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Clear cached data? Recent items and unsent drafts will be removed.',
+                            'Clear cached data? Recent items will be removed.',
                           ),
                           const SizedBox(height: 8),
                           Row(

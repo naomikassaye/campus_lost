@@ -1,3 +1,4 @@
+import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_repository.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
@@ -18,6 +19,17 @@ class InMemoryItemRepository implements ItemRepository {
 
   @override
   Future<ItemReport> add(ItemReport item) async {
+    if (item.id.startsWith('report-')) {
+      final existing = _items.where((i) => i.id == item.id).firstOrNull;
+      if (existing != null) {
+        if (existing.copyWith(status: item.status) != item) {
+          throw const ValidationException('This report ID is already in use.');
+        }
+        return existing;
+      }
+      _items.insert(0, item);
+      return item;
+    }
     final saved = item.copyWith(id: 'item-${_nextId++}');
     _items.insert(0, saved);
     return saved;
