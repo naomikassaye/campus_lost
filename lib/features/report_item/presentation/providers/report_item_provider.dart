@@ -153,6 +153,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         category: state.category ?? category,
         location: keep(state.location, draft.location),
         handoverPoint: keep(state.handoverPoint, draft.handoverPoint),
+        matchedItemId: state.matchedItemId ?? draft.matchedItemId,
         selectedImage: state.selectedImage ?? selectedImage,
         imageError: photoIsMissing && state.selectedImage == null
             ? 'Your saved photo is missing. Please select it again.'
@@ -182,6 +183,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         location: current.location,
         handoverPoint: current.handoverPoint,
         imagePath: current.selectedImage?.path,
+        matchedItemId: current.matchedItemId,
       );
     });
   }
@@ -226,7 +228,35 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     state = state.copyWith(
       reportType: type,
       handoverPoint: type == ReportType.lost ? '' : state.handoverPoint,
+      matchedItemId: type == ReportType.lost ? null : state.matchedItemId,
     );
+    _scheduleSave();
+  }
+
+  /// Replaces the draft with a found report linked to [lost].
+  /// Returns false if the old draft could not be removed.
+  Future<bool> startFoundReport(ItemReport lost) async {
+    if (state.isSubmitting || state.isPickingImage) return false;
+
+    await _restoring;
+    if (!ref.mounted || !await discardDraft() || !ref.mounted) return false;
+
+    _typeTouched = true;
+    state = ReportItemState(
+      reportType: ReportType.found,
+      title: lost.title,
+      category: lost.category,
+      location: lost.location,
+      matchedItemId: lost.id,
+      formRevision: state.formRevision + 1,
+    );
+
+    return saveDraftNow();
+  }
+
+  void removeLink() {
+    if (state.isSubmitting) return;
+    state = state.copyWith(matchedItemId: null);
     _scheduleSave();
   }
 
@@ -517,6 +547,9 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         handoverPoint: report.reportType == ReportType.found
             ? report.handoverPoint.trim()
             : null,
+        matchedItemId: report.reportType == ReportType.found
+            ? report.matchedItemId
+            : null,
         reporterId: user.id,
         createdAt: DateTime.fromMillisecondsSinceEpoch(
           DateTime.now().millisecondsSinceEpoch,
@@ -537,6 +570,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         item.location,
         item.handoverPoint,
         report.selectedImage?.path,
+        if (item.matchedItemId != null) item.matchedItemId,
       ]);
 
       var pending = _pending;
