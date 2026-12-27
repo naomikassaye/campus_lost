@@ -24,12 +24,47 @@ class CachedItemRepository implements ItemRepository {
   /// replace the newer cache contents.
   int _mutationVersion = 0;
 
+  /// Changes when the cache is cleared, so that requests started earlier
+  /// cannot save their results afterwards.
+  int _cacheGeneration = 0;
+
+  /// Above zero while cache writes are switched off, such as during sign-out.
+  int _suspensions = 0;
+
+  /// Runs [action] without saving any request result to the cache. Requests
+  /// started while it runs cannot save their results afterwards either.
+  Future<T> runWithoutCaching<T>(Future<T> Function() action) async {
+    _suspensions++;
+    try {
+      return await action();
+    } finally {
+      _cacheGeneration++;
+      _suspensions--;
+    }
+  }
+
   /// Serializes cache writes so an older replaceAll cannot finish after
   /// and overwrite a newer mutation's upsert.
   Future<void> _cacheWriteQueue = Future<void>.value();
 
-  Future<void> _tryCache(Future<void> Function() write) async {
-    final nextWrite = _cacheWriteQueue.then((_) => write());
+  /// Runs [clear] after any cache write already in progress.
+  Future<void> clearCache(Future<void> Function() clear) {
+    _cacheGeneration++;
+
+    final done = _cacheWriteQueue
+        .then((_) => clear())
+        // Also reject requests that started while clearing.
+        .whenComplete(() => _cacheGeneration++);
+
+    _cacheWriteQueue = done.catchError((Object _) {});
+    return done;
+  }
+
+  Future<void> _tryCache(int generation, Future<void> Function() write) async {
+    final nextWrite = _cacheWriteQueue.then((_) async {
+      if (_suspensions > 0 || generation != _cacheGeneration) return;
+      await write();
+    });
 
     // Keep the queue usable even if a cache operation fails.
     _cacheWriteQueue = nextWrite.catchError((Object _) {});
@@ -47,7 +82,7 @@ class CachedItemRepository implements ItemRepository {
   ) async {
     _mutationVersion++;
 
-    await _tryCache(() async {
+    await _tryCache(_cacheGeneration, () async {
       final items = await local.readAll();
       final item = items.where((item) => item.id == id).firstOrNull;
       if (item != null) {
@@ -59,11 +94,12 @@ class CachedItemRepository implements ItemRepository {
   @override
   Future<List<ItemReport>> getAll() async {
     final fetchVersion = _mutationVersion;
+    final generation = _cacheGeneration;
 
     try {
       final items = await remote.getAll();
 
-      await _tryCache(() async {
+      await _tryCache(generation, () async {
         // Check when the write reaches the queue, not just when the
         // remote response arrives. A mutation may have happened while
         // this cache write was waiting.
@@ -89,10 +125,11 @@ class CachedItemRepository implements ItemRepository {
   @override
   Future<ItemReport?> getById(String id) async {
     final fetchVersion = _mutationVersion;
+    final generation = _cacheGeneration;
     final item = await remote.getById(id);
 
     if (item != null) {
-      await _tryCache(() async {
+      await _tryCache(generation, () async {
         // Ignore a response that became stale during the remote request.
         if (fetchVersion != _mutationVersion) {
           return;
@@ -107,23 +144,25 @@ class CachedItemRepository implements ItemRepository {
 
   @override
   Future<ItemReport> add(ItemReport item) async {
+    final generation = _cacheGeneration;
     final savedItem = await remote.add(item);
 
     // Invalidate any getAll snapshot that started before this mutation.
     _mutationVersion++;
 
-    await _tryCache(() => local.upsert(savedItem));
+    await _tryCache(generation, () => local.upsert(savedItem));
     return savedItem;
   }
 
   @override
   Future<ItemReport> updateStatus(String id, ItemStatus status) async {
+    final generation = _cacheGeneration;
     final updatedItem = await remote.updateStatus(id, status);
 
     // Invalidate any getAll snapshot that started before this mutation.
     _mutationVersion++;
 
-    await _tryCache(() => local.upsert(updatedItem));
+    await _tryCache(generation, () => local.upsert(updatedItem));
     return updatedItem;
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
@@ -9,6 +10,9 @@ import 'package:campus_lost/features/auth/data/firebase_auth_repository.dart';
 import 'package:campus_lost/features/auth/data/in_memory_auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
+import 'package:campus_lost/features/feed/data/cached_item_repository.dart';
+import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+import 'package:campus_lost/features/profile/presentation/providers/profile_providers.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   if (ref.watch(firebaseEnabledProvider)) {
@@ -40,11 +44,7 @@ class AuthState {
 
   final AuthUser? user;
   final bool isLoading;
-
-  /// True while a stored session is being restored at start-up.
-  /// The router shows the splash screen during restoration.
   final bool isRestoring;
-
   final String? error;
 }
 
@@ -126,9 +126,29 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<void> signOut() async {
+  /// Signs out even if the cache cannot be cleared.
+  /// Returns false when cache clearing failed.
+  /// Throws if the sign-out itself fails.
+  Future<bool> signOut() {
+    final items = ref.read(itemRepositoryProvider);
+    // No request may refill the cache until sign-out has finished.
+    if (items is CachedItemRepository) {
+      return items.runWithoutCaching(_clearCacheAndSignOut);
+    }
+    return _clearCacheAndSignOut();
+  }
+
+  Future<bool> _clearCacheAndSignOut() async {
+    var cacheCleared = true;
+    try {
+      await ref.read(cacheMaintenanceProvider).clear();
+    } catch (error) {
+      cacheCleared = false;
+      debugPrint('Cache clearing failed: $error');
+    }
     await ref.read(authRepositoryProvider).signOut();
     state = const AuthState();
+    return cacheCleared;
   }
 
   void clearError() {
@@ -146,7 +166,6 @@ final currentUserProvider = Provider<AuthUser?>(
   (ref) => ref.watch(authControllerProvider.select((state) => state.user)),
 );
 
-/// Indicates whether a stored session is being restored.
 final authRestoringProvider = Provider<bool>(
   (ref) =>
       ref.watch(authControllerProvider.select((state) => state.isRestoring)),

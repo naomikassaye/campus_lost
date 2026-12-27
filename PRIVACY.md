@@ -3,7 +3,7 @@
 **Project:** CampusLost
 **Milestone:** Final submission (in progress)
 **Version:** Environment configuration revision
-**Last updated:** 23 December 2026
+**Last updated:** 26 December 2026
 
 ## 1. Purpose
 
@@ -31,7 +31,7 @@ been verified locally. Production deployment remains pending.
 | Claimant identity, claim message and status | Evaluate ownership claims | Firestore; accessible to the claimant and authorized custodians | No for submitting a claim | Yes, in production | Not yet |
 | Selected item photo | Preview and publish an item image | Local until submission; uploaded to Firebase Storage and readable by signed-in app users | Required for found reports, optional for lost reports | HTTPS in production; development emulator uses local HTTP | Remove before submission; remote deletion process pending |
 | Theme preference | Preserve appearance settings | Local SharedPreferences storage (`theme_mode`) | Yes | Not transmitted to the backend | Can select system theme; no dedicated deletion action |
-| Cached item reports | Provide offline access | Local Drift/SQLite database | Part of the caching feature | Not applicable to local storage | Clear Cached Data action |
+| Cached item reports | Provide offline access | Local Drift/SQLite database | Part of the caching feature | Not applicable to local storage | Sign-out or Clear Cached Data action |
 
 Creation timestamps are also retained with profiles,
 reports and claims to support ordering and record
@@ -157,9 +157,15 @@ encryption mechanism. Cached information should therefore
 be treated as accessible to someone with sufficient device
 access.
 
-The Clear Cached Data action clears the Drift item cache
-and SharedPreferences entries beginning with campus_cache_.
-It preserves the saved theme preference and remote records.
+The cache is cleared automatically on sign-out, and manually
+through the Clear Cached Data action. Both remove the Drift item
+cache and SharedPreferences entries beginning with campus_cache_,
+and preserve the theme preference and remote records.
+
+Item requests already running when clearing starts cannot save
+their results to the cache afterwards. If cache clearing fails
+during sign-out, the user is still signed out, a warning is
+shown, and some cached data may remain on the device.
 
 Offline browsing, theme restoration and cache clearing
 were exercised during integrated Android emulator testing.
@@ -178,7 +184,9 @@ from deleting user profiles, item reports and claim
 documents. These restrictions also apply to custodians
 accessing Firestore through the client application.
 
-Signing out does not delete remote records.
+Signing out clears the local item cache and designated
+SharedPreferences cache entries, but does not delete remote
+records.
 
 The Clear Cached Data action removes locally cached item
 reports and designated SharedPreferences cache entries.
