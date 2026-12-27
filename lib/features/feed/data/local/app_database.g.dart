@@ -816,6 +816,17 @@ class $ReportDraftsTable extends ReportDrafts
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _matchedItemIdMeta = const VerificationMeta(
+    'matchedItemId',
+  );
+  @override
+  late final GeneratedColumn<String> matchedItemId = GeneratedColumn<String>(
+    'matched_item_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -837,6 +848,7 @@ class $ReportDraftsTable extends ReportDrafts
     location,
     handoverPoint,
     imagePath,
+    matchedItemId,
     updatedAt,
   ];
   @override
@@ -914,6 +926,15 @@ class $ReportDraftsTable extends ReportDrafts
         imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
       );
     }
+    if (data.containsKey('matched_item_id')) {
+      context.handle(
+        _matchedItemIdMeta,
+        matchedItemId.isAcceptableOrUnknown(
+          data['matched_item_id']!,
+          _matchedItemIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -963,6 +984,10 @@ class $ReportDraftsTable extends ReportDrafts
         DriftSqlType.string,
         data['${effectivePrefix}image_path'],
       ),
+      matchedItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}matched_item_id'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -985,6 +1010,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
   final String location;
   final String handoverPoint;
   final String? imagePath;
+  final String? matchedItemId;
   final int updatedAt;
   const ReportDraftRow({
     required this.id,
@@ -995,6 +1021,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
     required this.location,
     required this.handoverPoint,
     this.imagePath,
+    this.matchedItemId,
     required this.updatedAt,
   });
   @override
@@ -1011,6 +1038,9 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
     map['handover_point'] = Variable<String>(handoverPoint);
     if (!nullToAbsent || imagePath != null) {
       map['image_path'] = Variable<String>(imagePath);
+    }
+    if (!nullToAbsent || matchedItemId != null) {
+      map['matched_item_id'] = Variable<String>(matchedItemId);
     }
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
@@ -1030,6 +1060,9 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
       imagePath: imagePath == null && nullToAbsent
           ? const Value.absent()
           : Value(imagePath),
+      matchedItemId: matchedItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(matchedItemId),
       updatedAt: Value(updatedAt),
     );
   }
@@ -1048,6 +1081,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
       location: serializer.fromJson<String>(json['location']),
       handoverPoint: serializer.fromJson<String>(json['handoverPoint']),
       imagePath: serializer.fromJson<String?>(json['imagePath']),
+      matchedItemId: serializer.fromJson<String?>(json['matchedItemId']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -1063,6 +1097,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
       'location': serializer.toJson<String>(location),
       'handoverPoint': serializer.toJson<String>(handoverPoint),
       'imagePath': serializer.toJson<String?>(imagePath),
+      'matchedItemId': serializer.toJson<String?>(matchedItemId),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -1076,6 +1111,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
     String? location,
     String? handoverPoint,
     Value<String?> imagePath = const Value.absent(),
+    Value<String?> matchedItemId = const Value.absent(),
     int? updatedAt,
   }) => ReportDraftRow(
     id: id ?? this.id,
@@ -1086,6 +1122,9 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
     location: location ?? this.location,
     handoverPoint: handoverPoint ?? this.handoverPoint,
     imagePath: imagePath.present ? imagePath.value : this.imagePath,
+    matchedItemId: matchedItemId.present
+        ? matchedItemId.value
+        : this.matchedItemId,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   ReportDraftRow copyWithCompanion(ReportDraftsCompanion data) {
@@ -1104,6 +1143,9 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
           ? data.handoverPoint.value
           : this.handoverPoint,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      matchedItemId: data.matchedItemId.present
+          ? data.matchedItemId.value
+          : this.matchedItemId,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -1119,6 +1161,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
           ..write('location: $location, ')
           ..write('handoverPoint: $handoverPoint, ')
           ..write('imagePath: $imagePath, ')
+          ..write('matchedItemId: $matchedItemId, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -1134,6 +1177,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
     location,
     handoverPoint,
     imagePath,
+    matchedItemId,
     updatedAt,
   );
   @override
@@ -1148,6 +1192,7 @@ class ReportDraftRow extends DataClass implements Insertable<ReportDraftRow> {
           other.location == this.location &&
           other.handoverPoint == this.handoverPoint &&
           other.imagePath == this.imagePath &&
+          other.matchedItemId == this.matchedItemId &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -1160,6 +1205,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
   final Value<String> location;
   final Value<String> handoverPoint;
   final Value<String?> imagePath;
+  final Value<String?> matchedItemId;
   final Value<int> updatedAt;
   final Value<int> rowid;
   const ReportDraftsCompanion({
@@ -1171,6 +1217,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
     this.location = const Value.absent(),
     this.handoverPoint = const Value.absent(),
     this.imagePath = const Value.absent(),
+    this.matchedItemId = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1183,6 +1230,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
     required String location,
     required String handoverPoint,
     this.imagePath = const Value.absent(),
+    this.matchedItemId = const Value.absent(),
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1201,6 +1249,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
     Expression<String>? location,
     Expression<String>? handoverPoint,
     Expression<String>? imagePath,
+    Expression<String>? matchedItemId,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -1213,6 +1262,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
       if (location != null) 'location': location,
       if (handoverPoint != null) 'handover_point': handoverPoint,
       if (imagePath != null) 'image_path': imagePath,
+      if (matchedItemId != null) 'matched_item_id': matchedItemId,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1227,6 +1277,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
     Value<String>? location,
     Value<String>? handoverPoint,
     Value<String?>? imagePath,
+    Value<String?>? matchedItemId,
     Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -1239,6 +1290,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
       location: location ?? this.location,
       handoverPoint: handoverPoint ?? this.handoverPoint,
       imagePath: imagePath ?? this.imagePath,
+      matchedItemId: matchedItemId ?? this.matchedItemId,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1271,6 +1323,9 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
     if (imagePath.present) {
       map['image_path'] = Variable<String>(imagePath.value);
     }
+    if (matchedItemId.present) {
+      map['matched_item_id'] = Variable<String>(matchedItemId.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -1291,6 +1346,7 @@ class ReportDraftsCompanion extends UpdateCompanion<ReportDraftRow> {
           ..write('location: $location, ')
           ..write('handoverPoint: $handoverPoint, ')
           ..write('imagePath: $imagePath, ')
+          ..write('matchedItemId: $matchedItemId, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1674,6 +1730,7 @@ typedef $$ReportDraftsTableCreateCompanionBuilder =
       required String location,
       required String handoverPoint,
       Value<String?> imagePath,
+      Value<String?> matchedItemId,
       required int updatedAt,
       Value<int> rowid,
     });
@@ -1687,6 +1744,7 @@ typedef $$ReportDraftsTableUpdateCompanionBuilder =
       Value<String> location,
       Value<String> handoverPoint,
       Value<String?> imagePath,
+      Value<String?> matchedItemId,
       Value<int> updatedAt,
       Value<int> rowid,
     });
@@ -1737,6 +1795,11 @@ class $$ReportDraftsTableFilterComposer
 
   ColumnFilters<String> get imagePath => $composableBuilder(
     column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get matchedItemId => $composableBuilder(
+    column: $table.matchedItemId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1795,6 +1858,11 @@ class $$ReportDraftsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get matchedItemId => $composableBuilder(
+    column: $table.matchedItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -1840,6 +1908,11 @@ class $$ReportDraftsTableAnnotationComposer
   GeneratedColumn<String> get imagePath =>
       $composableBuilder(column: $table.imagePath, builder: (column) => column);
 
+  GeneratedColumn<String> get matchedItemId => $composableBuilder(
+    column: $table.matchedItemId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -1883,6 +1956,7 @@ class $$ReportDraftsTableTableManager
                 Value<String> location = const Value.absent(),
                 Value<String> handoverPoint = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
+                Value<String?> matchedItemId = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReportDraftsCompanion(
@@ -1894,6 +1968,7 @@ class $$ReportDraftsTableTableManager
                 location: location,
                 handoverPoint: handoverPoint,
                 imagePath: imagePath,
+                matchedItemId: matchedItemId,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -1907,6 +1982,7 @@ class $$ReportDraftsTableTableManager
                 required String location,
                 required String handoverPoint,
                 Value<String?> imagePath = const Value.absent(),
+                Value<String?> matchedItemId = const Value.absent(),
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ReportDraftsCompanion.insert(
@@ -1918,6 +1994,7 @@ class $$ReportDraftsTableTableManager
                 location: location,
                 handoverPoint: handoverPoint,
                 imagePath: imagePath,
+                matchedItemId: matchedItemId,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

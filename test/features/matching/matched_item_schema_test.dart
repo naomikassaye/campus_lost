@@ -54,6 +54,9 @@ void main() {
     await old.customStatement(
       'ALTER TABLE cached_items DROP COLUMN matched_item_id',
     );
+        await old.customStatement(
+      'ALTER TABLE report_drafts DROP COLUMN matched_item_id',
+    );
     await old.customStatement('PRAGMA user_version = 2');
     await old.close();
 
