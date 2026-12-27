@@ -125,3 +125,76 @@ The following screens and supporting widgets received an additional source-code 
 This extended review is based on source-code inspection only. No new manual emulator or TalkBack results are claimed for these screens.
 
 The original automated test results remain limited to Login, Feed and Report Item. Additional widget and screen-level accessibility tests should be considered during final integration.
+
+## Final integrated accessibility audit — 27 December 2026
+
+**Branch:** `docs/accessibility-audit`
+**Auditor:** Naomi Kassaye Tuffa
+**Device:** Android Studio Medium Phone emulator, Android 17 (API 37)
+**Build:** Integrated application, debug build
+**Build result:** Successfully compiled, installed and launched.
+
+### Automated verification
+
+Command:
+
+```sh
+flutter test --concurrency=1 test/accessibility/screen_accessibility_test.dart
+```
+
+**Result: 42 tests passed, 0 failures.**
+
+The 42 tests cover:
+- Login: 10 tests.
+- Feed: 18 tests.
+- Report Item: 14 tests.
+
+The automated checks include Flutter accessibility guidelines for Android and iOS tap targets, semantic labels on tappable controls, and text contrast. Additional regression coverage checks search, report controls, selected-state semantics and enlarged text.
+
+The tests do not establish that every integrated screen has passed manual accessibility verification.
+
+### Integrated build verification
+
+The latest integrated application successfully built and launched on the Android emulator.
+
+During an authentication attempt, Firebase Authentication authenticated the account, but the subsequent Firestore user-profile request failed:
+
+`PERMISSION_DENIED: Missing or insufficient permissions.`
+
+The application then signed the user out. This prevented access to authenticated screens during this audit.
+
+**Handover:** Naomi — investigate Firestore user-profile access and security rules. This is a functional integration blocker, not an accessibility-test failure.
+
+### Manual verification status
+
+| Area | Final status |
+|---|---|
+| Login and Register | Previously covered in the M2 audit; current integrated visual recheck incomplete. |
+| Feed | Automated regression tests passed; current integrated manual recheck incomplete. |
+| Report Item | Automated regression tests passed; current integrated manual recheck incomplete. |
+| Item Details | Source-code review completed; integrated manual verification pending. |
+| Claim Form | Source-code review completed; integrated manual verification pending. |
+| My Activity | Source-code review completed; integrated manual verification pending. |
+| Review Claims | Source-code review completed; integrated manual verification pending. |
+| Profile & Settings | Source-code review completed; integrated manual verification pending. |
+| AI section | Not verified in this audit. |
+| TalkBack | Previous spoken interaction was exercised; complete per-screen recheck on the integrated build remains pending. |
+| 360dp and 900dp layouts | Final integrated verification pending. |
+| 125%, 150% and 200% text scaling | Existing automated coverage remains documented above; full integrated manual recheck pending. |
+| Light and dark themes | Existing automated coverage remains documented above; full integrated manual recheck pending. |
+
+No new manual non-findings are claimed for screens that could not be reached or rechecked.
+
+### Outstanding handover items
+
+1. **Naomi:** Investigate and resolve the Firestore profile permission issue.
+2. **Meron:** Review outstanding accessibility verification and coordinate remaining screen checks.
+3. Complete integrated manual checks for all available screens, both themes, enlarged text and 360dp/900dp widths.
+4. Complete per-screen TalkBack focus traversal and spoken-label verification.
+5. Re-run the accessibility regression suite after any relevant UI changes.
+
+### Final assessment
+
+The integrated build succeeds and all 42 existing automated accessibility regression tests pass.
+
+However, this is a **partial final audit**, not a declaration that every screen and accessibility scenario has passed. Authenticated-screen verification remains blocked by the Firestore permission issue, and the outstanding manual checks are explicitly handed over for follow-up.
