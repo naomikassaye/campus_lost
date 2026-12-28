@@ -359,32 +359,105 @@ void main() {
               }
 
               if (name.startsWith('Profile')) {
-                await reachControl(tester, 'Clear cached data');
-
-                await tester.tap(find.text('Clear cached data'));
-                await tester.pumpAndSettle();
-
-                await reachControl(tester, 'Clear');
-                await reachControl(tester, 'Cancel');
-
+                // Verify theme controls in their own viewport.
                 final themeSelector = find.byType(SegmentedButton<ThemeMode>);
 
                 await Scrollable.ensureVisible(
                   tester.element(themeSelector),
-                  alignment: 0.0,
+                  alignment: 0.5,
                 );
+                await tester.pumpAndSettle();
 
+                expect(find.text('System').hitTestable(), findsOneWidget);
+                expect(find.text('Light').hitTestable(), findsOneWidget);
+                expect(find.text('Dark').hitTestable(), findsOneWidget);
+
+                await checkGuidelines(tester);
+
+                // Open and verify the cache confirmation separately.
+                await reachControl(tester, 'Clear cached data');
+                await tester.tap(find.text('Clear cached data'));
+                await tester.pumpAndSettle();
+
+                await Scrollable.ensureVisible(
+                  tester.element(find.widgetWithText(FilledButton, 'Clear')),
+                  alignment: 0.5,
+                );
                 await tester.pumpAndSettle();
 
                 expect(find.text('Clear').hitTestable(), findsOneWidget);
                 expect(find.text('Cancel').hitTestable(), findsOneWidget);
+                // Avoid measuring a partially clipped vertical theme segment.
+                final selector = tester.widget<SegmentedButton<ThemeMode>>(
+                  themeSelector,
+                );
 
+                if (selector.direction == Axis.vertical) {
+                  final scrollable = find.byType(Scrollable).first;
+                  final position = tester
+                      .state<ScrollableState>(scrollable)
+                      .position;
+
+                  final viewport = tester.getRect(scrollable);
+                  final selectorRect = tester.getRect(themeSelector);
+                  final segmentHeight =
+                      selectorRect.height / selector.segments.length;
+                  final visibleHeight = selectorRect.bottom - viewport.top;
+
+                  if (visibleHeight > 0 && visibleHeight < segmentHeight) {
+                    final target =
+                        position.pixels - (segmentHeight - visibleHeight);
+
+                    position.jumpTo(
+                      target
+                          .clamp(
+                            position.minScrollExtent,
+                            position.maxScrollExtent,
+                          )
+                          .toDouble(),
+                    );
+
+                    await tester.pumpAndSettle();
+                  }
+                }
+                final reviewTile = find.widgetWithText(
+                  ListTile,
+                  'Review claims',
+                );
+
+                if (reviewTile.evaluate().isNotEmpty) {
+                  final scrollable = find.byType(Scrollable).first;
+                  final position = tester
+                      .state<ScrollableState>(scrollable)
+                      .position;
+
+                  final viewport = tester.getRect(scrollable);
+                  final tileRect = tester.getRect(reviewTile);
+                  final visibleHeight = tileRect.bottom - viewport.top;
+
+                  if (visibleHeight > 0 && visibleHeight < 48) {
+                    position.jumpTo(
+                      (position.pixels - (49 - visibleHeight))
+                          .clamp(
+                            position.minScrollExtent,
+                            position.maxScrollExtent,
+                          )
+                          .toDouble(),
+                    );
+
+                    await tester.pumpAndSettle();
+                  }
+                }
+
+                expect(find.text('Clear').hitTestable(), findsOneWidget);
+                expect(find.text('Cancel').hitTestable(), findsOneWidget);
                 await checkGuidelines(tester);
 
                 await tester.tap(find.text('Cancel'));
                 await tester.pumpAndSettle();
 
                 await reachControl(tester, 'Sign out');
+
                 await checkGuidelines(tester);
               }
             } finally {

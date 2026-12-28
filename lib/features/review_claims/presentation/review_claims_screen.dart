@@ -39,14 +39,21 @@ class ReviewClaimsScreen extends ConsumerWidget {
     final filter = ref.watch(claimFilterProvider);
     final claimsAsync = ref.watch(claimsProvider);
     final itemsAsync = ref.watch(itemsProvider);
+    final useVerticalFilters =
+        MediaQuery.sizeOf(context).width <= 480 &&
+        MediaQuery.textScalerOf(context).scale(14) >= 21;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Review Claims')),
       body: Column(
+        crossAxisAlignment: useVerticalFilters
+            ? CrossAxisAlignment.stretch
+            : CrossAxisAlignment.center,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: SegmentedButton<ClaimStatus>(
+              direction: useVerticalFilters ? Axis.vertical : Axis.horizontal,
               segments: const [
                 ButtonSegment(
                   value: ClaimStatus.pending,

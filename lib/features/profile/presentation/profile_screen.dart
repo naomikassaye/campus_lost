@@ -136,6 +136,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Text('Appearance', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
             SegmentedButton<ThemeMode>(
+              direction:
+                  MediaQuery.sizeOf(context).width <= 480 &&
+                      MediaQuery.textScalerOf(context).scale(14) >= 21
+                  ? Axis.vertical
+                  : Axis.horizontal,
               segments: const [
                 ButtonSegment(
                   value: ThemeMode.system,
