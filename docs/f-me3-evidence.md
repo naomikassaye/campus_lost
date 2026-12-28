@@ -52,7 +52,6 @@
 - `FirebaseReportPhotoRepository.download` and `delete` do not convert Firebase errors to app exceptions.
 - `FirestoreClaimRepository.add` does not check for duplicate claims.
 - Offline with an unreadable cache, the cache error replaces the network error.
-- A failed preference clear leaves the item cache uncleared.
 - Production code has several broad `catch (_)` blocks; they were not all reviewed individually.
 
 ## Still open
@@ -75,3 +74,10 @@ Re-run after merging `feat/final-offline-drafts` (F-Me2 review fixes and latest 
 - Updated one test: cached items are now cleared even if clearing preferences fails.
 - Android, emulator and physical device testing: not run, because the Android SDK is not set up on this machine.
 - Depends on PR 37 (F-Me2).
+
+## Final run for review
+
+- Code commit: b6d20b1.
+- `flutter analyze --fatal-infos`: no issues.
+- `flutter test --coverage`: 477 tests passed.
+- Raw line coverage: 76.50% (2725/3562).
