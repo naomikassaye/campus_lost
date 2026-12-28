@@ -139,11 +139,17 @@ class FirebaseAuthRepository implements AuthRepository {
     final document = _users.doc(user.uid);
 
     try {
+      final isCustodian = await _hasCustodianClaim(user);
       final snapshot = await document.get();
 
       if (!snapshot.exists) {
         await document.set(_newProfile(email, email));
-        return AuthUser(id: user.uid, fullName: email, email: email);
+        return AuthUser(
+          id: user.uid,
+          fullName: email,
+          email: email,
+          isCustodian: isCustodian,
+        );
       }
 
       final data = snapshot.data();
@@ -151,12 +157,28 @@ class FirebaseAuthRepository implements AuthRepository {
         id: user.uid,
         fullName: data?['fullName'] as String? ?? email,
         email: email,
-        isCustodian: data?['role'] == 'custodian',
+        isCustodian: isCustodian,
       );
     } on FirebaseException catch (e) {
       throw AuthException(
-        e.code == 'unavailable' ? _noConnection : _profileUnavailable,
+        e.code == 'unavailable' || e.code == 'network-request-failed'
+            ? _noConnection
+            : _profileUnavailable,
       );
     }
+  }
+
+  /// The custodian role comes only from the `custodian` custom claim, which
+  /// an administrator sets. The profile document never grants privileges.
+  Future<bool> _hasCustodianClaim(User user) async {
+    IdTokenResult token;
+    try {
+      token = await user.getIdTokenResult(true);
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'network-request-failed') rethrow;
+      // Offline: keep using the last token issued to this device.
+      token = await user.getIdTokenResult();
+    }
+    return token.claims?['custodian'] == true;
   }
 }
