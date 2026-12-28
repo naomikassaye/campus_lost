@@ -89,7 +89,8 @@ service cloud.firestore {
           'keys',
           'ids',
           'calculators',
-          'chargers'
+          'chargers',
+          'other'
         ]
         && data.location is string
         && data.location.size() > 0

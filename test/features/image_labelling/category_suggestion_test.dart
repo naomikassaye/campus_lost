@@ -9,7 +9,12 @@ DetectedLabel _label(String text, double confidence) =>
 
 void main() {
   test('every category has at least one mapped label', () {
-    expect(labelCategories.values.toSet(), ItemCategory.values.toSet());
+    expect(
+      labelCategories.values.toSet(),
+      ItemCategory.values
+          .where((category) => category != ItemCategory.other)
+          .toSet(),
+    );
   });
 
   test('picks the most confident mapped label, ignoring case', () {
