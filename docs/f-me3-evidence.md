@@ -28,7 +28,7 @@
 | CacheMaintenance | Combined, SharedPreferences | Yes | Yes | - |
 | CacheMaintenance | InMemory | Yes | None | No natural failure path |
 | PlaceRepository | Nominatim (REST) | Yes | Yes | - |
-| ReportPhotoRepository | Firebase | Gap | Gap | Upload, download, delete |
+| ReportPhotoRepository | Firebase | Gap | Yes | Success paths, upload failures |
 | ReportPhotoRepository | InMemory | Yes | Yes | - |
 | ReportDraftStorage | Drift | Yes | Yes | - |
 | PendingSubmissionStore | SharedPreferences | Yes | Yes | Failed write |
@@ -46,6 +46,16 @@
 | Review claims | Yes | Yes | Yes | Yes |
 | Claim form | Yes | Yes | Yes (unavailable) | Yes |
 | Place lookup | Yes | Yes | Yes | Yes |
+| Login | Gap | Yes | n/a | Yes |
+| Register | Gap | Gap (form toggle only) | n/a | Gap |
+| Report Item | Gap | Yes | n/a | Yes |
+| Report Item draft restore | Gap | Yes (provider test) | Gap | Yes (missing photo, provider test) |
+| Profile/Settings | Gap | Yes | n/a | Gap |
+| AI suggestion section | Yes | Yes | Yes | Yes |
+
+The added rows are based on the auth form, report item screen, draft recovery,
+profile screen and category suggestion section tests. "Gap" means none of those
+files tests the state.
 
 ## Code observations for owners
 
@@ -73,7 +83,7 @@ Re-run after merging `feat/final-offline-drafts` (F-Me2 review fixes and latest 
 - `flutter build web`: succeeded (run before the final test-only change).
 - Updated one test: cached items are now cleared even if clearing preferences fails.
 - Android, emulator and physical device testing: not run, because the Android SDK is not set up on this machine.
-- Depends on PR 37 (F-Me2).
+- The F-Me2 draft work has since been included by merging `main`.
 
 ## Final run for review
 
@@ -81,3 +91,4 @@ Re-run after merging `feat/final-offline-drafts` (F-Me2 review fixes and latest 
 - `flutter analyze --fatal-infos`: no issues.
 - `flutter test --coverage`: 477 tests passed.
 - Raw line coverage: 76.50% (2725/3562).
+
