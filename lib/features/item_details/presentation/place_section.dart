@@ -114,7 +114,18 @@ class _PlaceSectionState extends ConsumerState<PlaceSection> {
                 ),
                 data: (place) {
                   if (place == null) {
-                    return const Text('No map location found.');
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('No map location found.'),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => ref.invalidate(lookup),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Retry'),
+                        ),
+                      ],
+                    );
                   }
 
                   return Card(
