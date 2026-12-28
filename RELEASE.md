@@ -2,7 +2,7 @@
 
 - **Application:** CampusLost
 - **Milestone:** Final submission (in progress)
-- **Last updated:** 26 December 2026
+- **Last updated:** 28 December 2026
 
 Checked boxes represent items verified during current development. Unchecked boxes identify work requiring completion or further verification before final release.
 
@@ -102,9 +102,9 @@ Checked boxes represent items verified during current development. Unchecked box
 ## 5. Release build and signing
 
 - [x] Android debug build has been successfully generated and installed.
-- [ ] Configure a dedicated release signing key.
-- [ ] Remove the temporary debug signing configuration from the release build type.
-- [ ] Store signing credentials outside version control.
+- [x] Configure a dedicated release signing key.
+- [x] Remove the temporary debug signing configuration from the release build type.
+- [x] Store signing credentials outside version control.
 - [ ] Back up the release keystore securely and document authorized access.
 - [ ] Review Firebase plugin Kotlin Gradle Plugin compatibility warnings before upgrading the Flutter toolchain.
 - [ ] Build the signed production APK.
@@ -261,3 +261,104 @@ remain outstanding. Firestore enforcement of photo references and
 found-item photo requirements is deferred to F-N4.
 
 Repeat automated verification on the final integrated commit.
+
+## 10. F-N4 — Initial signed production release verification
+
+- **Date:** 28 December 2026
+- **Owner:** Naomi Kassaye Tuffa
+- **Signing configuration revision:** `49db33d`
+- **Status:** Initial signed release candidate verified;
+  final integration and production backend verification pending.
+
+### Signing and installation evidence
+
+| Verification | Result |
+| --- | --- |
+| Application ID | et.edu.aau.campuslost |
+| Version | 1.0.0+1 |
+| APK size | 99,289,123 bytes |
+| Release signing key | Dedicated RSA 2048-bit key |
+| APK signature verification | Passed, APK Signature Scheme v2 |
+| Installation | Passed |
+| Production startup | MainActivity running |
+| Development and production coexistence | Passed |
+| Tracked signing credentials | None found |
+
+The production release APK was initially rejected as an update
+to the previously installed debug-signed production application
+because its signing certificate differed.
+
+Only the old production application was uninstalled. The signed
+release APK then installed successfully. The development flavour
+remained installed separately.
+
+### Signing configuration
+
+The release keystore and its properties file are stored outside
+the Git repository, in a private signing directory under the
+developer's home directory.
+
+The Android release build uses the dedicated release signing
+configuration rather than the temporary debug signing key.
+
+Repository-wide ignore rules protect key.properties, .jks
+and .keystore files from accidental commits. No signing
+credentials were found in the tracked-file check.
+
+Private signing credentials are not included in this report.
+Secure backup of the keystore must be confirmed before final
+distribution.
+
+To reproduce a signed release build, an authorized release
+maintainer must provide a private signing configuration at:
+
+`~/.campuslost-signing/key.properties`
+
+The file must define storeFile, storePassword, keyAlias and
+keyPassword. Its values and the keystore must not be committed.
+
+Build command:
+
+flutter build apk --release --flavor production
+
+The release build must use the authorized CampusLost signing
+key. A debug key must not substitute for the release key.
+
+### Initial APK checksum
+
+SHA-256:
+
+93E1C395A6F23EAD0EDAE6C3ED7E76933CA7010395BAB2C8ED3F803766A76D14
+
+This checksum applies only to the initial signed release
+candidate. The final integrated APK will receive its own
+checksum after rebuilding.
+
+### Production backend readiness
+
+- Firebase project `campuslost-aau` is accessible.
+- Email/Password authentication is enabled.
+- The default Cloud Firestore database exists.
+- Existing user profile documents are present.
+- The deployed Firestore rules currently deny client reads
+  and writes.
+- The Firebase project is on the Spark pricing plan.
+- Production Cloud Storage verification remains pending
+  because the required billing configuration has not been
+  authorized.
+
+The final Firestore rules will be deployed only after the
+relevant pull requests have been reviewed and integrated.
+
+### Remaining verification
+
+- Complete final integration and regression testing.
+- Deploy and verify the approved production rules.
+- Verify authorized production authentication and application
+  workflows.
+- Verify Storage if the appropriate billing configuration is
+  authorized.
+- Confirm secure keystore backups.
+- Rebuild, install and verify the final signed APK.
+- Publish the final APK and its SHA-256 checksum with the
+  final Git release.
