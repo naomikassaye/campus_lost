@@ -563,17 +563,27 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       final linkedId = item.matchedItemId;
       if (linkedId != null) {
         // Ask the server, not the cache, so an old status is not trusted.
-        final lost = await ref
-            .read(remoteItemRepositoryProvider)
-            .getById(linkedId);
+        final remote = ref.read(remoteItemRepositoryProvider);
+        final lost = await remote.getById(linkedId);
         if (!ref.mounted) return null;
 
         if (lost == null ||
             lost.type != ReportType.lost ||
             lost.status != ItemStatus.open ||
             lost.reporterId == user.id) {
-          return 'This lost item can no longer be linked. '
-              'Tap Remove to submit without the link.';
+          // An earlier try may have saved it before the reply was lost.
+          final earlier =
+              _pending ??
+              await ref.read(pendingSubmissionStoreProvider).load(user.id);
+          final saved = earlier == null
+              ? null
+              : await remote.getById(earlier.id);
+          if (!ref.mounted) return null;
+
+          if (saved?.matchedItemId != linkedId) {
+            return 'This lost item can no longer be linked. '
+                'Tap Remove to submit without the link.';
+          }
         }
       }
       final clearDraft = draftCleaner();
