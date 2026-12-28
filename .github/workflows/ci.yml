@@ -60,6 +60,12 @@ jobs:
 
       - name: Static analysis
         run: flutter analyze --fatal-infos --no-pub
+        
+      - name: Accessibility regression tests at 360dp
+        run: flutter test --concurrency=1 --dart-define=A11Y_WIDTH=360 test/accessibility/screen_accessibility_test.dart --no-pub
+
+      - name: Accessibility regression tests at 900dp
+        run: flutter test --concurrency=1 --dart-define=A11Y_WIDTH=900 test/accessibility/screen_accessibility_test.dart --no-pub
 
       - name: Run Flutter tests with coverage
         run: flutter test --coverage --no-pub

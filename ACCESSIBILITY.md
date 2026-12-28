@@ -1,10 +1,12 @@
 # Accessibility audit - CampusLost
 
-- **Milestone:** 2 — First pass
-- **Audit date:** 21 December 2026
-- **Auditor:** Naomi Kassaye Tuffa
+- **Audit history:** Milestone 2 first pass (21 December 2026); final integrated follow-up (27–28 December 2026).
+- **M2 auditor:** Naomi Kassaye Tuffa
+- **Initial final audit (27 December):** Solyana Alemseged Zewdie
+- **Final integration support, fixes and follow-up (27–28 December):** Naomi Kassaye Tuffa
+- **Current status:** Final integrated automated audit completed on 28 December 2026; outstanding manual accessibility checks are documented below.
 - **Device:** Android Studio Medium Phone emulator, Android 17 (API 37)
-- **Screens audited:** Login, Feed and Report Item
+- **M2 screens audited:** Login, Feed and Report Item; see the final follow-up for additional screen groups.
 - **Text scaling:** Default and 200% (`font_scale=2.0`)
 - **Themes:** Light and dark in automated tests; light theme in manual large-text checks.
 
@@ -26,7 +28,7 @@
 
 ## Automated accessibility tests
 
-The accessibility tests are located at:
+The original M2 regression suite is located at:
 
 `test/accessibility/screen_accessibility_test.dart`
 
@@ -55,6 +57,24 @@ flutter test test/accessibility/screen_accessibility_test.dart
 The initial test runs identified missing semantic labels and layout overflows. Following the fixes, all 42 accessibility tests passed.
 
 The revised tests additionally verify rendered report-type selection semantics and checkmark visibility, untruncated Feed descriptions at 125%, 150% and 200% text scaling, and interaction with login, search, filtering and reporting controls at 200% text scaling.
+
+### Final integrated extended suite
+
+The final audit also includes:
+
+`test/accessibility/extended_screen_accessibility_test.dart`
+
+Run using:
+
+```sh
+flutter test --concurrency=1 test/accessibility/extended_screen_accessibility_test.dart --no-pub
+```
+
+The extended suite contains 160 scenarios covering selected states
+at 360dp and 900dp, light and dark themes, and four text scales.
+The original suite also supports explicit 360dp and 900dp runs.
+See the dated final follow-up for the actual commands, results
+and verification limitations.
 
 ## Manual accessibility checks
 
@@ -126,12 +146,18 @@ This extended review is based on source-code inspection only. No new manual emul
 
 The original automated test results remain limited to Login, Feed and Report Item. Additional widget and screen-level accessibility tests should be considered during final integration.
 
-
-
 ## Final integrated accessibility audit — 27 December 2026
 
+> Superseded in part by the 27–28 December follow-up below.
+
 **Branch:** `docs/accessibility-audit`
-**Auditor:** Naomi Kassaye Tuffa
+**Auditor:** Solyana Alemseged Zewdie
+**Integration and follow-up support:** Naomi Kassaye Tuffa
+
+Solyana conducted the initial integrated audit and encountered an
+authentication-related integration difficulty. Naomi assisted with
+the follow-up, continued verification and completed the additional
+automated audit and layout corrections documented below.
 **Device:** Android Studio Medium Phone emulator, Android 17 (API 37)
 **Build:** Integrated application, debug build
 **Build result:** Successfully compiled, installed and launched.
@@ -165,11 +191,17 @@ During an authentication attempt, Firebase Authentication authenticated the acco
 
 The application then signed the user out. This prevented access to authenticated screens during this audit.
 
+The underlying cause and the application flavour used for this failed
+authentication attempt were not established. Naomi did not reproduce
+the error in the later development-flavour session with local Firebase
+emulators; this does not establish that production authentication or
+deployed security rules were verified.
+
 **Handover:** Naomi — investigate Firestore user-profile access and security rules. This is a functional integration blocker, not an accessibility-test failure.
 
 ### Manual verification status
 
-| Area | Final status |
+| Area | Status at the initial 27 December audit |
 |---|---|
 | Login and Register | Previously covered in the M2 audit; current integrated visual recheck incomplete. |
 | Feed | Automated regression tests passed; current integrated manual recheck incomplete. |
@@ -199,12 +231,13 @@ No new manual non-findings are claimed for screens that could not be reached or 
 
 The integrated build succeeds and all 42 existing automated accessibility regression tests pass.
 
-However, this is a **partial final audit**, not a declaration that every screen and accessibility scenario has passed. Authenticated-screen verification remains blocked by the Firestore permission issue, and the outstanding manual checks are explicitly handed over for follow-up.
+However, this is a **partial final audit**, not a declaration that every screen and accessibility scenario has passed. Authenticated-screen verification was blocked during this session by the Firestore permission issue. See the subsequent follow-up for the development-session outcome and remaining manual checks.
 
 ## Final integrated accessibility follow-up — 27–28 December 2026
 
 - **Auditor:** Naomi Kassaye Tuffa
-- **Branch:** `fix/final-accessibility-audit`
+- **Pull request branch:** `docs/accessibility-audit`
+- **Local verification branch:** `fix/final-accessibility-audit`
 - **Integrated main revision:** `c939066`
 - **Final correction revision:** `1f8330d`
 - **Environment:** Android development flavour with local Firebase Emulator Suite and REST server.
@@ -272,6 +305,12 @@ The ordinary CI test command exercises the original suite at
 its default 412dp width. The explicit 360dp and 900dp runs
 of that suite were performed manually. The extended suite
 includes both widths in its test matrix.
+
+Peer review recommended adding dedicated CI runs for the original
+suite at 360dp and 900dp, since the extended suite does not replace
+the original Feed and Report Item coverage. This CI improvement
+remains pending verification; the recorded width-run results above
+are from manual executions.
 
 The tested states satisfy Flutter's Android and iOS tap-target,
 labeled-tap-target and text-contrast guidelines. Selected controls
@@ -383,6 +422,15 @@ and do not constitute a manual retest of revision `1f8330d`.
 - Verify individual TalkBack labels, focus order and selected-state
   announcements on the final integrated application.
 - Recheck corrected Review Claims and Profile controls with TalkBack.
+- Visually inspect Review Claims filter labels and Profile theme
+  selector labels at 360dp and 200% text scaling for mid-word breaks,
+  clipping and readability in both themes. Automated guideline tests
+  alone do not establish acceptable word wrapping.
+- Confirm dedicated 360dp and 900dp CI runs for the original suite
+  and check CI on the final PR revision.
+- Record AI assistance with test design, layout debugging, proposed
+  fixes and documentation in `AI_USAGE.md`, together with human
+  verification. The AI usage entry is a separate documentation task.
 - Extend accessibility-specific verification of additional loading,
   error and AI result states where needed.
 - Repeat relevant checks if subsequent feature integrations change
@@ -436,3 +484,8 @@ been corrected and passed automated regression testing.
 The outstanding manual, dark-theme, focus-order and TalkBack
 checks remain explicitly pending. Passing automated tests
 does not establish complete accessibility compliance.
+Dedicated CI steps have been added for the original
+accessibility suite at 360dp and 900dp. Successful execution
+on the updated pull request remains pending CI verification.
+AI-assisted accessibility development and human verification
+are documented in AI_USAGE.md.
