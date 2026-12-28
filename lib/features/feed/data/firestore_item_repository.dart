@@ -59,7 +59,7 @@ class FirestoreItemRepository implements ItemRepository {
   Future<ItemReport> updateStatus(String id, ItemStatus status) =>
       guardFirestore(() async {
         final ref = _items.doc(id);
-        final doc = await ref.get();
+        final doc = await ref.get(_serverOnly);
         if (!doc.exists) throw NotFoundException('Item $id was not found.');
         final current = ItemDto.fromDoc(doc).toDomain();
 
