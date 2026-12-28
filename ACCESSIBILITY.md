@@ -126,6 +126,8 @@ This extended review is based on source-code inspection only. No new manual emul
 
 The original automated test results remain limited to Login, Feed and Report Item. Additional widget and screen-level accessibility tests should be considered during final integration.
 
+
+
 ## Final integrated accessibility audit — 27 December 2026
 
 **Branch:** `docs/accessibility-audit`
@@ -199,41 +201,90 @@ The integrated build succeeds and all 42 existing automated accessibility regres
 
 However, this is a **partial final audit**, not a declaration that every screen and accessibility scenario has passed. Authenticated-screen verification remains blocked by the Firestore permission issue, and the outstanding manual checks are explicitly handed over for follow-up.
 
-## Final integrated accessibility follow-up — 27 December 2026
+## Final integrated accessibility follow-up — 27–28 December 2026
+
 - **Auditor:** Naomi Kassaye Tuffa
 - **Branch:** `fix/final-accessibility-audit`
 - **Integrated main revision:** `c939066`
+- **Final correction revision:** `1f8330d`
 - **Environment:** Android development flavour with local Firebase Emulator Suite and REST server.
-This follow-up extends the previous audit without replacing its historical findings or verification limitations.
+
+This follow-up extends the previous audit without replacing its
+historical findings or verification limitations. The verification
+was updated on 28 December following peer review.
 
 ### Automated responsive layout verification
 
-The existing accessibility regression suite was extended to accept configurable logical viewport widths. The test helper explicitly verifies the configured logical dimensions and text scaling.
+The existing accessibility regression suite was extended to accept
+configurable logical viewport widths. The test helper verifies the
+configured logical dimensions and text scaling.
+
+Peer review identified that two tests in each original width run
+still resized the viewport to a hardcoded 412dp. This was corrected
+by using the configured logical width consistently, including when
+increasing the viewport height to 1600 logical pixels for lower
+report-form controls.
 
 An additional test suite was introduced at:
 
 `test/accessibility/extended_screen_accessibility_test.dart`
 
-The extended suite covers Register, Item Details, Claim Form, My Activity, Review Claims, student and custodian Profile, campus map controls, AI consent and offline draft actions.
+The extended suite covers selected states of Register, Item Details,
+Claim Form, My Activity, Review Claims, student and custodian
+Profile, campus map controls, AI consent and offline draft actions.
 
-Tests exercise 360 × 915 and 900 × 915 logical-pixel surfaces, light and dark themes, and text scales of 100%, 125%, 150% and 200%.
+Tests exercise 360 × 915 and 900 × 915 logical-pixel surfaces,
+light and dark themes, and text scales of 100%, 125%, 150%
+and 200%.
+
+Peer-review additions verify:
+
+- Approving a claim and reaching Mark item returned.
+- Reaching the lower My Activity claim information.
+- Opening the cache confirmation controls and verifying Clear
+  and Cancel.
+- Dismissing the cache confirmation and reaching Sign out.
+
+### Final accessibility test results
+
+The following commands were run manually on 28 December 2026:
+
+```sh
+flutter test --concurrency=1 --dart-define=A11Y_WIDTH=360 test/accessibility/screen_accessibility_test.dart --no-pub
+
+flutter test --concurrency=1 --dart-define=A11Y_WIDTH=900 test/accessibility/screen_accessibility_test.dart --no-pub
+
+flutter test --concurrency=1 test/accessibility/extended_screen_accessibility_test.dart --no-pub
+```
 
 | Test execution | Passed | Failed |
 |---|---:|---:|
 | Original accessibility suite at 360dp | 42 | 0 |
 | Original accessibility suite at 900dp | 42 | 0 |
-| Extended accessibility suite, after corrections | 160 | 0 |
-| **Total** | **244** | **0** |
+| Extended accessibility suite | 160 | 0 |
+| **Total test executions** | **244** | **0** |
 
-The tested states satisfy Flutter's Android and iOS tap-target, labeled-tap-target and text-contrast guidelines. Selected controls were also checked for reachability.
+The total represents 244 successful test executions, not 244
+distinct test cases. The original suite contains 42 tests and
+the extended suite contains 160 tests.
 
-These results do not imply that every possible application state, every off-screen control or every TalkBack announcement has been verified.
+The ordinary CI test command exercises the original suite at
+its default 412dp width. The explicit 360dp and 900dp runs
+of that suite were performed manually. The extended suite
+includes both widths in its test matrix.
 
-### New accessibility finding
+The tested states satisfy Flutter's Android and iOS tap-target,
+labeled-tap-target and text-contrast guidelines. Selected controls
+were also checked for reachability.
+
+These results do not imply that every possible application state,
+every off-screen control or every TalkBack announcement has been
+verified.
+
+### Accessibility finding F-S2-06 — Review Claims
 
 | Field | Details |
 |---|---|
-| Finding | F-S2-06 |
 | Screen | Review Claims |
 | Reproduction | Open the custodian Review Claims screen at 360dp with enlarged text |
 | Expected | Reject and Approve buttons remain within the available screen width |
@@ -242,12 +293,50 @@ These results do not imply that every possible application state, every off-scre
 | Severity | Makes use harder; complete inability to perform the action was not established |
 | Root cause | Fixed horizontal action-button Row in `claim_review_card.dart` |
 | Correction | Replaced the fixed action Row with an aligned Wrap, preserving callbacks, button keys, labels and disabled states |
-| Owner | Naomi Kassaye / Maryamawit |
-| Evidence | Six reproducible failed widget-test configurations before the correction |
+| Fix author | Naomi Kassaye Tuffa |
+| Evidence | Six reproducible failed widget-test configurations before correction |
 | Automated retest | All 16 Review Claims accessibility scenarios passed; all three existing Review Claims feature tests passed |
+| Additional verification | Approve action and Mark item returned checked in the extended suite |
 | TalkBack retest | Pending |
 
-The full extended accessibility suite initially reported 138 passing and six failing cases. Following the layout correction and addition of 16 registration scenarios, all 160 cases passed.
+The extended accessibility suite initially reported 138 passing
+and six failing cases. Following the layout correction and the
+addition of 16 registration scenarios, all 160 cases passed.
+
+### Accessibility finding F-S2-07 — Profile cache confirmation
+
+| Field | Details |
+|---|---|
+| Screen | Profile & Settings |
+| Roles | Student and custodian |
+| Reproduction | Open Clear cached data at 360dp with 150% or 200% text scaling |
+| Expected | Both confirmation buttons remain reachable without horizontal overflow |
+| Actual | Horizontal RenderFlex overflow of 8.1px at 150% and 69px at 200% |
+| Themes affected | Light and dark |
+| Severity | Makes use harder |
+| Root cause | Fixed horizontal Row containing the Cancel and Clear buttons |
+| Correction | Replaced the Row with an aligned Wrap that allows the buttons to move onto another line |
+| Feature owner | Meron |
+| Fix author | Naomi Kassaye Tuffa |
+| Evidence | Eight failed configurations; 152 of 160 extended tests passed before correction |
+| Automated retest | All 32 Profile accessibility scenarios and all 26 Profile feature tests passed |
+| TalkBack retest | Pending |
+
+Following the layout correction, four Profile tests initially
+reported undersized theme-selector semantics targets at 360dp
+and 200% scaling.
+
+The reported target height was 11 logical pixels, consistent
+with partially clipped controls at the scrollable viewport
+boundary.
+
+Repositioning the viewport to bring the theme selector into
+view, while retaining checks for the reachability of Clear
+and Cancel, allowed all existing accessibility guidelines
+to pass.
+
+No theme-selector UI change was required. The accessibility
+guideline assertions were retained.
 
 ### Android emulator verification
 
@@ -258,31 +347,92 @@ The full extended accessibility suite initially reported 138 passing and six fai
 | Display density | 420 dpi |
 | Nominal logical display dimensions | Approximately 411 × 914 dp |
 | System font scale | 2.0 (200%) |
+| Theme manually checked | Light |
+| Application flavour | Development |
 
-The nominal logical display dimensions are calculated from physical resolution and density. The available application viewport is affected by system insets. The 360dp and 900dp requirements were tested separately using widget-test logical surfaces.
+The nominal logical display dimensions are calculated from
+physical resolution and density. The available application
+viewport is affected by system insets.
 
-The development application launched successfully and the authenticated Feed was reached. The earlier Firestore profile permission error was not reproduced during this development session.
+The 360dp and 900dp requirements were tested separately using
+widget-test logical surfaces, not physical emulator resolutions.
 
-Manual checks of Feed, Item Details and Report Item interactions were reported successful at 200% font scaling in light mode. Long Feed descriptions wrapped across multiple lines, and the navigation and filters remained visible.
+Naomi Kassaye Tuffa performed the manual development-flavour
+checks on 27 December using the integrated candidate based on
+merge revision `4f3f91f`, with local accessibility changes
+applied before they were committed.
 
-### Remaining verification
+The development application launched successfully and the
+authenticated Feed was reached. The earlier Firestore profile
+permission error was not reproduced during this session.
+Its original cause and application flavour remain unconfirmed.
 
-- Complete manual dark-theme verification across the screen groups.
-- Complete manual Claim Form, My Activity, Profile and custodian Review Claims checks.
-- Verify individual TalkBack labels, focus order and selected-state announcements.
-- Recheck corrected Review Claims controls with TalkBack.
-- Extend accessibility-specific verification of additional loading, error and AI result states where needed.
+Naomi checked Feed, Item Details and Report Item interactions
+at 200% font scaling in light mode. Long Feed descriptions
+wrapped across multiple lines, and the navigation and filters
+remained visible.
 
-Android accessibility settings were opened, but complete TalkBack traversal and spoken-label verification have not yet been confirmed.
+These manual observations predate the final Profile correction
+and do not constitute a manual retest of revision `1f8330d`.
 
-### Assessment
+### Remaining verification and limitations
 
-The integrated automated accessibility audit now covers all required screen groups, including registration, AI consent, campus map actions and offline draft controls.
+- Complete manual dark-theme verification across screen groups.
+- Complete manual Claim Form, My Activity, Profile and custodian
+  Review Claims checks.
+- Verify individual TalkBack labels, focus order and selected-state
+  announcements on the final integrated application.
+- Recheck corrected Review Claims and Profile controls with TalkBack.
+- Extend accessibility-specific verification of additional loading,
+  error and AI result states where needed.
+- Repeat relevant checks if subsequent feature integrations change
+  audited screens.
 
-The confirmed Review Claims layout defect was corrected and passed automated regression testing. Outstanding manual and TalkBack checks remain explicitly pending rather than being reported as successful without evidence.
+Android accessibility settings were opened during the manual
+session, but complete TalkBack traversal and spoken-label
+verification have not yet been confirmed.
 
-### Final regression verification
+The automated tap-target and semantic-label checks passed in
+the tested states. A complete manual focus-order non-finding
+cannot be claimed until the outstanding traversal checks
+are performed.
 
-- Flutter static analysis: no issues.
-- Full Flutter test suite: 606 passed, 0 failed.
-- Line coverage: 75.36% (2689/3568).
+Remaining manual checks are handed over to Naomi and Meron
+for final verification.
+
+### Final regression verification — 28 December 2026
+
+The final correction revision is `1f8330d`.
+
+| Verification | Result |
+|---|---|
+| Flutter static analysis | No issues |
+| Full Flutter test suite | 606 passed, 0 failed |
+| Original accessibility suite at 360dp | 42 passed |
+| Original accessibility suite at 900dp | 42 passed |
+| Extended accessibility suite | 160 passed |
+| Profile feature tests | 26 passed |
+| Lines covered | 2689 of 3569 |
+| Line coverage | 75.34% |
+
+Validation commands:
+
+```sh
+flutter analyze --fatal-infos --no-pub
+flutter test --coverage --no-pub
+dart run tool/coverage_summary.dart
+flutter test test/features/profile --no-pub
+```
+
+### Final assessment
+
+The integrated automated accessibility audit covers selected
+states of the required screen groups, including registration,
+AI consent, campus map actions and offline draft controls.
+
+The confirmed Review Claims and Profile layout defects have
+been corrected and passed automated regression testing.
+
+The outstanding manual, dark-theme, focus-order and TalkBack
+checks remain explicitly pending. Passing automated tests
+does not establish complete accessibility compliance.
