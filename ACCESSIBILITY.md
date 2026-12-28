@@ -4,7 +4,7 @@
 - **M2 auditor:** Naomi Kassaye Tuffa
 - **Initial final audit (27 December):** Solyana Alemseged Zewdie
 - **Final integration support, fixes and follow-up (27–28 December):** Naomi Kassaye Tuffa
-- **Current status:** Integrated automated audit and selected manual accessibility checks completed on 28 December 2026. Final CI verification remains pending.
+- **Current status:** Integrated automated audit and selected manual accessibility checks completed on 28 December 2026. Final selector-regression revision `2f56f72` passed local regression verification on 28 December 2026; CI remains to be confirmed.
 - **Device:** Android Studio Medium Phone emulator, Android 17 (API 37)
 - **M2 screens audited:** Login, Feed and Report Item; see the final follow-up for additional screen groups.
 - **Text scaling:** Default and 200% (`font_scale=2.0`)
@@ -237,13 +237,11 @@ However, this is a **partial final audit**, not a declaration that every screen 
 
 > Superseded in part by the final manual accessibility verification section below. Earlier results and outstanding items are retained as historical evidence.
 
-> Superseded in part by the final manual accessibility verification section below. Earlier results and outstanding items are retained as historical evidence.
-
 - **Auditor:** Naomi Kassaye Tuffa
 - **Pull request branch:** `docs/accessibility-audit`
 - **Local verification branch:** `fix/final-accessibility-audit`
 - **Integrated main revision:** `c939066`
-- **Final correction revision:** `1f8330d`
+- **Earlier correction revision:** `1f8330d`
 - **Environment:** Android development flavour with local Firebase Emulator Suite and REST server.
 
 This follow-up extends the previous audit without replacing its
@@ -305,16 +303,10 @@ The total represents 244 successful test executions, not 244
 distinct test cases. The original suite contains 42 tests and
 the extended suite contains 160 tests.
 
-The ordinary CI test command exercises the original suite at
-its default 412dp width. The explicit 360dp and 900dp runs
-of that suite were performed manually. The extended suite
-includes both widths in its test matrix.
-
-Peer review recommended adding dedicated CI runs for the original
-suite at 360dp and 900dp, since the extended suite does not replace
-the original Feed and Report Item coverage. This CI improvement
-remains pending verification; the recorded width-run results above
-are from manual executions.
+CI runs the original suite at 360dp, 900dp and, within the full
+test run, the default 412dp. The recorded results above are from
+manual runs; CI on the final revision is still to be confirmed.
+The extended suite includes both widths in its test matrix.
 
 The tested states satisfy Flutter's Android and iOS tap-target,
 labeled-tap-target and text-contrast guidelines. Selected controls
@@ -378,8 +370,10 @@ view, while retaining checks for the reachability of Clear
 and Cancel, allowed all existing accessibility guidelines
 to pass.
 
-No theme-selector UI change was required. The accessibility
-guideline assertions were retained.
+At this stage, no theme-selector UI change was made. The
+accessibility guideline assertions were retained. A later manual
+inspection identified a separate mid-word wrapping issue,
+addressed in the final verification section below.
 
 ### Android emulator verification
 
@@ -418,7 +412,7 @@ remained visible.
 These manual observations predate the final Profile correction
 and do not constitute a manual retest of revision `1f8330d`.
 
-### Remaining verification and limitations
+### Verification outstanding at the earlier follow-up
 
 - Complete manual dark-theme verification across screen groups.
 - Complete manual Claim Form, My Activity, Profile and custodian
@@ -454,7 +448,7 @@ for final verification.
 
 ### Final regression verification — 28 December 2026
 
-The final correction revision is `1f8330d`.
+The correction revision tested at this earlier stage was `1f8330d`.
 
 | Verification | Result |
 |---|---|
@@ -485,9 +479,11 @@ AI consent, campus map actions and offline draft controls.
 The confirmed Review Claims and Profile layout defects have
 been corrected and passed automated regression testing.
 
-The outstanding manual, dark-theme, focus-order and TalkBack
-checks remain explicitly pending. Passing automated tests
-does not establish complete accessibility compliance.
+At this earlier stage, manual dark-theme, focus-order and
+TalkBack checks remained pending. See the subsequent final
+manual verification for the selected checks completed later.
+Passing automated tests does not establish complete
+accessibility compliance.
 Dedicated CI steps have been added for the original
 accessibility suite at 360dp and 900dp. Successful execution
 on the updated pull request remains pending CI verification.
@@ -502,7 +498,7 @@ results and limitations are retained for traceability.
 
 - **Auditor:** Naomi Kassaye Tuffa
 - **Initial final audit contributor:** Solyana Alemseged Zewdie
-- **Code revision:** `COMMIT_HASH`
+- **Final selector-regression revision:** `2f56f72`
 
 ### Findings and corrections
 
@@ -516,13 +512,25 @@ results and limitations are retained for traceability.
 ### Manual verification
 
 Naomi performed selected checks on the Android emulator using
-the development flavour, with local accessibility and
-user-testing improvements integrated. The corrected Profile
-and Review Claims selectors were checked at 200% font scaling.
-The earlier incompatibility with the new Other category was
-addressed for the manual session by using the integrated
-candidate, rather than deleting the volunteer's synthetic
-test report.
+the development flavour. The manual build used the local
+integration merge `a6b8ee5`, which included the user-testing
+improvements from PR #44 (revision `29fbf5a`), with the later
+accessibility layout changes applied locally.
+
+This enabled the existing synthetic Other-category report to be
+loaded without deleting the volunteer's test data. The user-testing
+changes were not part of the PR #39 implementation diff.
+
+The Profile and Review Claims selectors were inspected at 360dp
+and 200% font scaling in the selected light and dark theme checks.
+The vertical selectors made their labels readable without the
+previous mid-word breaks. The Review Claims selector was also
+stretched across the available width to address clipping.
+
+This manual build preceded the additional selector-orientation
+regression assertion in revision `2f56f72`; it is not a claim
+that the later test-only revision was separately built and
+manually exercised.
 
 Selected dark-theme, TalkBack and focus-order checks were
 reported successful by Naomi. The checks were exploratory;
@@ -530,7 +538,19 @@ individual spoken labels and focus sequences were not recorded
 exhaustively. This is not a claim of complete accessibility
 compliance or of manual coverage of every screen and state.
 
-### Regression results
+### Responsive selector regression
+
+The extended suite now asserts the expected horizontal or
+vertical direction of the Profile theme selector and Review
+Claims status selector. The tested matrix expects vertical
+selectors at 360dp with text scaling of 150% or 200%, and
+horizontal selectors in the other tested configurations.
+
+The assertion verifies the adaptive layout choice, not
+individual line wrapping or clipping. The existing accessibility
+guidelines and manual visual verification remain necessary.
+
+### Recorded regression results before the final selector assertion
 
 | Verification | Result |
 | --- | --- |
@@ -542,21 +562,56 @@ compliance or of manual coverage of every screen and state.
 | Line coverage | 75.37% |
 
 The targeted extended and feature test runs were completed
-during the layout corrections. The final complete Flutter
-regression and coverage run succeeded. A subsequent local
-coverage rerun encountered Flutter VM service and temporary-file
-errors and was terminated; CI on the final revision remains
-to be confirmed.
+during the layout corrections. The complete Flutter regression
+and coverage run succeeded before the additional
+selector-orientation assertion. A subsequent local coverage
+rerun encountered Flutter VM service and temporary-file errors
+and was terminated.
 
-Validation commands:
+### Final revision verification
+
+Naomi reran the analysis, both explicit width runs, the
+extended accessibility suite and the full Flutter coverage suite
+after committing the selector-orientation assertions. The
+verified code revision was `2f56f72` before and after the runs.
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues |
+| Original accessibility suite at 360dp | 42 passed, 0 failed |
+| Original accessibility suite at 900dp | 42 passed, 0 failed |
+| Extended accessibility suite | 160 passed, 0 failed |
+| Total accessibility test executions across these three runs | 244 passed, 0 failed |
+| Full Flutter test suite | 606 passed, 0 failed |
+| Lines covered | 2693 of 3573 |
+| Line coverage | 75.37% |
+
+The accessibility total counts repeated executions of the
+42-test original suite at two widths, rather than distinct
+test cases. The full suite includes the default-width original
+suite and the extended suite, so its total is reported separately.
+
+The final local verification passed. CI on the final pull request
+revision remains to be confirmed.
+
+Validation commands run on the final revision:
 
 ```sh
 flutter analyze --fatal-infos --no-pub
+flutter test --concurrency=1 --dart-define=A11Y_WIDTH=360 test/accessibility/screen_accessibility_test.dart --no-pub
+flutter test --concurrency=1 --dart-define=A11Y_WIDTH=900 test/accessibility/screen_accessibility_test.dart --no-pub
+flutter test --concurrency=1 test/accessibility/extended_screen_accessibility_test.dart --no-pub
 flutter test --coverage --no-pub
 dart run tool/coverage_summary.dart
-flutter test --concurrency=1 test/accessibility/extended_screen_accessibility_test.dart --no-pub
-flutter test test/features/profile test/features/review_claims --no-pub
 ```
+
+### Contribution and cross-owner review
+
+Solyana initiated the final audit. Naomi implemented and
+verified the later Review Claims and Profile accessibility
+corrections. Profile is within Meron's feature ownership;
+the cross-owner changes should be acknowledged in PR #39.
+Meron's agreement has not yet been confirmed in this report.
 
 ### Remaining limitations
 
