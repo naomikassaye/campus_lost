@@ -215,7 +215,7 @@ return $default(_that.latitude,_that.longitude,_that.displayName);case _:
 
 class _PlaceLocation implements PlaceLocation {
   const _PlaceLocation({required this.latitude, required this.longitude, required this.displayName});
-  
+
 
 @override final  double latitude;
 @override final  double longitude;

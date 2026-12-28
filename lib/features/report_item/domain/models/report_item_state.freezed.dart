@@ -224,7 +224,7 @@ return $default(_that.reportType,_that.title,_that.description,_that.category,_t
 
 class _ReportItemState implements ReportItemState {
   const _ReportItemState({this.reportType = ReportType.lost, this.title = '', this.description = '', this.category, this.location = '', this.handoverPoint = '', this.matchedItemId, this.selectedImage, this.isSubmitting = false, this.isPickingImage = false, this.imageError, this.formRevision = 0});
-  
+
 
 @override@JsonKey() final  ReportType reportType;
 @override@JsonKey() final  String title;
