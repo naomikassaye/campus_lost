@@ -47,14 +47,27 @@ class _NoClaims implements ClaimRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _app(Widget screen, _Items items) => ProviderScope(
-  overrides: [
-    currentUserProvider.overrideWithValue(_custodian),
-    itemRepositoryProvider.overrideWithValue(items),
-    claimRepositoryProvider.overrideWithValue(_NoClaims()),
-  ],
-  child: MaterialApp(home: screen),
-);
+class _Claims extends _NoClaims {
+  _Claims(this.load);
+
+  Future<List<ClaimRequest>> Function() load;
+
+  @override
+  Future<List<ClaimRequest>> getAll() => load();
+
+  @override
+  Future<List<ClaimRequest>> getForUser(String userId) => load();
+}
+
+Widget _app(Widget screen, _Items items, [ClaimRepository? claims]) =>
+    ProviderScope(
+      overrides: [
+        currentUserProvider.overrideWithValue(_custodian),
+        itemRepositoryProvider.overrideWithValue(items),
+        claimRepositoryProvider.overrideWithValue(claims ?? _NoClaims()),
+      ],
+      child: MaterialApp(home: screen),
+    );
 
 void main() {
   final screens = <String, (Widget, String)>{
@@ -105,6 +118,36 @@ void main() {
 
         expect(find.text(emptyText), findsOneWidget);
       });
+    });
+  }
+
+  for (final screen in const [MyActivityScreen(), ReviewClaimsScreen()]) {
+    testWidgets('${screen.runtimeType} shows claims loading', (tester) async {
+      final pending = Completer<List<ClaimRequest>>();
+
+      await tester.pumpWidget(
+        _app(screen, _Items(() async => []), _Claims(() => pending.future)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(LoadingView), findsOneWidget);
+    });
+
+    testWidgets('${screen.runtimeType} retries a claims error', (tester) async {
+      final claims = _Claims(() async {
+        throw const NetworkException('Offline');
+      });
+
+      await tester.pumpWidget(_app(screen, _Items(() async => []), claims));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorRetryView), findsOneWidget);
+
+      claims.load = () async => [];
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ErrorRetryView), findsNothing);
     });
   }
 }
