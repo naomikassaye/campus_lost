@@ -4,11 +4,11 @@
 - **M2 auditor:** Naomi Kassaye Tuffa
 - **Initial final audit (27 December):** Solyana Alemseged Zewdie
 - **Final integration support, fixes and follow-up (27–28 December):** Naomi Kassaye Tuffa
-- **Current status:** Final integrated automated audit completed on 28 December 2026; outstanding manual accessibility checks are documented below.
+- **Current status:** Integrated automated audit and selected manual accessibility checks completed on 28 December 2026. Final CI verification remains pending.
 - **Device:** Android Studio Medium Phone emulator, Android 17 (API 37)
 - **M2 screens audited:** Login, Feed and Report Item; see the final follow-up for additional screen groups.
 - **Text scaling:** Default and 200% (`font_scale=2.0`)
-- **Themes:** Light and dark in automated tests; light theme in manual large-text checks.
+- **Themes:** Light and dark in automated tests and selected manual large-text checks.
 
 **Checks:** Labels, focus order, contrast, touch targets, 200% text scaling and colour as the only indicator of a state.
 
@@ -234,6 +234,10 @@ The integrated build succeeds and all 42 existing automated accessibility regres
 However, this is a **partial final audit**, not a declaration that every screen and accessibility scenario has passed. Authenticated-screen verification was blocked during this session by the Firestore permission issue. See the subsequent follow-up for the development-session outcome and remaining manual checks.
 
 ## Final integrated accessibility follow-up — 27–28 December 2026
+
+> Superseded in part by the final manual accessibility verification section below. Earlier results and outstanding items are retained as historical evidence.
+
+> Superseded in part by the final manual accessibility verification section below. Earlier results and outstanding items are retained as historical evidence.
 
 - **Auditor:** Naomi Kassaye Tuffa
 - **Pull request branch:** `docs/accessibility-audit`
@@ -489,3 +493,83 @@ accessibility suite at 360dp and 900dp. Successful execution
 on the updated pull request remains pending CI verification.
 AI-assisted accessibility development and human verification
 are documented in AI_USAGE.md.
+
+## Final manual accessibility verification — 28 December 2026
+
+This section supersedes the corresponding outstanding manual
+verification items in the earlier audit sections. Earlier test
+results and limitations are retained for traceability.
+
+- **Auditor:** Naomi Kassaye Tuffa
+- **Initial final audit contributor:** Solyana Alemseged Zewdie
+- **Code revision:** `COMMIT_HASH`
+
+### Findings and corrections
+
+| Finding | Correction | Result |
+| --- | --- | --- |
+| Profile theme labels broke mid-word at large text sizes | Responsive vertical theme selector | Passed |
+| Review Claims filter labels broke mid-word | Responsive vertical status selector | Passed |
+| Vertical Review Claims selector was too narrow | Stretch selector across available width when vertical | Visually verified by Naomi |
+| Partially clipped controls affected automated guideline measurements during scrolling | Position the controls appropriately before running the existing accessibility guidelines | Passed |
+
+### Manual verification
+
+Naomi performed selected checks on the Android emulator using
+the development flavour, with local accessibility and
+user-testing improvements integrated. The corrected Profile
+and Review Claims selectors were checked at 200% font scaling.
+The earlier incompatibility with the new Other category was
+addressed for the manual session by using the integrated
+candidate, rather than deleting the volunteer's synthetic
+test report.
+
+Selected dark-theme, TalkBack and focus-order checks were
+reported successful by Naomi. The checks were exploratory;
+individual spoken labels and focus sequences were not recorded
+exhaustively. This is not a claim of complete accessibility
+compliance or of manual coverage of every screen and state.
+
+### Regression results
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues |
+| Full Flutter test suite | 606 passed |
+| Extended accessibility suite | 160 passed |
+| Profile and Review Claims feature tests | 29 passed |
+| Lines covered | 2693 of 3573 |
+| Line coverage | 75.37% |
+
+The targeted extended and feature test runs were completed
+during the layout corrections. The final complete Flutter
+regression and coverage run succeeded. A subsequent local
+coverage rerun encountered Flutter VM service and temporary-file
+errors and was terminated; CI on the final revision remains
+to be confirmed.
+
+Validation commands:
+
+```sh
+flutter analyze --fatal-infos --no-pub
+flutter test --coverage --no-pub
+dart run tool/coverage_summary.dart
+flutter test --concurrency=1 test/accessibility/extended_screen_accessibility_test.dart --no-pub
+flutter test test/features/profile test/features/review_claims --no-pub
+```
+
+### Remaining limitations
+
+- Confirm CI on the final pull request revision, including the
+  dedicated 360dp and 900dp runs.
+- Repeat relevant checks after subsequent feature integrations.
+- Extend accessibility-specific verification to additional
+  loading, error and AI result states where needed.
+- A complete per-control TalkBack and focus-order audit across
+  every screen and state has not been established.
+
+Solyana initiated the final audit. Naomi assisted with the
+integration issues and completed the responsive layout fixes,
+automated verification and selected manual checks described
+in this follow-up. AI assistance and human verification are
+documented separately in AI_USAGE.md.
