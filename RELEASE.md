@@ -105,9 +105,13 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Configure a dedicated release signing key.
 - [x] Remove the temporary debug signing configuration from the release build type.
 - [x] Store signing credentials outside version control.
+- [x] Build, sign, install and launch the initial production APK.
+- [x] Verify the initial APK's release signature and SHA-256 checksum.
+- [x] Verify production signing validation with available credentials.
+- [x] Verify missing signing credentials are explicitly rejected.
 - [ ] Back up the release keystore securely and document authorized access.
 - [ ] Review Firebase plugin Kotlin Gradle Plugin compatibility warnings before upgrading the Flutter toolchain.
-- [ ] Build the signed production APK.
+- [ ] Rebuild the signed production APK from the final integrated commit.
 - [ ] Evaluate release obfuscation and retain debugging symbols if enabled.
 - [ ] Record the final APK size.
 - [ ] Install and test the signed release APK on a clean test device.
@@ -323,6 +327,20 @@ flutter build apk --release --flavor production
 
 The release build must use the authorized CampusLost signing
 key. A debug key must not substitute for the release key.
+An explicit production signing validation task checks
+that all required signing properties are present and
+that the keystore file exists.
+
+Verification on 28 December 2026 confirmed that:
+
+- Validation succeeds with the release signing configuration.
+- The validation task is included in the production release
+  assembly task graph.
+- Validation fails with a clear error when signing properties
+  are unavailable.
+- The missing-configuration test returned exit code 1.
+
+The private signing configuration was restored after testing.
 
 ### Initial APK checksum
 
@@ -349,6 +367,24 @@ checksum after rebuilding.
 
 The final Firestore rules will be deployed only after the
 relevant pull requests have been reviewed and integrated.
+
+### Storage security rules verification
+
+On 28 December 2026, the Storage security rules were tested
+using the isolated demo-campuslost Firebase emulator.
+
+- Tests passed: 4
+- Tests failed: 0
+- Tests skipped: 0
+
+Verification covered authenticated photo access, upload
+ownership, path validation, content type, file size,
+overwrite prevention, listing restrictions and owner-only
+deletion.
+
+Local Storage security verification passed. Production
+Storage access remains unverified because billing
+configuration has not been authorized.
 
 ### Remaining verification
 

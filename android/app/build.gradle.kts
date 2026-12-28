@@ -57,7 +57,7 @@ android {
         }
     }
 
-       signingConfigs {
+    signingConfigs {
         create("release") {
             keyAlias = keystoreProperties.getProperty("keyAlias")
             keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -73,12 +73,44 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
     }
-
-    buildTypes {
-    release {
-        signingConfig = signingConfigs.getByName("release")
-    }
 }
+
+val missingSigningProperties = listOf(
+    "storeFile",
+    "storePassword",
+    "keyAlias",
+    "keyPassword"
+).filter {
+    keystoreProperties.getProperty(it).isNullOrBlank()
+}
+
+val releaseKeystoreFile =
+    keystoreProperties.getProperty("storeFile")?.let { file(it) }
+
+val verifyProductionReleaseSigning =
+    tasks.register("verifyProductionReleaseSigning") {
+        doLast {
+            if (missingSigningProperties.isNotEmpty() ||
+                releaseKeystoreFile?.isFile != true
+            ) {
+                throw GradleException(
+                    "Production release signing requires a valid " +
+                    "~/.campuslost-signing/key.properties file " +
+                    "and release keystore."
+                )
+            }
+        }
+    }
+
+tasks.configureEach {
+    if (name in setOf(
+        "preProductionReleaseBuild",
+        "assembleProductionRelease",
+        "bundleProductionRelease",
+        "packageProductionRelease"
+    )) {
+        dependsOn(verifyProductionReleaseSigning)
+    }
 }
 
 kotlin {
