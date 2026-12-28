@@ -303,6 +303,25 @@ void main() {
                 await tester.pump(const Duration(seconds: 1));
                 await tester.pumpAndSettle();
               }
+              if (name == 'Review Claims' || name.startsWith('Profile')) {
+                final expected = width == 360 && scale >= 1.5
+                    ? Axis.vertical
+                    : Axis.horizontal;
+
+                final actual = name == 'Review Claims'
+                    ? tester
+                          .widget<SegmentedButton<ClaimStatus>>(
+                            find.byType(SegmentedButton<ClaimStatus>),
+                          )
+                          .direction
+                    : tester
+                          .widget<SegmentedButton<ThemeMode>>(
+                            find.byType(SegmentedButton<ThemeMode>),
+                          )
+                          .direction;
+
+                expect(actual, expected);
+              }
 
               await checkGuidelines(tester);
               await reachControl(tester, control);
