@@ -4,9 +4,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Authentication helpers.
+    // Authentication helpers. Only university accounts may use the app.
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('.*@aau[.]edu[.]et');
     }
 
     function isOwner(uid) {
@@ -14,14 +16,10 @@ service cloud.firestore {
         && request.auth.uid == uid;
     }
 
+    // Set only by an administrator. The profile role grants nothing.
     function isCustodian() {
       return isSignedIn()
-        && exists(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        )
-        && get(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.role == 'custodian';
+        && request.auth.token.get('custodian', false) == true;
     }
 
     // Validate the structure of a newly registered user.
@@ -78,7 +76,8 @@ service cloud.firestore {
           'imageUrl',
           'reporterId',
           'createdAt',
-          'status'
+          'status',
+          'matchedItemId'
         ])
         && data.type in ['lost', 'found']
         && data.title is string
@@ -111,7 +110,36 @@ service cloud.firestore {
           'held',
           'claimed',
           'returned'
-        ];
+        ]
+        && (
+          !('matchedItemId' in data)
+          || data.matchedItemId == null
+          || (
+            data.type == 'found'
+            && data.matchedItemId is string
+            && data.matchedItemId.matches('^[^/]+$')
+          )
+        );
+    }
+
+    // A linked report must point at another user's open lost report.
+    function hasValidLink(data) {
+      return !('matchedItemId' in data)
+        || data.matchedItemId == null
+        || (
+          exists(
+            /databases/$(database)/documents/items/$(data.matchedItemId)
+          )
+          && get(
+            /databases/$(database)/documents/items/$(data.matchedItemId)
+          ).data.type == 'lost'
+          && get(
+            /databases/$(database)/documents/items/$(data.matchedItemId)
+          ).data.status == 'open'
+          && get(
+            /databases/$(database)/documents/items/$(data.matchedItemId)
+          ).data.reporterId != request.auth.uid
+        );
     }
 
     // Restrict item status changes to supported workflows.
@@ -119,7 +147,11 @@ service cloud.firestore {
       return oldData.type == 'found'
         && (
           (
-            oldData.status in ['open', 'held']
+            oldData.status == 'open'
+            && newData.status == 'held'
+          )
+          || (
+            oldData.status == 'held'
             && newData.status == 'claimed'
           )
           || (
@@ -136,7 +168,8 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidItem(request.resource.data)
         && request.resource.data.reporterId == request.auth.uid
-        && request.resource.data.status == 'open';
+        && request.resource.data.status == 'open'
+        && hasValidLink(request.resource.data);
 
       allow update: if isCustodian()
         && isValidItem(request.resource.data)
@@ -195,7 +228,26 @@ service cloud.firestore {
         ).data.type == 'found'
         && get(
           /databases/$(database)/documents/items/$(itemId)
-        ).data.status in ['open', 'held'];
+        ).data.status in ['open', 'held']
+        && get(
+          /databases/$(database)/documents/items/$(itemId)
+        ).data.reporterId != request.auth.uid;
+    }
+
+    // Approval needs a received item that the same batch marks claimed.
+    function isApprovableItem(itemId) {
+      return exists(
+          /databases/$(database)/documents/items/$(itemId)
+        )
+        && get(
+          /databases/$(database)/documents/items/$(itemId)
+        ).data.type == 'found'
+        && get(
+          /databases/$(database)/documents/items/$(itemId)
+        ).data.status == 'held'
+        && getAfter(
+          /databases/$(database)/documents/items/$(itemId)
+        ).data.status == 'claimed';
     }
 
     // Prevent clients from impersonating another claimant.
@@ -215,7 +267,7 @@ service cloud.firestore {
           newData.status == 'rejected'
           || (
             newData.status == 'approved'
-            && isClaimableItem(oldData.itemId)
+            && isApprovableItem(oldData.itemId)
           )
         );
     }
@@ -228,7 +280,9 @@ service cloud.firestore {
           || isCustodian()
         );
 
+      // One claim per claimant and item, enforced by the document ID.
       allow create: if isSignedIn()
+        && claimId == request.resource.data.itemId + '_' + request.auth.uid
         && isValidClaim(request.resource.data)
         && request.resource.data.claimantId == request.auth.uid
         && request.resource.data.status == 'pending'
