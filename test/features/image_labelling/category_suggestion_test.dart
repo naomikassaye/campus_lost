@@ -8,7 +8,7 @@ DetectedLabel _label(String text, double confidence) =>
     DetectedLabel(text: text, confidence: confidence);
 
 void main() {
-  test('every category has at least one mapped label', () {
+  test('every category except Other has a mapped label', () {
     expect(
       labelCategories.values.toSet(),
       ItemCategory.values

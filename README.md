@@ -487,7 +487,7 @@ Document path: `items/{itemId}`
 | type | string: lost or found |
 | title | string |
 | description | string |
-| category | string: keys, ids, calculators or chargers |
+| category | string: keys, ids, calculators, chargers or other |
 | location | string |
 | handoverPoint | optional string or null |
 | imageUrl | optional string or null |

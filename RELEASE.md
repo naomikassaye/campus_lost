@@ -261,3 +261,18 @@ remain outstanding. Firestore enforcement of photo references and
 found-item photo requirements is deferred to F-N4.
 
 Repeat automated verification on the final integrated commit.
+
+### Item category compatibility
+
+PR #44 introduces the Other item category.
+
+Earlier application builds do not recognize the `other`
+category value. Encountering a report with this category
+may cause the Feed to display an unknown-category error.
+
+Testers should update to the latest application build before
+using the updated backend.
+
+The updated Firestore security rules must be deployed as
+part of the production release to permit Other-category
+reports.
