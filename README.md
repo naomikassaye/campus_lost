@@ -321,13 +321,16 @@ For local Android testing:
 1. Start the Authentication and Firestore emulators.
 2. Launch CampusLost using the development flavour.
 3. Register a synthetic student account through the application.
-4. For custodian testing, register another synthetic account and
-   assign its custodian role through the local Firestore Emulator UI.
-5. Sign in again to load the updated role.
+4. For custodian testing, register another synthetic account, then
+   grant it the `custodian` custom claim:
 
-Administrator role assignment is for authorized setup only.
-Ordinary application users cannot grant themselves custodian
-privileges through the client.
+       node tool/admin/set_custodian.mjs custodian@aau.edu.et
+
+5. Sign out and sign in again to receive the claim.
+
+The `role` field in the user profile grants no privileges. Ordinary
+users cannot set custom claims. For production, a project administrator
+follows the instructions at the top of `tool/admin/set_custodian.mjs`.
 
 Use disposable test credentials and never commit passwords.
 
@@ -465,9 +468,9 @@ Supported roles:
 - `student`
 - `custodian`
 
-Custodian privileges are assigned by an authorized administrator.
-Ordinary users must not be able to grant themselves
-custodian privileges.
+The profile `role` is display data only. Custodian privileges come from
+the `custodian: true` Firebase Authentication custom claim, set by an
+authorized administrator.
 
 
 ### Place service configuration
@@ -508,8 +511,12 @@ Document path: `claims/{claimId}`
 | status | string: pending, approved or rejected |
 | createdAt | timestamp |
 
-Item and claim document IDs are intended to supply the
-corresponding domain model IDs. Enum values are stored by name.
+Item and claim document IDs supply the domain model IDs. A claim ID is
+`{itemId}_{claimantId}`, so each user can claim an item once. Enum values
+are stored by name.
+
+Items move from `open` to `held` (custodian confirms receipt), then
+`claimed` (claim approved) and `returned`.
 
 ### Firestore Security Rules
 
@@ -518,22 +525,21 @@ Application-specific authorization rules are defined in
 
 The rules enforce:
 
-- Ownership of user profiles.
-- Student-only client registration.
-- Prevention of client-side role changes.
-- Authenticated item report reads.
-- Ownership of newly created reports.
+- Access only for `@aau.edu.et` accounts.
+- Ownership of user profiles and of newly created reports.
+- Custodian actions only with the `custodian` custom claim.
+- The `open`, `held`, `claimed`, `returned` item order.
+- Approval only for a held item, in the same batch that claims it.
+- One claim per user and item, never on the user's own report.
 - Claimant-only or custodian access to claim documents.
-- Custodian-only item and claim status changes.
-- Required document fields, field types and status values.
-- Prevention of unauthorized field modifications.
-- Default denial for unauthorized collections and operations.
+- Valid `matchedItemId` links to another user's open lost report.
+- Required fields, field types and status values.
+- Default denial for everything else.
 
 Students must query claims using their own claimant ID.
 Custodians may retrieve all claims.
 
-The rules have passed 58 local emulator security tests.
-Production deployment remains pending review.
+Run the rules tests below. Production deployment remains pending review.
 
 
 ## Project Structure
@@ -762,6 +768,20 @@ lines and 78.17% coverage. The clean-clone run recorded
 Subsequent changes in this PR are documentation only.
 Automated verification will be repeated on merged main
 before tagging.
+
+## Integration tests
+
+These run on an Android emulator against local services only. They delete
+all data in the local Auth and Firestore emulators.
+
+```bash
+firebase emulators:start --only auth,firestore,storage --project demo-campuslost
+node tool/campus_rest_server/server.mjs
+flutter test integration_test --flavor development -d emulator-5554
+```
+
+Run the first two commands in their own terminals. Shared helpers are in
+`integration_test/support/harness.dart`.
 
 ## Continuous integration
 
