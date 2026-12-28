@@ -6,6 +6,7 @@ import 'package:campus_lost/core/router/app_routes.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+import 'package:campus_lost/features/item_details/domain/place_repository.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/core/widgets/empty_view.dart';
@@ -27,6 +28,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   ReportType? _typeFilter;
   ItemCategory? _categoryFilter;
   ItemStatus? _statusFilter;
+  Campus? _campusFilter;
 
   @override
   void dispose() {
@@ -50,7 +52,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       final matchesStatus =
           _statusFilter == null || item.status == _statusFilter;
 
-      return matchesSearch && matchesType && matchesCategory && matchesStatus;
+      final matchesCampus =
+          _campusFilter == null ||
+          Campus.fromLocation(item.location) == _campusFilter;
+
+      return matchesSearch &&
+          matchesType &&
+          matchesCategory &&
+          matchesStatus &&
+          matchesCampus;
     }).toList();
   }
 
@@ -224,6 +234,27 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             ],
             onChanged: (value) {
               setState(() => _statusFilter = value);
+            },
+          ),
+          DropdownButton<Campus?>(
+            isExpanded: largeText,
+            itemHeight: largeText ? null : kMinInteractiveDimension,
+            value: _campusFilter,
+            hint: const Text('Campus'),
+            items: [
+              const DropdownMenuItem<Campus?>(
+                value: null,
+                child: Text('All campuses'),
+              ),
+              ...Campus.values.map(
+                (campus) => DropdownMenuItem<Campus?>(
+                  value: campus,
+                  child: Text(campus.label),
+                ),
+              ),
+            ],
+            onChanged: (value) {
+              setState(() => _campusFilter = value);
             },
           ),
         ],
