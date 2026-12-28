@@ -40,6 +40,8 @@ import 'package:campus_lost/features/auth/presentation/login_screen.dart';
 import '../helpers/report_draft_fakes.dart';
 import '../features/image_labelling/fakes.dart';
 
+import 'package:campus_lost/features/claim/domain/claim_status.dart';
+
 const student = AuthUser(
   id: 'user-1',
   fullName: 'Selam Kebede',
@@ -322,6 +324,67 @@ void main() {
 
                 expect(find.byType(AlertDialog), findsOneWidget);
 
+                await checkGuidelines(tester);
+              }
+              if (name == 'Review Claims') {
+                await reachControl(tester, 'Approve');
+                await tester.tap(find.text('Approve'));
+                await tester.pumpAndSettle();
+
+                await tester.pump(const Duration(seconds: 5));
+                await tester.pumpAndSettle();
+
+                await tester.tap(
+                  find.descendant(
+                    of: find.byType(SegmentedButton<ClaimStatus>),
+                    matching: find.text('Approved'),
+                  ),
+                );
+
+                await tester.pumpAndSettle();
+
+                await reachControl(tester, 'Mark item returned');
+                await checkGuidelines(tester);
+              }
+
+              if (name == 'My Activity') {
+                await reachControl(tester, 'My claims');
+
+                await reachControl(
+                  tester,
+                  'The keyring has a small silver tag with my initials.',
+                );
+
+                await checkGuidelines(tester);
+              }
+
+              if (name.startsWith('Profile')) {
+                await reachControl(tester, 'Clear cached data');
+
+                await tester.tap(find.text('Clear cached data'));
+                await tester.pumpAndSettle();
+
+                await reachControl(tester, 'Clear');
+                await reachControl(tester, 'Cancel');
+
+                final themeSelector = find.byType(SegmentedButton<ThemeMode>);
+
+                await Scrollable.ensureVisible(
+                  tester.element(themeSelector),
+                  alignment: 0.0,
+                );
+
+                await tester.pumpAndSettle();
+
+                expect(find.text('Clear').hitTestable(), findsOneWidget);
+                expect(find.text('Cancel').hitTestable(), findsOneWidget);
+
+                await checkGuidelines(tester);
+
+                await tester.tap(find.text('Cancel'));
+                await tester.pumpAndSettle();
+
+                await reachControl(tester, 'Sign out');
                 await checkGuidelines(tester);
               }
             } finally {

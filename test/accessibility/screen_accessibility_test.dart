@@ -17,6 +17,11 @@ import 'package:campus_lost/features/report_item/presentation/report_item_screen
 
 import '../helpers/report_draft_fakes.dart';
 
+final double _logicalWidth = const int.fromEnvironment(
+  'A11Y_WIDTH',
+  defaultValue: 412,
+).toDouble();
+
 class _SignedOutAuthRepository implements AuthRepository {
   @override
   Stream<AuthUser?> authStateChanges() => Stream.value(null);
@@ -52,12 +57,8 @@ Future<void> _pumpScreen(
   double textScale = 1.0,
   InMemoryItemRepository? itemRepository,
 }) async {
-  final logicalWidth = const int.fromEnvironment(
-    'A11Y_WIDTH',
-    defaultValue: 412,
-  ).toDouble();
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = Size(logicalWidth, 915);
+  tester.view.physicalSize = Size(_logicalWidth, 915);
 
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -91,7 +92,7 @@ Future<void> _pumpScreen(
   await tester.pumpAndSettle();
   final context = tester.element(find.byWidget(screen));
 
-  expect(MediaQuery.sizeOf(context), Size(logicalWidth, 915));
+  expect(MediaQuery.sizeOf(context), Size(_logicalWidth, 915));
 
   expect(
     MediaQuery.textScalerOf(context).scale(10),
@@ -235,7 +236,7 @@ void main() {
         await _pumpScreen(tester, const ReportItemScreen(), mode);
 
         // Tall window so no control is cut off.
-        tester.view.physicalSize = const Size(412, 1600);
+        tester.view.physicalSize = Size(_logicalWidth, 1600);
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Found Item'));
