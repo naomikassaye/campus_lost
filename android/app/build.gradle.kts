@@ -1,6 +1,22 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties()
+
+val keystorePropertiesFile = File(
+    System.getProperty("user.home"),
+    ".campuslost-signing/key.properties"
+)
+
+if (keystorePropertiesFile.isFile) {
+    keystorePropertiesFile.inputStream().use {
+        keystoreProperties.load(it)
+    }
 }
 
 android {
@@ -41,13 +57,28 @@ android {
         }
     }
 
-    buildTypes {
-        release {
-            // Temporary signing configuration.
-            // Replace with production signing in F-N4.
-            signingConfig = signingConfigs.getByName("debug")
+       signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = keystoreProperties.getProperty("storeFile")?.let {
+                file(it)
+            }
+            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    buildTypes {
+    release {
+        signingConfig = signingConfigs.getByName("release")
+    }
+}
 }
 
 kotlin {
