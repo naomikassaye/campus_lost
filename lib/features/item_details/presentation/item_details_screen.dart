@@ -14,11 +14,44 @@ import 'package:campus_lost/core/widgets/error_retry_view.dart';
 import 'package:campus_lost/core/widgets/loading_view.dart';
 
 import 'package:campus_lost/features/report_item/presentation/widgets/report_photo.dart';
+import 'package:campus_lost/features/report_item/presentation/providers/found_link_provider.dart';
 
 class ItemDetailsScreen extends ConsumerWidget {
   const ItemDetailsScreen({required this.itemId, super.key});
 
   final String itemId;
+
+  Future<void> _reportFound(
+    BuildContext context,
+    WidgetRef ref,
+    ItemReport item,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Did you find this item?'),
+        content: const Text(
+          'This starts a found report linked to it. '
+          'Any unsent report draft will be replaced.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    ref.read(foundLinkRequestProvider.notifier).set(item);
+    context.go(AppRoutes.report);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +73,12 @@ class ItemDetailsScreen extends ConsumerWidget {
 
           final canClaim =
               user != null && item.isClaimable && item.reporterId != user.id;
+
+          final canReportFound =
+              user != null &&
+              item.type == ReportType.lost &&
+              item.status == ItemStatus.open &&
+              item.reporterId != user.id;
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -79,6 +118,12 @@ class ItemDetailsScreen extends ConsumerWidget {
                     context.push(AppRoutes.claimForm(item.id));
                   },
                   child: const Text('Claim Item'),
+                ),
+              if (canReportFound)
+                FilledButton.icon(
+                  onPressed: () => _reportFound(context, ref, item),
+                  icon: const Icon(Icons.volunteer_activism_outlined),
+                  label: const Text('I found this'),
                 ),
             ],
           );

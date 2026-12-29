@@ -81,6 +81,7 @@ class DriftItemLocalDataSource implements ItemLocalDataSource {
       reporterId: row.reporterId,
       createdAt: row.createdAt,
       status: ItemStatus.values.byName(row.status),
+      matchedItemId: row.matchedItemId,
     );
   }
 
@@ -97,6 +98,7 @@ class DriftItemLocalDataSource implements ItemLocalDataSource {
       reporterId: item.reporterId,
       createdAt: item.createdAt,
       status: item.status.name,
+      matchedItemId: Value(item.matchedItemId),
     );
   }
 }

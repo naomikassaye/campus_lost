@@ -15,6 +15,7 @@ class FakeDraftStorage implements ReportDraftStorage {
     required String location,
     required String handoverPoint,
     String? imagePath,
+    String? matchedItemId,
   }) async {}
 
   @override

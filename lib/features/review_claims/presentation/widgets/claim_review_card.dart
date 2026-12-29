@@ -107,23 +107,27 @@ class ClaimReviewCard extends ConsumerWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  OutlinedButton(
-                    key: Key('reject-${claim.id}'),
-                    onPressed: isWorking ? null : () => _reject(context, ref),
-                    child: const Text('Reject'),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    key: Key('approve-${claim.id}'),
-                    onPressed: (isWorking || !canApprove)
-                        ? null
-                        : () => _approve(context, ref),
-                    child: const Text('Approve'),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      key: Key('reject-${claim.id}'),
+                      onPressed: isWorking ? null : () => _reject(context, ref),
+                      child: const Text('Reject'),
+                    ),
+                    FilledButton(
+                      key: Key('approve-${claim.id}'),
+                      onPressed: (isWorking || !canApprove)
+                          ? null
+                          : () => _approve(context, ref),
+                      child: const Text('Approve'),
+                    ),
+                  ],
+                ),
               ),
             ],
             if (canMarkReturned) ...[

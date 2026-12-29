@@ -338,7 +338,16 @@ test('ITEM: forged reporter ID is denied', async () => {
     ),
   );
 });
+test('ITEM: other category is accepted', async () => {
+  const db = signedIn('alice');
 
+  await assertSucceeds(
+    setDoc(
+      doc(db, 'items', 'new-other-item'),
+      item({ category: 'other' }),
+    ),
+  );
+});
 test('ITEM: invalid category is denied', async () => {
   const db = signedIn('alice');
 
@@ -1074,4 +1083,99 @@ test('APPROVAL: a pending claim for another item cannot win', async () => {
     }),
   );
   await assertNothingChanged();
+});
+
+// Linked found reports. item-lost belongs to finder.
+function linked(uid, matchedItemId, overrides = {}) {
+  return item({ reporterId: uid, matchedItemId, ...overrides });
+}
+
+function createReport(uid, data) {
+  return setDoc(doc(signedIn(uid), 'items', 'new-report'), data);
+}
+
+async function closeLostItem() {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'items', 'item-lost'), {
+      status: 'returned',
+    });
+  });
+}
+
+test('MATCH: finder links an open lost item', async () => {
+  await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
+});
+
+test('MATCH: unlinked report is allowed', async () => {
+  await assertSucceeds(createReport('bob', item({ reporterId: 'bob' })));
+});
+
+test('MATCH: missing target is denied', async () => {
+  await assertFails(createReport('bob', linked('bob', 'no-such-item')));
+});
+
+test('MATCH: found target is denied', async () => {
+  await assertFails(createReport('bob', linked('bob', 'item-open')));
+});
+
+test('MATCH: closed lost target is denied', async () => {
+  await closeLostItem();
+  await assertFails(createReport('bob', linked('bob', 'item-lost')));
+});
+
+test('MATCH: linking your own lost item is denied', async () => {
+  await assertFails(createReport('finder', linked('finder', 'item-lost')));
+});
+
+test('MATCH: a lost report cannot carry a link', async () => {
+  await assertFails(
+    createReport('bob', linked('bob', 'item-lost', { type: 'lost' })),
+  );
+});
+
+test('MATCH: a path or non-text link is denied', async () => {
+  await assertFails(createReport('bob', linked('bob', 'items/item-lost')));
+  await assertFails(createReport('bob', linked('bob', 7)));
+});
+
+test('MATCH: a linked report goes through receipt, approval and return', async () => {
+  await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
+  await closeLostItem();
+  await assertSucceeds(
+    newClaim(signedIn('alice'), claim({ itemId: 'new-report' })),
+  );
+  const db = signedIn('custodian');
+  const ref = doc(db, 'items', 'new-report');
+
+  await assertSucceeds(updateDoc(ref, { status: 'held' }));
+  await assertSucceeds(approval(db, 'new-report_alice', 'new-report'));
+  await assertSucceeds(updateDoc(ref, { status: 'returned' }));
+});
+
+test('MATCH: the link cannot be added or changed later', async () => {
+  await assertFails(
+    updateDoc(doc(signedIn('bob'), 'items', 'item-open'), {
+      matchedItemId: 'item-lost',
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(signedIn('custodian'), 'items', 'item-open'), {
+      status: 'claimed',
+      matchedItemId: 'item-lost',
+    }),
+  );
+});
+
+test('MATCH: an existing link cannot be changed or removed', async () => {
+  await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
+
+  for (const uid of ['bob', 'custodian']) {
+    const ref = doc(signedIn(uid), 'items', 'new-report');
+
+    for (const matchedItemId of ['item-open', deleteField()]) {
+      await assertFails(
+        updateDoc(ref, { status: 'claimed', matchedItemId }),
+      );
+    }
+  }
 });

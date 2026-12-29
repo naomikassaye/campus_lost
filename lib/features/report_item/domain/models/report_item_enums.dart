@@ -15,7 +15,8 @@ enum ItemCategory {
   keys('Keys'),
   ids('IDs'),
   calculators('Calculators'),
-  chargers('Chargers');
+  chargers('Chargers'),
+  other('Other');
 
   const ItemCategory(this.label);
 

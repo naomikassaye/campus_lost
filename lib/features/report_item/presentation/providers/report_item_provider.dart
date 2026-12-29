@@ -6,6 +6,7 @@ import 'package:campus_lost/core/firebase/firebase_enabled_provider.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
 import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
 import 'package:campus_lost/features/report_item/data/local/pending_submission_store.dart';
 import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
@@ -145,14 +146,18 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       // Anything entered while the draft was loading wins.
       String keep(String typed, String saved) => typed.isEmpty ? saved : typed;
       final edited = _pendingSave != null;
+      final type = _typeTouched ? state.reportType : reportType;
 
       state = state.copyWith(
-        reportType: _typeTouched ? state.reportType : reportType,
+        reportType: type,
         title: keep(state.title, draft.title),
         description: keep(state.description, draft.description),
         category: state.category ?? category,
         location: keep(state.location, draft.location),
         handoverPoint: keep(state.handoverPoint, draft.handoverPoint),
+        matchedItemId: type == ReportType.found
+            ? state.matchedItemId ?? draft.matchedItemId
+            : null,
         selectedImage: state.selectedImage ?? selectedImage,
         imageError: photoIsMissing && state.selectedImage == null
             ? 'Your saved photo is missing. Please select it again.'
@@ -182,6 +187,7 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         location: current.location,
         handoverPoint: current.handoverPoint,
         imagePath: current.selectedImage?.path,
+        matchedItemId: current.matchedItemId,
       );
     });
   }
@@ -226,7 +232,35 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
     state = state.copyWith(
       reportType: type,
       handoverPoint: type == ReportType.lost ? '' : state.handoverPoint,
+      matchedItemId: type == ReportType.lost ? null : state.matchedItemId,
     );
+    _scheduleSave();
+  }
+
+  /// Replaces the draft with a found report linked to [lost].
+  /// Returns false if the old draft could not be removed.
+  Future<bool> startFoundReport(ItemReport lost) async {
+    if (state.isSubmitting || state.isPickingImage) return false;
+
+    await _restoring;
+    if (!ref.mounted || !await discardDraft() || !ref.mounted) return false;
+
+    _typeTouched = true;
+    state = ReportItemState(
+      reportType: ReportType.found,
+      title: lost.title,
+      category: lost.category,
+      location: lost.location,
+      matchedItemId: lost.id,
+      formRevision: state.formRevision + 1,
+    );
+
+    return saveDraftNow();
+  }
+
+  void removeLink() {
+    if (state.isSubmitting) return;
+    state = state.copyWith(matchedItemId: null);
     _scheduleSave();
   }
 
@@ -517,6 +551,9 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         handoverPoint: report.reportType == ReportType.found
             ? report.handoverPoint.trim()
             : null,
+        matchedItemId: report.reportType == ReportType.found
+            ? report.matchedItemId
+            : null,
         reporterId: user.id,
         createdAt: DateTime.fromMillisecondsSinceEpoch(
           DateTime.now().millisecondsSinceEpoch,
@@ -526,9 +563,6 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       // Keep the draft in case the submission fails.
       await saveDraftNow();
       if (!ref.mounted) return null;
-
-      final clearDraft = draftCleaner();
-      final pendingStore = ref.read(pendingSubmissionStoreProvider);
       final fingerprint = jsonEncode([
         item.type.name,
         item.title,
@@ -537,8 +571,40 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
         item.location,
         item.handoverPoint,
         report.selectedImage?.path,
+        if (item.matchedItemId != null) item.matchedItemId,
       ]);
 
+      final linkedId = item.matchedItemId;
+      if (linkedId != null) {
+        // Ask the server, not the cache, so an old status is not trusted.
+        final remote = ref.read(remoteItemRepositoryProvider);
+        final lost = await remote.getById(linkedId);
+        if (!ref.mounted) return null;
+
+        if (lost == null ||
+            lost.type != ReportType.lost ||
+            lost.status != ItemStatus.open ||
+            lost.reporterId == user.id) {
+          // An earlier try may have saved it before the reply was lost.
+          final earlier =
+              _pending ??
+              await ref.read(pendingSubmissionStoreProvider).load(user.id);
+          // Only an unchanged retry may skip the check.
+          final saved = earlier == null || earlier.fingerprint != fingerprint
+              ? null
+              : await remote.getById(earlier.id);
+          if (!ref.mounted) return null;
+
+          if (saved == null ||
+              saved.reporterId != user.id ||
+              saved.matchedItemId != linkedId) {
+            return 'This lost item can no longer be linked. '
+                'Tap Remove to submit without the link.';
+          }
+        }
+      }
+      final clearDraft = draftCleaner();
+      final pendingStore = ref.read(pendingSubmissionStoreProvider);
       var pending = _pending;
       if (pending == null) {
         try {

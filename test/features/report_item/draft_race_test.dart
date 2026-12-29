@@ -39,6 +39,7 @@ class GatedStorage extends InMemoryReportDraftStorage {
     required String location,
     required String handoverPoint,
     String? imagePath,
+    String? matchedItemId,
   }) async {
     await saveGate?.future;
     await super.save(
@@ -49,6 +50,7 @@ class GatedStorage extends InMemoryReportDraftStorage {
       location: location,
       handoverPoint: handoverPoint,
       imagePath: imagePath,
+      matchedItemId: matchedItemId,
     );
   }
 

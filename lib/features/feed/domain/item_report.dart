@@ -19,6 +19,9 @@ abstract class ItemReport with _$ItemReport {
     required String reporterId,
     required DateTime createdAt,
     @Default(ItemStatus.open) ItemStatus status,
+
+    /// On a found report, the ID of the lost report it was linked to.
+    String? matchedItemId,
   }) = _ItemReport;
 }
 

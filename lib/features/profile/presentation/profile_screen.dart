@@ -136,6 +136,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Text('Appearance', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
             SegmentedButton<ThemeMode>(
+              direction:
+                  MediaQuery.sizeOf(context).width <= 480 &&
+                      MediaQuery.textScalerOf(context).scale(14) >= 21
+                  ? Axis.vertical
+                  : Axis.horizontal,
               segments: const [
                 ButtonSegment(
                   value: ThemeMode.system,
@@ -180,20 +185,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             'Clear cached data? Recent items will be removed.',
                           ),
                           const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    setState(() => _confirmingClear = false),
-                                child: const Text('Cancel'),
-                              ),
-                              const SizedBox(width: 8),
-                              FilledButton(
-                                onPressed: _confirmClearCache,
-                                child: const Text('Clear'),
-                              ),
-                            ],
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                TextButton(
+                                  onPressed: () =>
+                                      setState(() => _confirmingClear = false),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  onPressed: _confirmClearCache,
+                                  child: const Text('Clear'),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
