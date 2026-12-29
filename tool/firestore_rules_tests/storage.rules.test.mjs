@@ -28,7 +28,9 @@ beforeEach(async () => {
 after(async () => env?.cleanup());
 
 function object(uid, objectPath = path) {
-  const context = uid ? env.authenticatedContext(uid) : env.unauthenticatedContext();
+  const context = uid
+    ? env.authenticatedContext(uid, { email: `${uid}@aau.edu.et` })
+    : env.unauthenticatedContext();
   return ref(context.storage(bucket), objectPath);
 }
 
@@ -58,4 +60,14 @@ test('objects cannot be overwritten or listed; only owner can delete', async () 
   await assertFails(listAll(object('owner', 'item-photos/owner')));
   await assertFails(deleteObject(object('other')));
   await assertSucceeds(deleteObject(object('owner')));
+});
+
+test('a non-university account cannot upload, read or delete', async () => {
+  await assertSucceeds(uploadBytes(object('owner'), jpeg, metadata));
+  const outsider = ref(
+    env.authenticatedContext('owner', { email: 'owner@example.com' }).storage(bucket),
+    path,
+  );
+  await assertFails(getBytes(outsider, 1024));
+  await assertFails(deleteObject(outsider));
 });
