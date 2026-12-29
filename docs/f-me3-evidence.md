@@ -28,7 +28,7 @@
 | CacheMaintenance | Combined, SharedPreferences | Yes | Yes | - |
 | CacheMaintenance | InMemory | Yes | None | No natural failure path |
 | PlaceRepository | Nominatim (REST) | Yes | Yes | - |
-| ReportPhotoRepository | Firebase | Gap | Yes | Success paths, upload failures |
+| ReportPhotoRepository | Firebase | Yes | Yes | Direct download and delete success coverage not included |
 | ReportPhotoRepository | InMemory | Yes | Yes | - |
 | ReportDraftStorage | Drift | Yes | Yes | - |
 | PendingSubmissionStore | SharedPreferences | Yes | Yes | Failed write |
@@ -89,5 +89,5 @@ Re-run after merging `feat/final-offline-drafts` (F-Me2 review fixes and latest 
 
 - Code commit: b6d20b1.
 - `flutter analyze --fatal-infos`: no issues.
-- `flutter test --coverage`: 477 tests passed.
-- Raw line coverage: 76.50% (2725/3562).
+- `flutter test --coverage`: 479 tests passed.
+- Raw line coverage: 76.84% (2737/3562).
