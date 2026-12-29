@@ -115,6 +115,9 @@ class FirestoreClaimRepository implements ClaimRepository {
     }
     batch.update(claimRef, {'status': ClaimStatus.approved.name});
     batch.update(itemRef, {'status': ItemStatus.claimed.name});
+    batch.set(_firestore.collection('approvals').doc(claim.itemId), {
+      'claimId': claimId,
+    });
     await batch.commit();
 
     return claim.copyWith(status: ClaimStatus.approved);

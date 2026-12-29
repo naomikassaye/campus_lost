@@ -170,6 +170,11 @@ void main() {
               .data()!['status'],
           ItemStatus.claimed.name,
         );
+        expect(
+          (await firestore.collection('approvals').doc('item-1').get())
+              .data()!['claimId'],
+          target.id,
+        );
       },
     );
 

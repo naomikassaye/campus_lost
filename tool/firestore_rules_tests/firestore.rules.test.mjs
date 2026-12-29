@@ -92,6 +92,7 @@ function approval(db, claimId = 'claim-alice', itemId = 'item-held') {
   const batch = writeBatch(db);
   batch.update(doc(db, 'claims', claimId), { status: 'approved' });
   batch.update(doc(db, 'items', itemId), { status: 'claimed' });
+  batch.set(doc(db, 'approvals', itemId), { claimId });
   return batch.commit();
 }
 
@@ -416,13 +417,11 @@ test('ITEM: student cannot confirm receipt', async () => {
   );
 });
 
-test('ITEM: custodian can mark held item claimed', async () => {
+test('ITEM: a held item cannot be claimed without an approval', async () => {
   const db = signedIn('custodian');
 
-  await assertSucceeds(
-    updateDoc(doc(db, 'items', 'item-held'), {
-      status: 'claimed',
-    }),
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-held'), { status: 'claimed' }),
   );
 });
 
@@ -774,12 +773,9 @@ test('CLAIM: student cannot delete own claim', async () => {
 
 test('CLAIM: approval after item is claimed is denied', async () => {
   const db = signedIn('custodian');
+  await assertSucceeds(approval(db));
 
-  await assertSucceeds(
-    updateDoc(doc(db, 'items', 'item-held'), { status: 'claimed' }),
-  );
-
-  await assertFails(approval(db));
+  await assertFails(approval(db, 'claim-bob'));
 });
 
 test('SECURITY: unauthenticated item update is denied', async () => {
@@ -832,6 +828,8 @@ test('REVIEW: atomic claim approval succeeds', async () => {
     status: 'claimed',
   });
 
+  batch.set(doc(db, 'approvals', 'item-held'), { claimId: 'claim-alice' });
+
   await assertSucceeds(batch.commit());
 
   const first = await getDocFromServer(
@@ -862,6 +860,8 @@ test('REVIEW: failed approval leaves all records unchanged', async () => {
   batch.update(doc(db, 'items', 'item-held'), {
     status: 'returned',
   });
+
+  batch.set(doc(db, 'approvals', 'item-held'), { claimId: 'claim-alice' });
 
   await assertFails(batch.commit());
 
@@ -993,54 +993,85 @@ test('CLAIM: the reporter cannot claim their own report', async () => {
 });
 
 // --------------------------------------------------
-// Linked found reports (matchedItemId)
+// One winning claim per item
 // --------------------------------------------------
 
-async function seedLost(overrides = {}) {
+// Reads with rules disabled, so the check sees the real stored state.
+async function assertNothingChanged() {
   await env.withSecurityRulesDisabled(async (context) => {
-    await setDoc(
-      doc(context.firestore(), 'items', 'wanted'),
-      item({
-        type: 'lost',
-        handoverPoint: null,
-        reporterId: 'bob',
-        ...overrides,
-      }),
-    );
+    const db = context.firestore();
+    const read = (name, id) => getDocFromServer(doc(db, name, id));
+
+    assert.equal((await read('items', 'item-held')).data().status, 'held');
+    assert.equal((await read('claims', 'claim-alice')).data().status, 'pending');
+    assert.equal((await read('claims', 'claim-bob')).data().status, 'pending');
+    assert.equal((await read('approvals', 'item-held')).exists(), false);
   });
 }
 
-function linked(db, overrides = {}) {
-  return setDoc(
-    doc(db, 'items', 'linked'),
-    item({ matchedItemId: 'wanted', ...overrides }),
-  );
+// Builds a batch from any mix of the three approval writes.
+function commit(db, { item: claimItem, claims = [], winner }) {
+  const batch = writeBatch(db);
+  if (claimItem) {
+    batch.update(doc(db, 'items', 'item-held'), { status: 'claimed' });
+  }
+  for (const id of claims) {
+    batch.update(doc(db, 'claims', id), { status: 'approved' });
+  }
+  if (winner) {
+    batch.set(doc(db, 'approvals', 'item-held'), { claimId: winner });
+  }
+  return batch.commit();
 }
 
-test('LINK: a found report may link another users open lost report', async () => {
-  await seedLost();
+for (const [name, writes] of [
+  ['claiming an item with no approved claim', { item: true }],
+  ['a winner record without approving the claim', { item: true, winner: 'claim-alice' }],
+  ['approving without the winner record', { item: true, claims: ['claim-alice'] }],
+  ['approving without claiming the item', { claims: ['claim-alice'], winner: 'claim-alice' }],
+  ['approving two claims in one batch', { item: true, claims: ['claim-alice', 'claim-bob'], winner: 'claim-alice' }],
+  ['a winner that is not the approved claim', { item: true, claims: ['claim-alice'], winner: 'claim-bob' }],
+]) {
+  test(`APPROVAL: ${name} is denied and changes nothing`, async () => {
+    await assertFails(commit(signedIn('custodian'), writes));
+    await assertNothingChanged();
+  });
+}
 
-  await assertSucceeds(linked(signedIn('alice')));
+test('APPROVAL: the winner record cannot be replaced', async () => {
+  const db = signedIn('custodian');
+  await assertSucceeds(approval(db));
+
+  await assertFails(
+    setDoc(doc(db, 'approvals', 'item-held'), { claimId: 'claim-bob' }),
+  );
+  await assertFails(deleteDoc(doc(db, 'approvals', 'item-held')));
 });
 
-test('LINK: a missing target is denied', async () => {
-  await assertFails(linked(signedIn('alice')));
+test('APPROVAL: students cannot read or write the winner record', async () => {
+  await assertSucceeds(approval(signedIn('custodian')));
+  const db = signedIn('alice');
+
+  await assertFails(getDocFromServer(doc(db, 'approvals', 'item-held')));
+  await assertFails(
+    setDoc(doc(db, 'approvals', 'item-open'), { claimId: 'claim-alice' }),
+  );
 });
 
-test('LINK: linking your own lost report is denied', async () => {
-  await seedLost({ reporterId: 'alice' });
+test('APPROVAL: a pending claim for another item cannot win', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(
+      doc(context.firestore(), 'claims', 'claim-elsewhere'),
+      claim({ itemId: 'item-open' }),
+    );
+  });
 
-  await assertFails(linked(signedIn('alice')));
-});
-
-test('LINK: a found target is denied', async () => {
-  await seedLost({ type: 'found' });
-
-  await assertFails(linked(signedIn('alice')));
-});
-
-test('LINK: a lost report cannot carry a link', async () => {
-  await seedLost();
-
-  await assertFails(linked(signedIn('alice'), { type: 'lost' }));
+  await assertFails(
+    commit(signedIn('custodian'), {
+      item: true,
+      claims: ['claim-elsewhere'],
+      winner: 'claim-elsewhere',
+    }),
+  );
+  await assertNothingChanged();
 });

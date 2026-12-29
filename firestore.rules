@@ -4,7 +4,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Authentication helpers. Only university accounts may use the app.
+    // Authentication helpers. The address must be in the university domain.
+    // This checks its format, not that the user owns the mailbox.
     function isSignedIn() {
       return request.auth != null
         && request.auth.token.email is string
@@ -88,7 +89,8 @@ service cloud.firestore {
           'keys',
           'ids',
           'calculators',
-          'chargers'
+          'chargers',
+          'other'
         ]
         && data.location is string
         && data.location.size() > 0
@@ -102,15 +104,6 @@ service cloud.firestore {
           || data.imageUrl == null
           || data.imageUrl is string
         )
-        && data.reporterId is string
-        && data.reporterId.size() > 0
-        && data.createdAt is timestamp
-        && data.status in [
-          'open',
-          'held',
-          'claimed',
-          'returned'
-        ]
         && (
           !('matchedItemId' in data)
           || data.matchedItemId == null
@@ -119,26 +112,31 @@ service cloud.firestore {
             && data.matchedItemId is string
             && data.matchedItemId.matches('^[^/]+$')
           )
-        );
+        )
+        && data.reporterId is string
+        && data.reporterId.size() > 0
+        && data.createdAt is timestamp
+        && data.status in [
+          'open',
+          'held',
+          'claimed',
+          'returned'
+        ];
     }
 
-    // A linked report must point at another user's open lost report.
-    function hasValidLink(data) {
+    // A link must point to someone else's open lost report.
+    // Checked on creation only, so later status changes still work.
+    function isValidMatch(data) {
       return !('matchedItemId' in data)
         || data.matchedItemId == null
         || (
-          exists(
-            /databases/$(database)/documents/items/$(data.matchedItemId)
-          )
-          && get(
-            /databases/$(database)/documents/items/$(data.matchedItemId)
-          ).data.type == 'lost'
-          && get(
-            /databases/$(database)/documents/items/$(data.matchedItemId)
-          ).data.status == 'open'
-          && get(
-            /databases/$(database)/documents/items/$(data.matchedItemId)
-          ).data.reporterId != request.auth.uid
+          exists(/databases/$(database)/documents/items/$(data.matchedItemId))
+          && get(/databases/$(database)/documents/items/$(data.matchedItemId))
+            .data.type == 'lost'
+          && get(/databases/$(database)/documents/items/$(data.matchedItemId))
+            .data.status == 'open'
+          && get(/databases/$(database)/documents/items/$(data.matchedItemId))
+            .data.reporterId != request.auth.uid
         );
     }
 
@@ -169,7 +167,7 @@ service cloud.firestore {
         && isValidItem(request.resource.data)
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.status == 'open'
-        && hasValidLink(request.resource.data);
+        && isValidMatch(request.resource.data);
 
       allow update: if isCustodian()
         && isValidItem(request.resource.data)
@@ -178,6 +176,13 @@ service cloud.firestore {
         && isValidItemTransition(
           resource.data,
           request.resource.data
+        )
+        && (
+          request.resource.data.status != 'claimed'
+          || isApprovedInThisBatch(
+            itemId,
+            getAfter(approvalPath(itemId)).data.claimId
+          )
         );
 
       allow delete: if false;
@@ -234,20 +239,30 @@ service cloud.firestore {
         ).data.reporterId != request.auth.uid;
     }
 
-    // Approval needs a received item that the same batch marks claimed.
-    function isApprovableItem(itemId) {
-      return exists(
-          /databases/$(database)/documents/items/$(itemId)
-        )
-        && get(
-          /databases/$(database)/documents/items/$(itemId)
-        ).data.type == 'found'
-        && get(
-          /databases/$(database)/documents/items/$(itemId)
-        ).data.status == 'held'
-        && getAfter(
-          /databases/$(database)/documents/items/$(itemId)
-        ).data.status == 'claimed';
+    // One custodian-only record per item names the single winning claim.
+    // It can never be rewritten, so an item cannot have two winners.
+    function approvalPath(itemId) {
+      return /databases/$(database)/documents/approvals/$(itemId);
+    }
+
+    function itemPath(itemId) {
+      return /databases/$(database)/documents/items/$(itemId);
+    }
+
+    function claimPath(claimId) {
+      return /databases/$(database)/documents/claims/$(claimId);
+    }
+
+    // True when this batch approves exactly this claim and claims its item.
+    function isApprovedInThisBatch(itemId, claimId) {
+      return !exists(approvalPath(itemId))
+        && getAfter(approvalPath(itemId)).data.claimId == claimId
+        && get(claimPath(claimId)).data.itemId == itemId
+        && get(claimPath(claimId)).data.status == 'pending'
+        && getAfter(claimPath(claimId)).data.status == 'approved'
+        && get(itemPath(itemId)).data.type == 'found'
+        && get(itemPath(itemId)).data.status == 'held'
+        && getAfter(itemPath(itemId)).data.status == 'claimed';
     }
 
     // Prevent clients from impersonating another claimant.
@@ -261,13 +276,13 @@ service cloud.firestore {
     }
 
     // A pending claim may be approved or rejected.
-    function isValidClaimTransition(oldData, newData) {
+    function isValidClaimTransition(claimId, oldData, newData) {
       return oldData.status == 'pending'
         && (
           newData.status == 'rejected'
           || (
             newData.status == 'approved'
-            && isApprovableItem(oldData.itemId)
+            && isApprovedInThisBatch(oldData.itemId, claimId)
           )
         );
     }
@@ -294,11 +309,21 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data)
           .affectedKeys().hasOnly(['status'])
         && isValidClaimTransition(
+          claimId,
           resource.data,
           request.resource.data
         );
 
       allow delete: if false;
+    }
+
+    match /approvals/{itemId} {
+      allow get: if isCustodian();
+      allow list, update, delete: if false;
+      allow create: if isCustodian()
+        && request.resource.data.keys().hasOnly(['claimId'])
+        && request.resource.data.claimId is string
+        && isApprovedInThisBatch(itemId, request.resource.data.claimId);
     }
 
     // Public lookup service address. Edited only in the Firebase console.
