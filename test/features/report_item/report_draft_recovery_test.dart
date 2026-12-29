@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
+import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 
 import '../../helpers/report_draft_fakes.dart';
 
@@ -68,4 +69,35 @@ void main() {
     expect((await drafts.load())?.title, 'Blue bag');
     await upgraded.close();
   });
+  test('a draft restores the Other category', () async {
+    final container = ProviderContainer(
+      overrides: [
+        reportDraftLocalDataSourceProvider.overrideWithValue(_DraftWithOther()),
+        reportDraftImageStorageProvider.overrideWithValue(
+          FakeDraftImageStorage(),
+        ),
+      ],
+    );
+
+    addTearDown(container.dispose);
+
+    container.listen(reportItemProvider, (_, _) {});
+    await pumpEventQueue();
+
+    expect(container.read(reportItemProvider).category, ItemCategory.other);
+  });
+}
+
+class _DraftWithOther extends FakeDraftStorage {
+  @override
+  Future<ReportDraftRow?> load() async => const ReportDraftRow(
+    id: 'user-1',
+    reportType: 'lost',
+    title: 'Umbrella',
+    description: 'Blue umbrella',
+    category: 'other',
+    location: '4 Kilo',
+    handoverPoint: '',
+    updatedAt: 0,
+  );
 }

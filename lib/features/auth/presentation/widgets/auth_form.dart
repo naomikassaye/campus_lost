@@ -137,6 +137,9 @@ class _AuthFormState extends ConsumerState<AuthForm> {
           obscureText: _obscurePassword,
           decoration: InputDecoration(
             labelText: 'Password',
+            helperText: isRegister ? 'At least 8 characters.' : null,
+            helperMaxLines: 2,
+            errorMaxLines: 3,
             prefixIcon: const Icon(Icons.lock_outline),
             errorText: _passwordError,
             suffixIcon: IconButton(
