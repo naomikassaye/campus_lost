@@ -401,6 +401,45 @@ The updated Firestore security rules must be deployed as
 part of the production release to permit Other-category
 reports.
 
+### Firestore photo-reference enforcement
+
+On 29 December 2026, Firestore security rules were strengthened
+to validate photo references when creating item reports.
+
+The rules enforce the following requirements:
+
+- New Found reports require a valid photo reference.
+- Lost reports may be submitted without a photo.
+- Supplied photo references must follow the application's
+  Storage path format.
+- Photo references must belong to the authenticated reporter.
+- Empty, malformed, external and other-user photo references
+  are rejected.
+- Existing legitimate custodian status transitions remain
+  supported for legacy reports without photos.
+
+Ten additional regression tests were introduced, and the
+existing test fixtures were updated.
+
+| Verification | Result |
+| --- | --- |
+| Firestore security rules tests | 86 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Existing claim workflows | Passed |
+| Existing linked-report workflows | Passed |
+| Legacy report status transition | Passed |
+
+Verification was performed using the isolated
+`demo-campuslost` Firestore emulator.
+
+These rules validate photo-reference structure and ownership.
+They do not establish that the referenced Storage object
+exists.
+
+Production deployment and verification on the final integrated
+revision remain pending.
+
 ### Remaining verification
 
 - Complete final integration and regression testing.
