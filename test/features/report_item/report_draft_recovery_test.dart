@@ -52,7 +52,9 @@ void main() {
     final file = File('${directory.path}/db.sqlite');
 
     final old = AppDatabase.forFile(file);
-    await old.customStatement('DROP TABLE report_drafts');
+    await old.customStatement(
+      'ALTER TABLE cached_items DROP COLUMN matched_item_id',
+    );
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();
 

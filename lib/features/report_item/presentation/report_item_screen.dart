@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:campus_lost/features/report_item/presentation/providers/found_link_provider.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/draft_actions.dart';
 import 'package:campus_lost/features/report_item/presentation/widgets/handover_point_field.dart';
@@ -38,6 +39,24 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
     });
   }
 
+  Future<void> _useLinkRequest() async {
+    if (!mounted) return;
+
+    final lost = ref.read(foundLinkRequestProvider);
+    if (lost == null) return;
+    ref.read(foundLinkRequestProvider.notifier).set(null);
+
+    final started = await ref
+        .read(reportItemProvider.notifier)
+        .startFoundReport(lost);
+
+    if (!mounted || started) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not start the report. Try again.')),
+    );
+  }
+
   Future<void> _submitReport() async {
     final report = ref.read(reportItemProvider);
 
@@ -72,6 +91,14 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
       reportItemProvider.select((state) => state.isSubmitting),
     );
 
+    final isLinked = ref.watch(
+      reportItemProvider.select((state) => state.matchedItemId != null),
+    );
+
+    if (ref.watch(foundLinkRequestProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _useLinkRequest());
+    }
+
     // Recreate the Form when the provider is reset.
     if (formRevision != _lastFormRevision) {
       _lastFormRevision = formRevision;
@@ -94,6 +121,32 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
                 ),
               ),
               const SizedBox(height: 24),
+              if (isLinked)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.link),
+                            SizedBox(width: 12),
+                            Expanded(child: Text('Linked to a lost report')),
+                          ],
+                        ),
+                        TextButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () => ref
+                                    .read(reportItemProvider.notifier)
+                                    .removeLink(),
+                          child: const Text('Remove'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               AbsorbPointer(
                 absorbing: isSubmitting,
                 child: const ReportTypeSelector(),

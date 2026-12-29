@@ -335,6 +335,16 @@ Android uses Firebase-backed repositories when Firebase is
 initialized. Other platforms retain the mock-backed development
 workflow.
 
+## Story 4 device test
+
+This test needs an Android emulator or phone. From the project root:
+
+```bash
+firebase emulators:exec --project demo-campuslost --only auth,firestore,storage "flutter test integration_test/found_match_test.dart --flavor development"
+```
+
+On a physical phone, first run `adb reverse` for ports 9099, 8081 and 9199, and add `--dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1` to the `flutter test` command.
+
 ## REST Integration
 
 CampusLost uses OpenStreetMap Nominatim to provide approximate campus locations on the Item Details screen supporting user story 5.
@@ -494,6 +504,9 @@ Document path: `items/{itemId}`
 | reporterId | string: Firebase Authentication UID |
 | createdAt | timestamp |
 | status | string: open, held, claimed or returned |
+| matchedItemId | optional string: on a found report, the ID of the lost report it was linked to |
+
+`matchedItemId` can only be set when a found report is created, and only to an open lost report by another user. It cannot be changed or removed afterwards. The owner of the lost report sees a "Possible match" badge in My Activity (pull down to refresh).
 
 ### Claim requests
 

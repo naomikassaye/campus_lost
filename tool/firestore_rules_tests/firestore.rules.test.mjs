@@ -16,6 +16,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   writeBatch,
@@ -948,4 +949,94 @@ test('CONFIG: listing the collection is denied', async () => {
   await assertFails(
     getDocsFromServer(collection(signedIn('custodian'), 'config')),
   );
+});
+
+// Linked found reports. item-lost belongs to alice.
+function linked(uid, matchedItemId, overrides = {}) {
+  return item({ reporterId: uid, matchedItemId, ...overrides });
+}
+
+function createReport(uid, data) {
+  return setDoc(doc(signedIn(uid), 'items', 'new-report'), data);
+}
+
+async function closeLostItem() {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'items', 'item-lost'), {
+      status: 'returned',
+    });
+  });
+}
+
+test('MATCH: finder links an open lost item', async () => {
+  await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
+});
+
+test('MATCH: unlinked report is allowed', async () => {
+  await assertSucceeds(createReport('bob', item({ reporterId: 'bob' })));
+});
+
+test('MATCH: missing target is denied', async () => {
+  await assertFails(createReport('bob', linked('bob', 'no-such-item')));
+});
+
+test('MATCH: found target is denied', async () => {
+  await assertFails(createReport('bob', linked('bob', 'item-open')));
+});
+
+test('MATCH: closed lost target is denied', async () => {
+  await closeLostItem();
+  await assertFails(createReport('bob', linked('bob', 'item-lost')));
+});
+
+test('MATCH: linking your own lost item is denied', async () => {
+  await assertFails(createReport('alice', linked('alice', 'item-lost')));
+});
+
+test('MATCH: a lost report cannot carry a link', async () => {
+  await assertFails(
+    createReport('bob', linked('bob', 'item-lost', { type: 'lost' })),
+  );
+});
+
+test('MATCH: a path or non-text link is denied', async () => {
+  await assertFails(createReport('bob', linked('bob', 'items/item-lost')));
+  await assertFails(createReport('bob', linked('bob', 7)));
+});
+
+test('MATCH: custodian moves a linked report to claimed and returned', async () => {
+  await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
+  await closeLostItem();
+  const ref = doc(signedIn('custodian'), 'items', 'new-report');
+
+  await assertSucceeds(updateDoc(ref, { status: 'claimed' }));
+  await assertSucceeds(updateDoc(ref, { status: 'returned' }));
+});
+
+test('MATCH: the link cannot be added or changed later', async () => {
+  await assertFails(
+    updateDoc(doc(signedIn('bob'), 'items', 'item-open'), {
+      matchedItemId: 'item-lost',
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(signedIn('custodian'), 'items', 'item-open'), {
+      status: 'claimed',
+      matchedItemId: 'item-lost',
+    }),
+  );
+});
+
+test('MATCH: an existing link cannot be changed or removed', async () => {
+  await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
+
+  for (const uid of ['bob', 'custodian']) {
+    const ref = doc(signedIn(uid), 'items', 'new-report');
+
+    for (const matchedItemId of ['item-open', deleteField()]) {
+      await assertFails(
+        updateDoc(ref, { status: 'claimed', matchedItemId }),
+      );
+    }
+  }
 });
