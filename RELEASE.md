@@ -440,6 +440,36 @@ exists.
 Production deployment and verification on the final integrated
 revision remain pending.
 
+### Pre-final-integration regression verification
+
+Verification performed on 29 December 2026 at revision
+`213c50c`.
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues found |
+| Flutter regression suite | 685 passed |
+| Lines found | 3,772 |
+| Lines hit | 2,893 |
+| Line coverage | 76.70% |
+| Firestore security rules tests | 86 passed |
+| Storage security rules tests | 4 passed |
+| Flutter CI | Passed |
+| Firestore CI | Passed |
+| Story 4 Android device integration test | Passed |
+| Overall CI | 3 of 3 checks passed |
+
+The Storage and Firestore security tests were executed
+against the isolated demo-campuslost emulator environment.
+
+The Story 4 device integration test confirms that the
+linked Found-report workflow remains functional with
+the new photo-reference requirements.
+
+These results establish a pre-final-integration baseline.
+Final verification must be repeated after the remaining
+functional pull requests are integrated.
+
 ### Remaining verification
 
 - Complete final integration and regression testing.
