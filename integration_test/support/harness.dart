@@ -38,6 +38,13 @@ Future<void> startHarness() async {
   if (appFlavor != 'development') {
     throw StateError('Run integration tests with --flavor development.');
   }
+
+  if (!const bool.fromEnvironment('WIPE_EMULATORS')) {
+    throw StateError(
+      'These tests delete all local Auth and Firestore emulator data. '
+      'Use disposable emulators and pass --dart-define=WIPE_EMULATORS=true.',
+    );
+  }
   if (Firebase.apps.isEmpty) {
     await Firebase.initializeApp(name: '[DEFAULT]', demoProjectId: _project);
     await FirebaseAuth.instance.useAuthEmulator(

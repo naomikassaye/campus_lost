@@ -490,7 +490,7 @@ Document path: `items/{itemId}`
 | type | string: lost or found |
 | title | string |
 | description | string |
-| category | string: keys, ids, calculators or chargers |
+| category | string: keys, ids, calculators, chargers or other |
 | location | string |
 | handoverPoint | optional string or null |
 | imageUrl | optional string or null |
@@ -525,11 +525,11 @@ Application-specific authorization rules are defined in
 
 The rules enforce:
 
-- Access only for `@aau.edu.et` accounts.
+- Access only for `@aau.edu.et` addresses (format only, ownership is not verified).
 - Ownership of user profiles and of newly created reports.
 - Custodian actions only with the `custodian` custom claim.
 - The `open`, `held`, `claimed`, `returned` item order.
-- Approval only for a held item, in the same batch that claims it.
+- One winning claim per held item, recorded in `approvals/{itemId}`.
 - One claim per user and item, never on the user's own report.
 - Claimant-only or custodian access to claim documents.
 - Valid `matchedItemId` links to another user's open lost report.
@@ -771,17 +771,23 @@ before tagging.
 
 ## Integration tests
 
-These run on an Android emulator against local services only. They delete
-all data in the local Auth and Firestore emulators.
+> **Warning: these tests permanently delete all accounts and documents in the
+> running Auth and Firestore emulators.** Never point them at emulators that
+> hold the presentation or demo data. Stop those emulators first, and start
+> fresh ones without `--import` or `--export-on-exit`.
 
 ```bash
 firebase emulators:start --only auth,firestore,storage --project demo-campuslost
 node tool/campus_rest_server/server.mjs
-flutter test integration_test --flavor development -d emulator-5554
+flutter test integration_test --flavor development -d emulator-5554 --dart-define=WIPE_EMULATORS=true
 ```
 
-Run the first two commands in their own terminals. Shared helpers are in
-`integration_test/support/harness.dart`.
+Run the first two commands in their own terminals. Without the
+`WIPE_EMULATORS` flag the shared harness refuses to start. Shared helpers are
+in `integration_test/support/harness.dart`.
+
+See [docs/F-M4_MIGRATION.md](docs/F-M4_MIGRATION.md) for existing custodians
+and claims.
 
 ## Continuous integration
 
