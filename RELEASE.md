@@ -503,6 +503,26 @@ observed but did not prevent successful manifest generation.
 Final packaged APK verification and production workflow
 testing remain pending.
 
+### Production billing and distribution decision
+
+The CampusLost Firebase project remains on the Spark plan.
+
+The team has not authorized a paid billing configuration.
+Production Cloud Storage access is therefore unavailable.
+
+Photo uploads, retrieval and Storage authorization have
+been verified using the Firebase Storage emulator.
+
+Production Found-report submission requiring photo uploads
+remains limited by the absence of production Storage access.
+
+The signed Android APK is intended as a coursework release
+candidate. Full production photo workflow verification
+remains outstanding.
+
+No application security requirements have been relaxed to
+work around the billing limitation.
+
 ### Remaining verification
 
 - Complete final integration and regression testing.

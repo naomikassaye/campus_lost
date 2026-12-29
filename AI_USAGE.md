@@ -279,3 +279,122 @@ and AI usage disclosure).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.
+
+
+## Final production readiness and Android release — F-N4 (PR #47)
+
+**Date:** 28–29 December 2026
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use level:** 2 — Review (contributor's self-assessment).
+
+### Files involved
+
+- `.gitignore`
+- `android/app/build.gradle.kts`
+- `firestore.rules`
+- `tool/firestore_rules_tests/firestore.rules.test.mjs`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `MILESTONE.md`
+
+### Scope of assistance
+
+AI assistance supported implementation review, security
+analysis, troubleshooting, test preparation and
+documentation review during production release preparation.
+
+| Area | AI assistance | Human contribution and verification |
+| --- | --- | --- |
+| Android release signing | Reviewed signing configuration, suggested validation task drafts and identified configuration issues. | Naomi generated the release keystore, configured signing and verified the resulting APK. |
+| Credential protection | Reviewed signing credential storage and repository ignore rules. | Naomi stored private signing files outside the repository and verified that they were not tracked. |
+| Firestore security rules | Reviewed photo-reference validation and suggested corrections and regression test drafts. | Naomi implemented the changes, reviewed their behaviour and executed the security tests. |
+| Android manifest | Reviewed production manifest output and development networking configuration. | Naomi generated and inspected the merged production manifest. |
+| Regression verification | Assisted with interpreting test results and identifying verification gaps. | Naomi executed the tests and inspected the actual results. |
+| Release documentation | Assisted with drafting, reviewing and organizing verification evidence and limitations. | Naomi checked the documentation against the implemented features and actual verification results. |
+| Git integration | Reviewed merge conflicts and provided troubleshooting guidance. | Naomi resolved conflicts and verified the integrated changes. |
+
+### Problems found and corrections
+
+Review of the Android signing configuration identified
+a duplicated buildTypes block and formatting issues.
+
+The duplicate configuration was removed, and explicit
+production signing validation was introduced.
+
+Naomi verified that the signing validation task succeeded
+with the required private configuration and failed with
+a clear error when that configuration was unavailable.
+
+The private signing configuration was restored following
+the negative test.
+
+Review of the Firestore security rules identified missing
+validation for photo-reference ownership and mandatory
+photo references for new Found reports.
+
+The rules were strengthened and verified through regression
+testing. Existing legitimate status transitions remained
+supported for legacy reports without photos.
+
+### Human verification
+
+The initial signed Android release candidate was built
+using signing configuration revision `49db33d`.
+
+APK signature verification, installation and application
+startup were completed successfully.
+
+Pre-final-integration verification was performed on
+29 December 2026 at revision `213c50c`.
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues found |
+| Flutter regression suite | 685 passed |
+| Lines covered | 2893 of 3772 |
+| Line coverage | 76.70% |
+| Firestore security rules tests | 86 passed |
+| Storage security rules tests | 4 passed |
+| Story 4 Android device integration | Passed |
+| GitHub CI | 3 of 3 checks passed |
+| Production merged manifest generation | Passed |
+| Production cleartext traffic | Disabled |
+
+Naomi personally executed the verification commands,
+reviewed test output, inspected application behaviour
+and confirmed the GitHub Actions results.
+
+All reported verification results were obtained through
+actual execution. No test results were fabricated or
+predicted by AI.
+
+### Privacy and limitations
+
+Private signing credentials were maintained outside
+the repository and were not included in the release
+documentation.
+
+The production Firebase project remains on the Spark
+plan. Production Cloud Storage access is unavailable
+under the selected billing configuration.
+
+The initial signed release candidate has been verified.
+Final integrated verification, production backend
+verification, secure signing-key backup confirmation
+and final distribution remain outstanding.
+
+### Contribution ownership
+
+Naomi Kassaye Tuffa is responsible for the F-N4
+contribution, including Android release signing,
+security rule corrections, regression verification
+and release documentation.
+
+The contributor retains responsibility for reviewing
+the AI assistance, understanding the implementation
+and ensuring the accuracy of the recorded evidence.
+

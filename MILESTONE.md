@@ -600,3 +600,66 @@ Generated or tooling-maintained files:
 - lib/features/item_details/presentation/place_section.dart
 - test/features/item_details/data/nominatim_place_repository_test.dart
 - test/features/item_details/presentation/place_section_test.dart
+
+
+## Appendix B. Final milestone contribution — F-N4
+
+### Naomi Kassaye Tuffa
+
+**Pull request:** #47
+
+**Scope:** Production readiness, Android release signing,
+photo-reference security enforcement and release verification.
+
+### Contributions
+
+- Configured a dedicated Android release signing key.
+- Removed temporary debug signing from release builds.
+- Protected private signing files from accidental commits.
+- Added explicit production signing validation.
+- Built, installed and verified the initial signed APK.
+- Strengthened Firestore photo-reference validation.
+- Added regression tests for mandatory Found-report
+  photos, reference ownership and legacy compatibility.
+- Verified Firestore and Storage security rules using
+  local emulators.
+- Reviewed the merged production Android manifest.
+- Integrated completed final milestone features and
+  recorded regression verification results.
+- Documented production backend and billing limitations.
+
+### Individual file contributions
+
+- `.gitignore`
+- `android/app/build.gradle.kts`
+- `firestore.rules`
+- `tool/firestore_rules_tests/firestore.rules.test.mjs`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `MILESTONE.md`
+
+These files represent contributions to F-N4, not exclusive
+ownership of shared application files.
+
+### Verification evidence
+
+Pre-final-integration revision: `213c50c`.
+
+- Flutter tests: 685 passed.
+- Line coverage: 76.70%.
+- Firestore security rules tests: 86 passed.
+- Storage security rules tests: 4 passed.
+- Static analysis: no issues.
+- GitHub CI: all three checks passed.
+- Story 4 Android device integration: passed.
+
+The initial signed release candidate was successfully
+verified and installed.
+
+Full production release completion remains dependent
+on final integration, backend verification and the
+documented production Storage limitation.
+
+Detailed evidence is maintained in `RELEASE.md`.
+AI assistance is disclosed in `AI_USAGE.md`.
+
