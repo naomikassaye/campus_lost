@@ -123,4 +123,18 @@ void main() {
     expect(await form.submitReport(), contains('submitted successfully'));
     expect(items.attempts.toSet(), hasLength(2));
   });
+
+  test('an edited report cannot keep a link to a closed item', () async {
+    final form = await fillAndFail();
+    items.lost = _lost.copyWith(
+      status: ItemStatus.values.firstWhere((s) => s != ItemStatus.open),
+    );
+    form.setDescription('Edited after the failed try');
+
+    expect(
+      await form.submitReport(),
+      startsWith('This lost item can no longer be linked.'),
+    );
+    expect(items.attempts, hasLength(1));
+  });
 }

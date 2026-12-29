@@ -16,6 +16,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   writeBatch,
@@ -1015,4 +1016,18 @@ test('MATCH: the link cannot be added or changed later', async () => {
       matchedItemId: 'item-lost',
     }),
   );
+});
+
+test('MATCH: an existing link cannot be changed or removed', async () => {
+  await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
+
+  for (const uid of ['bob', 'custodian']) {
+    const ref = doc(signedIn(uid), 'items', 'new-report');
+
+    for (const matchedItemId of ['item-open', deleteField()]) {
+      await assertFails(
+        updateDoc(ref, { status: 'claimed', matchedItemId }),
+      );
+    }
+  }
 });

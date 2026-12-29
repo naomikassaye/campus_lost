@@ -90,4 +90,24 @@ void main() {
       expect((await source.readAll()).single.matchedItemId, 'lost-1');
     });
   }
+
+  test('upgrading from version 3 keeps a cached link', () async {
+    final folder = await Directory.systemTemp.createTemp('match_migration');
+    addTearDown(() => folder.delete(recursive: true));
+    final file = File('${folder.path}/cache.sqlite');
+
+    final old = AppDatabase.forFile(file);
+    await DriftItemLocalDataSource(old).upsert(_found(matchedItemId: 'lost-1'));
+    await old.customStatement(
+      'ALTER TABLE report_drafts DROP COLUMN matched_item_id',
+    );
+    await old.customStatement('PRAGMA user_version = 3');
+    await old.close();
+
+    final upgraded = AppDatabase.forFile(file);
+    addTearDown(upgraded.close);
+    final items = await DriftItemLocalDataSource(upgraded).readAll();
+
+    expect(items.single.matchedItemId, 'lost-1');
+  });
 }

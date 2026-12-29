@@ -146,15 +146,18 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       // Anything entered while the draft was loading wins.
       String keep(String typed, String saved) => typed.isEmpty ? saved : typed;
       final edited = _pendingSave != null;
+      final type = _typeTouched ? state.reportType : reportType;
 
       state = state.copyWith(
-        reportType: _typeTouched ? state.reportType : reportType,
+        reportType: type,
         title: keep(state.title, draft.title),
         description: keep(state.description, draft.description),
         category: state.category ?? category,
         location: keep(state.location, draft.location),
         handoverPoint: keep(state.handoverPoint, draft.handoverPoint),
-        matchedItemId: state.matchedItemId ?? draft.matchedItemId,
+        matchedItemId: type == ReportType.found
+            ? state.matchedItemId ?? draft.matchedItemId
+            : null,
         selectedImage: state.selectedImage ?? selectedImage,
         imageError: photoIsMissing && state.selectedImage == null
             ? 'Your saved photo is missing. Please select it again.'
@@ -560,6 +563,17 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       // Keep the draft in case the submission fails.
       await saveDraftNow();
       if (!ref.mounted) return null;
+      final fingerprint = jsonEncode([
+        item.type.name,
+        item.title,
+        item.description,
+        item.category.name,
+        item.location,
+        item.handoverPoint,
+        report.selectedImage?.path,
+        if (item.matchedItemId != null) item.matchedItemId,
+      ]);
+
       final linkedId = item.matchedItemId;
       if (linkedId != null) {
         // Ask the server, not the cache, so an old status is not trusted.
@@ -575,12 +589,15 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
           final earlier =
               _pending ??
               await ref.read(pendingSubmissionStoreProvider).load(user.id);
-          final saved = earlier == null
+          // Only an unchanged retry may skip the check.
+          final saved = earlier == null || earlier.fingerprint != fingerprint
               ? null
               : await remote.getById(earlier.id);
           if (!ref.mounted) return null;
 
-          if (saved?.matchedItemId != linkedId) {
+          if (saved == null ||
+              saved.reporterId != user.id ||
+              saved.matchedItemId != linkedId) {
             return 'This lost item can no longer be linked. '
                 'Tap Remove to submit without the link.';
           }
@@ -588,17 +605,6 @@ class ReportItemNotifier extends Notifier<ReportItemState> {
       }
       final clearDraft = draftCleaner();
       final pendingStore = ref.read(pendingSubmissionStoreProvider);
-      final fingerprint = jsonEncode([
-        item.type.name,
-        item.title,
-        item.description,
-        item.category.name,
-        item.location,
-        item.handoverPoint,
-        report.selectedImage?.path,
-        if (item.matchedItemId != null) item.matchedItemId,
-      ]);
-
       var pending = _pending;
       if (pending == null) {
         try {
