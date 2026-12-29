@@ -1,3 +1,4 @@
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,43 +61,99 @@ class MyActivityScreen extends ConsumerWidget {
 
                   final titleStyle = Theme.of(context).textTheme.titleLarge;
 
-                  return ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Text('My reports', style: titleStyle),
-                      const SizedBox(height: 8),
-                      if (myItems.isEmpty)
-                        const Text('You have not reported any items yet.'),
-                      for (final item in myItems)
-                        Card(
-                          child: ListTile(
-                            title: Text(item.title),
-                            subtitle: Text(
-                              '${item.type == ReportType.lost ? 'Lost' : 'Found'}'
-                              ' · ${item.category.label} · ${item.location}',
-                            ),
-                            trailing: Text(item.status.name),
-                            onTap: () =>
-                                context.push(AppRoutes.itemDetails(item.id)),
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(itemsProvider);
+                      ref.invalidate(claimsProvider);
+                      try {
+                        await ref.read(itemsProvider.future);
+                        await ref.read(claimsProvider.future);
+                      } catch (_) {
+                        // The screen shows the error with a Retry button.
+                      }
+                    },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Text('My reports', style: titleStyle),
+                        const SizedBox(height: 8),
+                        if (myItems.isEmpty)
+                          const Text('You have not reported any items yet.'),
+                        for (final item in myItems)
+                          Builder(
+                            builder: (context) {
+                              // Found reports by others that link to this item.
+                              final matches = items
+                                  .where(
+                                    (found) =>
+                                        item.type == ReportType.lost &&
+                                        found.type == ReportType.found &&
+                                        found.matchedItemId == item.id &&
+                                        found.reporterId != user.id &&
+                                        found.status != ItemStatus.returned,
+                                  )
+                                  .toList();
+
+                              return Card(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ListTile(
+                                      title: Text(item.title),
+                                      subtitle: Text(
+                                        '${item.type == ReportType.lost ? 'Lost' : 'Found'}'
+                                        ' · ${item.category.label} · ${item.location}',
+                                      ),
+                                      trailing: Text(item.status.name),
+                                      onTap: () => context.push(
+                                        AppRoutes.itemDetails(item.id),
+                                      ),
+                                    ),
+                                    if (matches.isNotEmpty) ...[
+                                      const Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                        ),
+                                        child: Chip(
+                                          avatar: Icon(Icons.link),
+                                          label: Text('Possible match'),
+                                        ),
+                                      ),
+                                      for (final found in matches)
+                                        TextButton.icon(
+                                          onPressed: () => context.push(
+                                            AppRoutes.itemDetails(found.id),
+                                          ),
+                                          icon: const Icon(Icons.visibility),
+                                          label: Text(
+                                            'View found item: ${found.title}',
+                                          ),
+                                        ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                      const SizedBox(height: 24),
-                      Text('My claims', style: titleStyle),
-                      const SizedBox(height: 8),
-                      if (myClaims.isEmpty)
-                        const Text('You have not claimed any items yet.'),
-                      for (final claim in myClaims)
-                        Card(
-                          child: ListTile(
-                            title: Text(titleFor(claim.itemId)),
-                            subtitle: Text(claim.message),
-                            trailing: Text(claim.status.name),
-                            onTap: () => context.push(
-                              AppRoutes.itemDetails(claim.itemId),
+                        const SizedBox(height: 24),
+                        Text('My claims', style: titleStyle),
+                        const SizedBox(height: 8),
+                        if (myClaims.isEmpty)
+                          const Text('You have not claimed any items yet.'),
+                        for (final claim in myClaims)
+                          Card(
+                            child: ListTile(
+                              title: Text(titleFor(claim.itemId)),
+                              subtitle: Text(claim.message),
+                              trailing: Text(claim.status.name),
+                              onTap: () => context.push(
+                                AppRoutes.itemDetails(claim.itemId),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   );
                 },
               ),

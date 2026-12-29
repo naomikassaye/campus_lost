@@ -386,6 +386,21 @@ Local Storage security verification passed. Production
 Storage access remains unverified because billing
 configuration has not been authorized.
 
+### Item category compatibility
+
+PR #44 introduces the Other item category.
+
+Earlier application builds do not recognize the `other`
+category value. Encountering a report with this category
+may cause the Feed to display an unknown-category error.
+
+Testers should update to the latest application build before
+using the updated backend.
+
+The updated Firestore security rules must be deployed as
+part of the production release to permit Other-category
+reports.
+
 ### Remaining verification
 
 - Complete final integration and regression testing.

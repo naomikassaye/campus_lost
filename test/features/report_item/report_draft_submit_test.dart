@@ -26,6 +26,7 @@ class _Storage extends FakeDraftStorage {
     required String location,
     required String handoverPoint,
     String? imagePath,
+    String? matchedItemId,
   }) async {
     savedTitle = title;
   }

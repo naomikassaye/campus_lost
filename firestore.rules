@@ -78,7 +78,8 @@ service cloud.firestore {
           'imageUrl',
           'reporterId',
           'createdAt',
-          'status'
+          'status',
+          'matchedItemId'
         ])
         && data.type in ['lost', 'found']
         && data.title is string
@@ -89,7 +90,8 @@ service cloud.firestore {
           'keys',
           'ids',
           'calculators',
-          'chargers'
+          'chargers',
+          'other'
         ]
         && data.location is string
         && data.location.size() > 0
@@ -103,6 +105,15 @@ service cloud.firestore {
           || data.imageUrl == null
           || data.imageUrl is string
         )
+        && (
+          !('matchedItemId' in data)
+          || data.matchedItemId == null
+          || (
+            data.type == 'found'
+            && data.matchedItemId is string
+            && data.matchedItemId.matches('^[^/]+$')
+          )
+        )
         && data.reporterId is string
         && data.reporterId.size() > 0
         && data.createdAt is timestamp
@@ -112,6 +123,22 @@ service cloud.firestore {
           'claimed',
           'returned'
         ];
+    }
+
+    // A link must point to someone else's open lost report.
+    // Checked on creation only, so later status changes still work.
+    function isValidMatch(data) {
+      return !('matchedItemId' in data)
+        || data.matchedItemId == null
+        || (
+          exists(/databases/$(database)/documents/items/$(data.matchedItemId))
+          && get(/databases/$(database)/documents/items/$(data.matchedItemId))
+            .data.type == 'lost'
+          && get(/databases/$(database)/documents/items/$(data.matchedItemId))
+            .data.status == 'open'
+          && get(/databases/$(database)/documents/items/$(data.matchedItemId))
+            .data.reporterId != request.auth.uid
+        );
     }
 
     // Restrict item status changes to supported workflows.
@@ -136,7 +163,8 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidItem(request.resource.data)
         && request.resource.data.reporterId == request.auth.uid
-        && request.resource.data.status == 'open';
+        && request.resource.data.status == 'open'
+        && isValidMatch(request.resource.data);
 
       allow update: if isCustodian()
         && isValidItem(request.resource.data)

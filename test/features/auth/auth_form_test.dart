@@ -92,12 +92,15 @@ void main() {
 
   testWidgets('toggle switches to the register form', (tester) async {
     await _pump(tester);
+
     expect(find.byKey(const Key('auth-name')), findsNothing);
+    expect(find.text('At least 8 characters.'), findsNothing);
 
     await _tap(tester, const Key('auth-toggle-mode'));
 
     expect(find.byKey(const Key('auth-name')), findsOneWidget);
     expect(find.byKey(const Key('auth-confirm')), findsOneWidget);
+    expect(find.text('At least 8 characters.'), findsOneWidget);
   });
 
   testWidgets('valid credentials sign in and call the callback', (

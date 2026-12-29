@@ -65,6 +65,114 @@ We checked that incomplete features were not described as
 completed and that local emulator testing was not described
 as production verification.
 
+## Final accessibility audit — F-S2 (PR #39)
+
+**Date:** 27–28 December 2026
+
+**Contributors:** Solyana Alemseged Zewdie (initial audit);
+Naomi Kassaye Tuffa (integration assistance, follow-up
+corrections and verification)
+
+**AI tool:** ChatGPT
+
+**AI-use level:** 2 — Review (Naomi's provisional self-assessment,
+subject to confirmation against the course AI-use definitions).
+
+### Files involved
+
+- `lib/features/review_claims/presentation/widgets/claim_review_card.dart`
+- `lib/features/profile/presentation/profile_screen.dart`
+- `lib/features/review_claims/presentation/review_claims_screen.dart`
+- `test/accessibility/screen_accessibility_test.dart`
+- `test/accessibility/extended_screen_accessibility_test.dart`
+- `.github/workflows/ci.yml`
+- `ACCESSIBILITY.md`
+- `AI_USAGE.md`
+
+### What the AI produced and what we changed
+
+AI assistance included reviewing existing accessibility code, troubleshooting failed tests and helping draft and revise the audit documentation.
+
+Solyana initiated the final accessibility audit and encountered
+integration difficulties. Naomi assisted with resolving those
+problems, implemented the later corrections and completed the
+follow-up verification.
+
+The later changes included:
+
+- Responsive Wrap-based action layouts for claim review and
+  Profile cache confirmation controls.
+- Vertical theme and claim-status selectors on narrow screens
+  at large text sizes, while retaining horizontal selectors
+  in the other tested configurations.
+- A full-width vertical claim-status selector to prevent label
+  clipping.
+- Scroll-aware accessibility regression checks that position
+  controls appropriately before measuring touch targets.
+- Explicit assertions of the expected orientation of the
+  Profile and Review Claims selectors.
+- Dedicated CI runs of the original accessibility suite at
+  360dp and 900dp, in addition to its default-width execution
+  in the full test suite.
+
+### Problems found in AI output
+
+An AI-suggested adjustment to the Profile accessibility test
+did not initially position all relevant controls correctly.
+
+Naomi inspected the test failures. The accessibility guideline assertions
+were retained rather than removed or weakened. The corrected
+suite passed all 160 scenarios.
+
+### Human verification
+
+Naomi ran the following checks locally on the final
+selector-regression revision, `2f56f72`, on 28 December 2026:
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues |
+| Original accessibility suite at 360dp | 42 passed, 0 failed |
+| Original accessibility suite at 900dp | 42 passed, 0 failed |
+| Extended accessibility suite | 160 passed, 0 failed |
+| Full Flutter test suite with coverage | 606 passed, 0 failed |
+| Lines covered | 2693 of 3573 |
+| Line coverage | 75.37% |
+
+The Profile and Review Claims feature suites also passed
+29 tests during the preceding layout-correction work.
+
+The final results supersede the earlier results recorded at
+revision `1f8330d` (75.34% line coverage). They were obtained
+from actual local test execution, not predicted or generated
+by AI. CI on the final pull request revision remains to be
+confirmed.
+
+### Manual verification and limitations
+
+Naomi completed selected visual checks on the Android emulator,
+including the corrected Profile and Review Claims selectors at
+large text sizes. Selected dark-theme, TalkBack and focus-order
+checks were also reported successful.
+
+The manual development build included the local integration
+merge `a6b8ee5`, incorporating the Other-category change from
+PR #44 (`29fbf5a`), together with the later accessibility layout
+corrections. This allowed existing synthetic test data to load.
+The manual verification preceded the final test-only
+selector-orientation assertion in `2f56f72`.
+
+The selected manual checks do not establish full TalkBack,
+focus-order or accessibility coverage of every screen and
+state. Remaining limitations are documented in
+`ACCESSIBILITY.md`. Profile is within Meron's feature
+ownership, and cross-owner acknowledgement remains to be
+confirmed in PR #39.
+
+The contributors remain responsible for reviewing the AI
+suggestions, the implemented code, test quality and the
+accuracy of the audit documentation.
+
 ## Individual declaration
 
 The following files are examples of each member's own
@@ -84,6 +192,11 @@ are available in Appendix A of MILESTONE.md.
 - lib/features/feed/domain/item_local_data_source.dart
 - lib/features/feed/presentation/feed_screen.dart
 - lib/features/item_details/data/nominatim_place_repository.dart
+- test/accessibility/extended_screen_accessibility_test.dart
+- lib/features/review_claims/presentation/widgets/claim_review_card.dart
+- lib/features/review_claims/presentation/review_claims_screen.dart
+- lib/features/profile/presentation/profile_screen.dart
+- .github/workflows/ci.yml
 - lib/features/item_details/presentation/place_section.dart
 - lib/features/report_item/presentation/widgets/report_type_selector.dart
 - lib/main.dart
@@ -159,7 +272,10 @@ are available in Appendix A of MILESTONE.md.
 | Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
 | Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
 
-Date: 22 December 2026
+Original Milestone 2 declaration date: 22 December 2026.
+
+Last updated: 28 December 2026 (F-S2 accessibility audit
+and AI usage disclosure).
 
 The Milestone 1 disclosure remains available through the
-original m1 tag.
+original `m1` tag.

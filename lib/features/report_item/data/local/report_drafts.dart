@@ -18,6 +18,8 @@ class ReportDrafts extends Table {
 
   TextColumn get imagePath => text().nullable()();
 
+  TextColumn get matchedItemId => text().nullable()();
+
   IntColumn get updatedAt => integer()();
 
   @override

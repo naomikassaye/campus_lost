@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ReportItemState {
 
- ReportType get reportType; String get title; String get description; ItemCategory? get category; String get location; String get handoverPoint; XFile? get selectedImage; bool get isSubmitting; bool get isPickingImage; String? get imageError; int get formRevision;
+ ReportType get reportType; String get title; String get description; ItemCategory? get category; String get location; String get handoverPoint; String? get matchedItemId; XFile? get selectedImage; bool get isSubmitting; bool get isPickingImage; String? get imageError; int get formRevision;
 /// Create a copy of ReportItemState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $ReportItemStateCopyWith<ReportItemState> get copyWith => _$ReportItemStateCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as ReportItemState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReportItemState&&(identical(other.reportType, _this.reportType) || other.reportType == _this.reportType)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.handoverPoint, _this.handoverPoint) || other.handoverPoint == _this.handoverPoint)&&(identical(other.selectedImage, _this.selectedImage) || other.selectedImage == _this.selectedImage)&&(identical(other.isSubmitting, _this.isSubmitting) || other.isSubmitting == _this.isSubmitting)&&(identical(other.isPickingImage, _this.isPickingImage) || other.isPickingImage == _this.isPickingImage)&&(identical(other.imageError, _this.imageError) || other.imageError == _this.imageError)&&(identical(other.formRevision, _this.formRevision) || other.formRevision == _this.formRevision));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReportItemState&&(identical(other.reportType, _this.reportType) || other.reportType == _this.reportType)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.handoverPoint, _this.handoverPoint) || other.handoverPoint == _this.handoverPoint)&&(identical(other.matchedItemId, _this.matchedItemId) || other.matchedItemId == _this.matchedItemId)&&(identical(other.selectedImage, _this.selectedImage) || other.selectedImage == _this.selectedImage)&&(identical(other.isSubmitting, _this.isSubmitting) || other.isSubmitting == _this.isSubmitting)&&(identical(other.isPickingImage, _this.isPickingImage) || other.isPickingImage == _this.isPickingImage)&&(identical(other.imageError, _this.imageError) || other.imageError == _this.imageError)&&(identical(other.formRevision, _this.formRevision) || other.formRevision == _this.formRevision));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ReportItemState;
-  return Object.hash(runtimeType,_this.reportType,_this.title,_this.description,_this.category,_this.location,_this.handoverPoint,_this.selectedImage,_this.isSubmitting,_this.isPickingImage,_this.imageError,_this.formRevision);
+  return Object.hash(runtimeType,_this.reportType,_this.title,_this.description,_this.category,_this.location,_this.handoverPoint,_this.matchedItemId,_this.selectedImage,_this.isSubmitting,_this.isPickingImage,_this.imageError,_this.formRevision);
 }
 
 @override
 String toString() {
   final _this = this as ReportItemState;
-  return 'ReportItemState(reportType: ${_this.reportType}, title: ${_this.title}, description: ${_this.description}, category: ${_this.category}, location: ${_this.location}, handoverPoint: ${_this.handoverPoint}, selectedImage: ${_this.selectedImage}, isSubmitting: ${_this.isSubmitting}, isPickingImage: ${_this.isPickingImage}, imageError: ${_this.imageError}, formRevision: ${_this.formRevision})';
+  return 'ReportItemState(reportType: ${_this.reportType}, title: ${_this.title}, description: ${_this.description}, category: ${_this.category}, location: ${_this.location}, handoverPoint: ${_this.handoverPoint}, matchedItemId: ${_this.matchedItemId}, selectedImage: ${_this.selectedImage}, isSubmitting: ${_this.isSubmitting}, isPickingImage: ${_this.isPickingImage}, imageError: ${_this.imageError}, formRevision: ${_this.formRevision})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $ReportItemStateCopyWith<$Res>  {
   factory $ReportItemStateCopyWith(ReportItemState value, $Res Function(ReportItemState) _then) = _$ReportItemStateCopyWithImpl;
 @useResult
 $Res call({
- ReportType reportType, String title, String description, ItemCategory? category, String location, String handoverPoint, XFile? selectedImage, bool isSubmitting, bool isPickingImage, String? imageError, int formRevision
+ ReportType reportType, String title, String description, ItemCategory? category, String location, String handoverPoint, String? matchedItemId, XFile? selectedImage, bool isSubmitting, bool isPickingImage, String? imageError, int formRevision
 });
 
 
@@ -68,7 +68,7 @@ class _$ReportItemStateCopyWithImpl<$Res>
 
 /// Create a copy of ReportItemState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? reportType = null,Object? title = null,Object? description = null,Object? category = freezed,Object? location = null,Object? handoverPoint = null,Object? selectedImage = freezed,Object? isSubmitting = null,Object? isPickingImage = null,Object? imageError = freezed,Object? formRevision = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? reportType = null,Object? title = null,Object? description = null,Object? category = freezed,Object? location = null,Object? handoverPoint = null,Object? matchedItemId = freezed,Object? selectedImage = freezed,Object? isSubmitting = null,Object? isPickingImage = null,Object? imageError = freezed,Object? formRevision = null,}) {
   return _then(ReportItemState(
 reportType: null == reportType ? _self.reportType : reportType // ignore: cast_nullable_to_non_nullable
 as ReportType,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -76,7 +76,8 @@ as String,description: null == description ? _self.description : description // 
 as String,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as ItemCategory?,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as String,handoverPoint: null == handoverPoint ? _self.handoverPoint : handoverPoint // ignore: cast_nullable_to_non_nullable
-as String,selectedImage: freezed == selectedImage ? _self.selectedImage : selectedImage // ignore: cast_nullable_to_non_nullable
+as String,matchedItemId: freezed == matchedItemId ? _self.matchedItemId : matchedItemId // ignore: cast_nullable_to_non_nullable
+as String?,selectedImage: freezed == selectedImage ? _self.selectedImage : selectedImage // ignore: cast_nullable_to_non_nullable
 as XFile?,isSubmitting: null == isSubmitting ? _self.isSubmitting : isSubmitting // ignore: cast_nullable_to_non_nullable
 as bool,isPickingImage: null == isPickingImage ? _self.isPickingImage : isPickingImage // ignore: cast_nullable_to_non_nullable
 as bool,imageError: freezed == imageError ? _self.imageError : imageError // ignore: cast_nullable_to_non_nullable
@@ -166,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ReportType reportType,  String title,  String description,  ItemCategory? category,  String location,  String handoverPoint,  XFile? selectedImage,  bool isSubmitting,  bool isPickingImage,  String? imageError,  int formRevision)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ReportType reportType,  String title,  String description,  ItemCategory? category,  String location,  String handoverPoint,  String? matchedItemId,  XFile? selectedImage,  bool isSubmitting,  bool isPickingImage,  String? imageError,  int formRevision)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ReportItemState() when $default != null:
-return $default(_that.reportType,_that.title,_that.description,_that.category,_that.location,_that.handoverPoint,_that.selectedImage,_that.isSubmitting,_that.isPickingImage,_that.imageError,_that.formRevision);case _:
+return $default(_that.reportType,_that.title,_that.description,_that.category,_that.location,_that.handoverPoint,_that.matchedItemId,_that.selectedImage,_that.isSubmitting,_that.isPickingImage,_that.imageError,_that.formRevision);case _:
   return orElse();
 
 }
@@ -187,10 +188,10 @@ return $default(_that.reportType,_that.title,_that.description,_that.category,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ReportType reportType,  String title,  String description,  ItemCategory? category,  String location,  String handoverPoint,  XFile? selectedImage,  bool isSubmitting,  bool isPickingImage,  String? imageError,  int formRevision)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ReportType reportType,  String title,  String description,  ItemCategory? category,  String location,  String handoverPoint,  String? matchedItemId,  XFile? selectedImage,  bool isSubmitting,  bool isPickingImage,  String? imageError,  int formRevision)  $default,) {final _that = this;
 switch (_that) {
 case _ReportItemState():
-return $default(_that.reportType,_that.title,_that.description,_that.category,_that.location,_that.handoverPoint,_that.selectedImage,_that.isSubmitting,_that.isPickingImage,_that.imageError,_that.formRevision);case _:
+return $default(_that.reportType,_that.title,_that.description,_that.category,_that.location,_that.handoverPoint,_that.matchedItemId,_that.selectedImage,_that.isSubmitting,_that.isPickingImage,_that.imageError,_that.formRevision);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +208,10 @@ return $default(_that.reportType,_that.title,_that.description,_that.category,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ReportType reportType,  String title,  String description,  ItemCategory? category,  String location,  String handoverPoint,  XFile? selectedImage,  bool isSubmitting,  bool isPickingImage,  String? imageError,  int formRevision)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ReportType reportType,  String title,  String description,  ItemCategory? category,  String location,  String handoverPoint,  String? matchedItemId,  XFile? selectedImage,  bool isSubmitting,  bool isPickingImage,  String? imageError,  int formRevision)?  $default,) {final _that = this;
 switch (_that) {
 case _ReportItemState() when $default != null:
-return $default(_that.reportType,_that.title,_that.description,_that.category,_that.location,_that.handoverPoint,_that.selectedImage,_that.isSubmitting,_that.isPickingImage,_that.imageError,_that.formRevision);case _:
+return $default(_that.reportType,_that.title,_that.description,_that.category,_that.location,_that.handoverPoint,_that.matchedItemId,_that.selectedImage,_that.isSubmitting,_that.isPickingImage,_that.imageError,_that.formRevision);case _:
   return null;
 
 }
@@ -222,7 +223,7 @@ return $default(_that.reportType,_that.title,_that.description,_that.category,_t
 
 
 class _ReportItemState implements ReportItemState {
-  const _ReportItemState({this.reportType = ReportType.lost, this.title = '', this.description = '', this.category, this.location = '', this.handoverPoint = '', this.selectedImage, this.isSubmitting = false, this.isPickingImage = false, this.imageError, this.formRevision = 0});
+  const _ReportItemState({this.reportType = ReportType.lost, this.title = '', this.description = '', this.category, this.location = '', this.handoverPoint = '', this.matchedItemId, this.selectedImage, this.isSubmitting = false, this.isPickingImage = false, this.imageError, this.formRevision = 0});
 
 
 @override@JsonKey() final  ReportType reportType;
@@ -231,6 +232,7 @@ class _ReportItemState implements ReportItemState {
 @override final  ItemCategory? category;
 @override@JsonKey() final  String location;
 @override@JsonKey() final  String handoverPoint;
+@override final  String? matchedItemId;
 @override final  XFile? selectedImage;
 @override@JsonKey() final  bool isSubmitting;
 @override@JsonKey() final  bool isPickingImage;
@@ -247,18 +249,18 @@ _$ReportItemStateCopyWith<_ReportItemState> get copyWith => __$ReportItemStateCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReportItemState&&(identical(other.reportType, reportType) || other.reportType == reportType)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.category, category) || other.category == category)&&(identical(other.location, location) || other.location == location)&&(identical(other.handoverPoint, handoverPoint) || other.handoverPoint == handoverPoint)&&(identical(other.selectedImage, selectedImage) || other.selectedImage == selectedImage)&&(identical(other.isSubmitting, isSubmitting) || other.isSubmitting == isSubmitting)&&(identical(other.isPickingImage, isPickingImage) || other.isPickingImage == isPickingImage)&&(identical(other.imageError, imageError) || other.imageError == imageError)&&(identical(other.formRevision, formRevision) || other.formRevision == formRevision));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReportItemState&&(identical(other.reportType, reportType) || other.reportType == reportType)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.category, category) || other.category == category)&&(identical(other.location, location) || other.location == location)&&(identical(other.handoverPoint, handoverPoint) || other.handoverPoint == handoverPoint)&&(identical(other.matchedItemId, matchedItemId) || other.matchedItemId == matchedItemId)&&(identical(other.selectedImage, selectedImage) || other.selectedImage == selectedImage)&&(identical(other.isSubmitting, isSubmitting) || other.isSubmitting == isSubmitting)&&(identical(other.isPickingImage, isPickingImage) || other.isPickingImage == isPickingImage)&&(identical(other.imageError, imageError) || other.imageError == imageError)&&(identical(other.formRevision, formRevision) || other.formRevision == formRevision));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,reportType,title,description,category,location,handoverPoint,selectedImage,isSubmitting,isPickingImage,imageError,formRevision);
+    return Object.hash(runtimeType,reportType,title,description,category,location,handoverPoint,matchedItemId,selectedImage,isSubmitting,isPickingImage,imageError,formRevision);
 }
 
 @override
 String toString() {
-    return 'ReportItemState(reportType: $reportType, title: $title, description: $description, category: $category, location: $location, handoverPoint: $handoverPoint, selectedImage: $selectedImage, isSubmitting: $isSubmitting, isPickingImage: $isPickingImage, imageError: $imageError, formRevision: $formRevision)';
+    return 'ReportItemState(reportType: $reportType, title: $title, description: $description, category: $category, location: $location, handoverPoint: $handoverPoint, matchedItemId: $matchedItemId, selectedImage: $selectedImage, isSubmitting: $isSubmitting, isPickingImage: $isPickingImage, imageError: $imageError, formRevision: $formRevision)';
 }
 
 
@@ -269,7 +271,7 @@ abstract mixin class _$ReportItemStateCopyWith<$Res> implements $ReportItemState
   factory _$ReportItemStateCopyWith(_ReportItemState value, $Res Function(_ReportItemState) _then) = __$ReportItemStateCopyWithImpl;
 @override @useResult
 $Res call({
- ReportType reportType, String title, String description, ItemCategory? category, String location, String handoverPoint, XFile? selectedImage, bool isSubmitting, bool isPickingImage, String? imageError, int formRevision
+ ReportType reportType, String title, String description, ItemCategory? category, String location, String handoverPoint, String? matchedItemId, XFile? selectedImage, bool isSubmitting, bool isPickingImage, String? imageError, int formRevision
 });
 
 
@@ -286,7 +288,7 @@ class __$ReportItemStateCopyWithImpl<$Res>
 
 /// Create a copy of ReportItemState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? reportType = null,Object? title = null,Object? description = null,Object? category = freezed,Object? location = null,Object? handoverPoint = null,Object? selectedImage = freezed,Object? isSubmitting = null,Object? isPickingImage = null,Object? imageError = freezed,Object? formRevision = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? reportType = null,Object? title = null,Object? description = null,Object? category = freezed,Object? location = null,Object? handoverPoint = null,Object? matchedItemId = freezed,Object? selectedImage = freezed,Object? isSubmitting = null,Object? isPickingImage = null,Object? imageError = freezed,Object? formRevision = null,}) {
   return _then(_ReportItemState(
 reportType: null == reportType ? _self.reportType : reportType // ignore: cast_nullable_to_non_nullable
 as ReportType,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -294,7 +296,8 @@ as String,description: null == description ? _self.description : description // 
 as String,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as ItemCategory?,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as String,handoverPoint: null == handoverPoint ? _self.handoverPoint : handoverPoint // ignore: cast_nullable_to_non_nullable
-as String,selectedImage: freezed == selectedImage ? _self.selectedImage : selectedImage // ignore: cast_nullable_to_non_nullable
+as String,matchedItemId: freezed == matchedItemId ? _self.matchedItemId : matchedItemId // ignore: cast_nullable_to_non_nullable
+as String?,selectedImage: freezed == selectedImage ? _self.selectedImage : selectedImage // ignore: cast_nullable_to_non_nullable
 as XFile?,isSubmitting: null == isSubmitting ? _self.isSubmitting : isSubmitting // ignore: cast_nullable_to_non_nullable
 as bool,isPickingImage: null == isPickingImage ? _self.isPickingImage : isPickingImage // ignore: cast_nullable_to_non_nullable
 as bool,imageError: freezed == imageError ? _self.imageError : imageError // ignore: cast_nullable_to_non_nullable

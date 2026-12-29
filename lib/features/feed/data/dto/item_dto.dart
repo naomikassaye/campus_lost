@@ -19,6 +19,7 @@ class ItemDto {
     required this.reporterId,
     required this.createdAt,
     required this.status,
+    this.matchedItemId,
   });
 
   final String id;
@@ -32,6 +33,7 @@ class ItemDto {
   final String reporterId;
   final Timestamp createdAt;
   final String status;
+  final String? matchedItemId;
 
   factory ItemDto.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();
@@ -48,6 +50,7 @@ class ItemDto {
       reporterId: readString(data, 'reporterId'),
       createdAt: readTimestamp(data, 'createdAt'),
       status: readString(data, 'status'),
+      matchedItemId: readOptionalString(data, 'matchedItemId'),
     );
   }
 
@@ -63,6 +66,7 @@ class ItemDto {
     reporterId: item.reporterId,
     createdAt: Timestamp.fromDate(item.createdAt),
     status: item.status.name,
+    matchedItemId: item.matchedItemId,
   );
 
   ItemReport toDomain() => ItemReport(
@@ -77,6 +81,7 @@ class ItemDto {
     reporterId: reporterId,
     createdAt: createdAt.toDate(),
     status: parseEnum(ItemStatus.values, status, 'status'),
+    matchedItemId: matchedItemId,
   );
 
   Map<String, dynamic> toMap() => {
@@ -90,5 +95,6 @@ class ItemDto {
     'reporterId': reporterId,
     'createdAt': createdAt,
     'status': status,
+    'matchedItemId': ?matchedItemId,
   };
 }
