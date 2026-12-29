@@ -662,4 +662,3 @@ documented production Storage limitation.
 
 Detailed evidence is maintained in `RELEASE.md`.
 AI assistance is disclosed in `AI_USAGE.md`.
-

@@ -397,4 +397,3 @@ and release documentation.
 The contributor retains responsibility for reviewing
 the AI assistance, understanding the implementation
 and ensuring the accuracy of the recorded evidence.
-
