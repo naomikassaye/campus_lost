@@ -8,7 +8,7 @@
 //   set GOOGLE_ACCESS_TOKEN to the output of `gcloud auth print-access-token`
 //   node tool/admin/set_custodian.mjs user@aau.edu.et --production
 //
-// This replaces all custom claims of the account. The app uses no others.
+// Only the `custodian` claim is changed. Other custom claims are kept.
 
 const args = process.argv.slice(2);
 const email = args.find((argument) => !argument.startsWith('--'));
@@ -59,9 +59,13 @@ try {
   const account = found.users?.[0];
   if (!account) fail(`No account for ${email} in ${projectId}.`);
 
+  const claims = JSON.parse(account.customAttributes || '{}');
+  if (remove) delete claims.custodian;
+  else claims.custodian = true;
+
   await call('update', {
     localId: account.localId,
-    customAttributes: JSON.stringify(remove ? {} : { custodian: true }),
+    customAttributes: JSON.stringify(claims),
   });
   console.log(
     `${remove ? 'Removed' : 'Granted'} custodian for ${email} in ${projectId}. ` +
