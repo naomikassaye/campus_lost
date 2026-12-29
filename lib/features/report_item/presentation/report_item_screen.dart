@@ -123,16 +123,27 @@ class _ReportItemScreenState extends ConsumerState<ReportItemScreen> {
               const SizedBox(height: 24),
               if (isLinked)
                 Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.link),
-                    title: const Text('Linked to a lost report'),
-                    trailing: TextButton(
-                      onPressed: isSubmitting
-                          ? null
-                          : () => ref
-                                .read(reportItemProvider.notifier)
-                                .removeLink(),
-                      child: const Text('Remove'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.link),
+                            SizedBox(width: 12),
+                            Expanded(child: Text('Linked to a lost report')),
+                          ],
+                        ),
+                        TextButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () => ref
+                                    .read(reportItemProvider.notifier)
+                                    .removeLink(),
+                          child: const Text('Remove'),
+                        ),
+                      ],
                     ),
                   ),
                 ),
