@@ -91,4 +91,3 @@ Re-run after merging `feat/final-offline-drafts` (F-Me2 review fixes and latest 
 - `flutter analyze --fatal-infos`: no issues.
 - `flutter test --coverage`: 477 tests passed.
 - Raw line coverage: 76.50% (2725/3562).
-
