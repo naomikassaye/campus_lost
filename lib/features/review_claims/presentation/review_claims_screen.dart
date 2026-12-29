@@ -16,6 +16,10 @@ import 'package:campus_lost/features/review_claims/presentation/providers/review
 import 'package:campus_lost/features/review_claims/presentation/widgets/claim_review_card.dart';
 import 'package:campus_lost/features/review_claims/presentation/widgets/receipt_card.dart';
 
+bool _useVerticalSelectors(BuildContext context) =>
+    MediaQuery.sizeOf(context).width <= 480 &&
+    MediaQuery.textScalerOf(context).scale(14) >= 21;
+
 class ReviewClaimsScreen extends ConsumerWidget {
   const ReviewClaimsScreen({super.key});
 
@@ -39,6 +43,7 @@ class ReviewClaimsScreen extends ConsumerWidget {
     }
 
     final view = ref.watch(reviewViewProvider);
+    final vertical = _useVerticalSelectors(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -55,10 +60,14 @@ class ReviewClaimsScreen extends ConsumerWidget {
         ],
       ),
       body: Column(
+        crossAxisAlignment: vertical
+            ? CrossAxisAlignment.stretch
+            : CrossAxisAlignment.center,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: SegmentedButton<ReviewView>(
+              direction: vertical ? Axis.vertical : Axis.horizontal,
               segments: const [
                 ButtonSegment(value: ReviewView.claims, label: Text('Claims')),
                 ButtonSegment(
@@ -91,12 +100,17 @@ class _ClaimsView extends ConsumerWidget {
     final filter = ref.watch(claimFilterProvider);
     final claimsAsync = ref.watch(claimsProvider);
     final itemsAsync = ref.watch(itemsProvider);
+    final vertical = _useVerticalSelectors(context);
 
     return Column(
+      crossAxisAlignment: vertical
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: SegmentedButton<ClaimStatus>(
+            direction: vertical ? Axis.vertical : Axis.horizontal,
             segments: const [
               ButtonSegment(value: ClaimStatus.pending, label: Text('Pending')),
               ButtonSegment(
