@@ -3,29 +3,50 @@
 
 ## 1. Purpose
 
-The purpose of this usability test was to evaluate whether a
-first-time volunteer could independently complete the main
-CampusLost workflows and identify potential improvements before
-final submission.
+The purpose of the usability evaluation was to determine
+whether first-time users could independently complete the
+main CampusLost workflows, identify usability problems and
+evaluate targeted improvements before final submission.
 
-## 2. Participant and testing environment
+Two volunteers participated in moderated usability sessions
+conducted on 28 and 29 December 2026.
 
-| Field | Details |
-|---|---|
-| Participant | P01 — anonymized volunteer |
-| Date | 28 December 2026 |
-| Application revision | `c939066` |
-| Platform | Android 17 emulator, API 37 |
-| Application flavour | Development |
-| Testing method | Moderated usability test |
-| Session duration | Approximately 7 minutes |
-| Consent | Participant agreed to anonymous documentation of feedback |
-| Test data | Synthetic accounts and item reports |
+## 2. Participants and testing environment
 
-No production records or participant credentials are included
-in this report.
+| Field | Session 1 | Session 2 |
+|---|---|---|
+| Participant | P01 — anonymized volunteer | P02 — anonymized volunteer |
+| Date | 28 December 2026 | 29 December 2026 |
+| Moderator | Naomi Kassaye Tuffa | Naomi Kassaye Tuffa |
+| Application revision | `c939066` | `b2bac8e` |
+| Platform | Android 17 emulator, API 37 | Android 17 emulator, API 37 |
+| Application flavour | Development | Development |
+| Testing method | Moderated usability testing | Moderated usability testing |
+| Session duration | Approximately 7 minutes | Approximately 10 minutes, including an application freeze |
+| Consent | Agreed to anonymous documentation | Agreed to anonymous documentation |
+| Backend | Firebase emulator environment | Firebase emulator environment |
 
-## 3. Test tasks and results
+Participants were recruited through convenience sampling.
+
+Participant identifiers are anonymized. No participant
+credentials or production records are included in this report.
+
+### Tested application scope
+
+The initial revision, `c939066`, included the existing
+authentication, Feed, item reporting, claiming, Profile,
+local caching and offline draft workflows.
+
+The second session used revision `b2bac8e`, which included
+the Other category, registration password guidance and
+subsequent peer-review corrections from PR #44.
+
+Neither session represents verification of the complete
+final integrated production release.
+
+## 3. Session 1 — Initial usability evaluation
+
+### 3.1 Tasks and results
 
 | Task | Result | Assistance required |
 |---|---|---|
@@ -34,13 +55,13 @@ in this report.
 | Create a Found report for a set of keys | Completed | None |
 | Change the application to dark mode and return to the Feed | Completed | None |
 
-The participant independently completed all four tasks, giving
+P01 independently completed all four assigned tasks, giving
 a task completion rate of 100% for this session.
 
-The entire session lasted approximately seven minutes.
-Individual task durations were not recorded.
+The session lasted approximately seven minutes. Individual
+task completion times were not recorded.
 
-## 4. Participant feedback
+### 3.2 Participant feedback
 
 | Question | Response |
 |---|---|
@@ -50,132 +71,376 @@ Individual task durations were not recorded.
 | What would you improve? | All is good |
 | Would you use CampusLost if you lost something on campus? | Yes |
 
-The participant also asked about password security and validation,
-and whether additional item categories were available.
+The participant also asked whether password security and
+validation were implemented and whether additional item
+categories were available.
+
+No task failure was observed during the initial session.
+
+The password enquiry and category request were treated as
+opportunities for improving requirement transparency and
+functional coverage rather than as demonstrated task failures.
+
+## 4. Session 2 — Follow-up usability evaluation
+
+The second session evaluated the updated registration and
+reporting workflows and provided additional evidence about
+draft recovery, item filtering and navigation.
+
+### 4.1 Tasks and results
+
+| Task | Result | Assistance required |
+|---|---|---|
+| Register an account and observe password guidance | Completed | No assistance reported |
+| Find the scientific calculator report | Completed | No assistance reported |
+| Create and submit a Found report with an image | Completed after application restart | Moderator intervention |
+| Recover the interrupted report draft and selected image | Successful | Moderator restarted the application |
+| Locate the submitted report using the Other category filter | Completed | No assistance reported |
+| Check claim status | Completed | No assistance reported |
+| Submit a new claim | Not confirmed | Not recorded |
+| Complete the custodian review workflow | Not completed | Not recorded |
+| Locate the theme selector | Completed after searching | None |
+
+During image selection, the application became unresponsive
+for approximately four minutes after the participant selected
+an image from the gallery.
+
+An attempted Flutter restart did not resolve the problem.
+The Android emulator remained responsive outside CampusLost.
+
+The moderator force-stopped and relaunched the development
+application. The saved report draft and selected image were
+successfully restored.
+
+The participant subsequently submitted the report and
+located it using the Other category filter.
+
+The participant initially searched for the theme selector
+on the Feed screen. After spending additional time searching,
+the participant independently located it in Profile.
+
+The complete session lasted approximately ten minutes,
+including the interruption.
+
+A separate percentage-based task completion rate is not
+reported because some tasks were not completed or their
+results were not fully recorded.
+
+### 4.2 Participant feedback
+
+| Question | Response |
+|---|---|
+| Which task was the easiest? | Creating an item report, apart from the application freeze |
+| Which task was the most difficult? | Finding the theme selector |
+| What would you improve? | Make the theme selector accessible from the Feed |
+| Would you use CampusLost on campus? | Yes |
 
 ## 5. Findings and proposed improvements
 
 ### UT-01 — Password requirement transparency
 
+- Source: P01.
 - Classification: User enquiry and usability improvement.
+- Severity: Low.
+- Observation: The participant asked whether password security
+  and validation were implemented.
+- Impact: Users could not see the minimum password length
+  before submitting the registration form.
+- Improvement: Display the existing minimum password
+  requirement directly on the registration form.
 - Owner: Naomi Kassaye Tuffa.
-- Implementation status: Completed in PR #44.
-- Retest: Passed; participant found the improvement useful.
+- Implementation: PR #44, revision `29fbf5a`.
+- Status: Implemented and retested.
+- Retest result: Passed with P01 and subsequently observed
+  successfully by P02.
+
+No authentication failure or password security vulnerability
+was demonstrated during testing.
 
 ### UT-02 — Limited item categories
 
-- Severity: Medium — functional coverage limitation.
-- Improvement: Added an Other category while preserving existing category mappings.
-- Implementation status: Completed in PR #44.
+- Source: P01.
+- Classification: Functional coverage limitation.
+- Severity: Medium.
+- Observation: The participant asked about additional
+  item categories.
+- Impact: Belongings outside Keys, IDs, Calculators and
+  Chargers could not be classified appropriately.
+- Improvement: Add a general Other category while preserving
+  the existing categories and AI category mappings.
 - Owner: Naomi Kassaye Tuffa.
-- Retest: Passed; participant found the improvement useful.
+- Implementation: PR #44, revision `29fbf5a`.
+- Status: Implemented and retested.
+- Retest result: Passed with P01 and P02.
+
+### UT-03 — Application freeze after image selection
+
+- Source: P02.
+- Classification: Observed functional and usability defect.
+- Severity: High.
+- Tested revision: `b2bac8e`.
+- Observation: After selecting an image from the gallery,
+  the application became unresponsive for approximately
+  four minutes.
+- Impact: The participant could not continue the reporting
+  workflow without moderator intervention.
+- Recovery: The application was force-stopped and relaunched.
+  The saved draft and selected image were restored, and
+  the report was subsequently submitted successfully.
+- Proposed improvement: Investigate the image-selection
+  workflow and ensure the application recovers gracefully
+  from stalled image-processing operations.
+- Owner: To be confirmed.
+- Status: Open; root cause not established.
+- Retest result: Draft recovery and subsequent submission
+  successful. A permanent fix has not been verified.
+
+The successful recovery demonstrates the usefulness of
+offline draft persistence. Restarting the application is
+a workaround, not a confirmed resolution of the defect.
+
+### UT-04 — Theme selector discoverability
+
+- Source: P02.
+- Classification: Observed navigation and discoverability issue.
+- Severity: Low.
+- Tested revision: `b2bac8e`.
+- Observation: The participant initially searched for the
+  theme selector on the Feed rather than in Profile.
+- Impact: Additional time was required to locate the
+  appearance settings.
+- Participant suggestion: Make the theme selector accessible
+  from the Feed.
+- Proposed improvement: Evaluate a more discoverable route
+  to appearance settings while preserving consistent navigation.
+- Owner: To be confirmed with the Profile feature owner.
+- Status: Proposed; not implemented as part of PR #44.
+- Retest result: Pending implementation.
+
+The participant eventually located the theme selector
+independently. This was a discoverability issue rather
+than an inability to complete the task.
 
 ### Additional observation — Reporting workflow
 
-The participant considered reporting an item comparatively
-more difficult than the other tasks.
+P01 considered reporting an item comparatively more difficult
+than the other assigned tasks but completed it independently
+and did not identify a specific confusing control.
 
-However, the participant completed the task independently
-and did not identify a specific confusing control, error
-or usability defect.
+P02 considered creating a report the easiest task, excluding
+the application freeze.
 
-This observation is retained as feedback rather than classified
-as a confirmed application bug.
+These observations reflect individual participant experiences
+and do not establish that the reporting interface is
+consistently easy or difficult for all users.
 
+## 6. Implemented changes and retesting
 
-## 6. Changes and retesting
+### 6.1 Implementation and revision traceability
 
-**Implementation:** PR #44
+The two improvements arising from the initial usability
+session were implemented in PR #44.
 
-**Implementation revision:** `29fbf5a`
+- Initial usability test revision: `c939066`.
+- Improvement implementation and P01 retest revision: `29fbf5a`.
+- Subsequent peer-review correction revision: `09f398b`.
+- P02 test revision and verified PR head: `b2bac8e`.
+- PR #44 merge commit:
+  `8b3674ca6fe1d7b40335ff7853ceb0ce7d7a19e1`.
 
-**CI verification:** Both Flutter and Firestore CI jobs passed.
-The pull request was open and mergeable when verified.
+PR #44 has been merged into `main`.
 
-Following the initial usability session, two targeted improvements
-were implemented on the `fix/user-testing-improvements` branch.
+Following the initial implementation, peer-review corrections
+added draft restoration regression coverage, updated
+documentation and allowed password error messages to occupy
+up to three lines.
 
-Both improvements were retested by participant P01 on 28 December
-2026 using the updated Android development build.
+The existing password validation and category behaviour
+were otherwise preserved.
 
-### UT-01 — Password requirement transparency
+### 6.2 UT-01 — Registration password guidance
 
-Before the improvement, the minimum password length was enforced
-through validation but was not displayed before submission.
+Before the improvement, the registration form enforced a
+minimum password length of eight characters but did not
+display the requirement before submission.
 
 The registration form was updated to display:
 
 `At least 8 characters.`
 
-The existing password validation and authentication behaviour
-were unchanged.
+The existing authentication and password validation
+requirements were unchanged.
 
-During the follow-up test, the participant confirmed that the
-password requirement was visible on the registration form.
+P01 confirmed that the password guidance was visible and
+found the improvement useful during retesting on
+28 December 2026.
 
-Result: Passed. The participant found the improvement useful.
+P02 successfully completed registration and noticed the
+password guidance during the second session.
 
-### UT-02 — Limited item categories
+Result: Passed.
 
-Before the improvement, users could select only Keys, IDs,
+### 6.3 UT-02 — Other item category
+
+Before the improvement, users could choose only Keys, IDs,
 Calculators and Chargers.
 
-The Other category was added to the application category enum
-and Firestore validation allowlist. Existing AI category mappings
-were preserved.
+The Other category was added to the application category
+enum and Firestore validation allowlist.
 
-During retesting, the participant:
+Existing category names and AI category mappings were
+preserved. Other remains a manual category choice rather
+than an automatically suggested category.
+
+During retesting, P01:
 
 - Selected Other when creating a found umbrella report.
 - Successfully submitted the report.
 - Located the report using the Other category filter.
 
-Result: Passed. The participant found the additional category
-useful.
+During the second session, P02 also successfully located
+the newly submitted report using the Other category filter,
+after recovering from the image-selection interruption.
 
-### Automated regression evidence
+The Feed filtering behaviour was verified manually during
+participant testing.
+
+Result: Passed.
+
+### 6.4 Automated regression evidence
+
+The following checks were recorded during implementation
+and peer-review verification of PR #44.
 
 | Verification | Result |
 |---|---|
-| Focused feature tests | 190 passed |
+| Initial focused feature test run | 190 passed |
 | Existing accessibility suite | 42 passed |
+| Final PR branch Flutter test suite | 448 passed |
+| Final PR branch line coverage | 75.29% |
+| Final PR branch static analysis | No issues |
 | Firestore security rules tests | 65 passed |
 | Other category acceptance | Passed |
 | Invalid category rejection | Passed |
 | Registration password guidance | Passed |
+| Other category draft persistence | Passed |
+| Other category draft restoration | Passed |
+| Flutter CI job | Passed |
+| Firestore CI job | Passed |
 
-Both improvements passed participant retesting. The original
-password feedback remains classified as a user enquiry and
-requirement-transparency improvement, not a confirmed security
-vulnerability.
+The focused, accessibility and full-suite test counts
+represent separate verification runs and are not added
+together to calculate a total.
 
+The automated results relate to PR #44 and do not
+establish complete verification of every feature in the
+final integrated application.
 
-## 7. Remaining limitations
+## 7. Screenshot evidence
 
-- The initial session included one volunteer.
-- The participant was recruited through convenience sampling.
-- Testing was conducted on an emulator rather than a physical phone.
+The following screenshots document the implemented
+improvements.
+
+### Registration password guidance
+
+Evidence for UT-01.
+
+![Registration password guidance](docs/screenshots/password-guidance.png)
+
+### Other category in item reporting
+
+Evidence that Other is available as a manual category
+selection in the Report Item form.
+
+![Other category selection](docs/screenshots/other-category.png)
+
+### Other category filtering
+
+Evidence that a submitted Other-category report can be
+located using the Feed category filter.
+
+![Other category report in Feed](docs/screenshots/other-report.png)
+
+These screenshots demonstrate application behaviour.
+They are supporting evidence and are not substitutes for
+the recorded usability observations.
+
+## 8. Findings summary
+
+| ID | Finding | Severity | Implementation status | Retest status |
+|---|---|---|---|---|
+| UT-01 | Password requirement transparency | Low | Implemented in PR #44 | Passed |
+| UT-02 | Limited item categories | Medium | Implemented in PR #44 | Passed |
+| UT-03 | Application freeze after gallery image selection | High | Open | Draft recovery passed; permanent fix not verified |
+| UT-04 | Theme selector discoverability | Low | Proposed | Pending |
+
+The findings distinguish participant enquiries and
+functional coverage limitations from directly observed
+application and navigation problems.
+
+## 9. Remaining limitations
+
+- Only two volunteers participated in the evaluation.
+- Participants were recruited through convenience sampling.
+- Testing was conducted on an Android emulator rather than
+  physical devices.
 - Individual task completion times were not recorded.
-- The custodian workflow was not covered in this session.
-- A second volunteer and follow-up testing would provide stronger
-  usability evidence.
-- Some application features were still awaiting final integration.
+- The complete custodian workflow was not verified by
+  either participant.
+- A successful new claim submission was not confirmed
+  during the second session.
+- The cause of the image-selection freeze remains unresolved.
+- The proposed theme discoverability improvement has not
+  been implemented or retested.
+- The final integrated production release was not evaluated
+  during these sessions.
 
-## 8. Final conclusion
+Further testing with students and custodians using physical
+devices would provide stronger usability evidence.
 
-The participant independently completed all four assigned tasks
-during an approximately seven-minute usability session and
-expressed willingness to use CampusLost.
+## 10. Authorship and accountability
 
-The session identified a limitation in item category coverage
-and an opportunity to make password requirements clearer.
+The usability sessions, implementation of PR #44, participant
+retesting and preparation of this report were carried out
+by Naomi Kassaye Tuffa.
 
-Both findings were addressed through targeted improvements
-implemented in PR #44. Participant P01 successfully retested
-both improvements and found them useful.
+F-S3 was originally allocated to Solyana Alemseged Zewdie.
+The execution and documentation presented in this report
+were completed by Naomi.
 
-Although the session provides positive usability evidence,
-the results are limited to one volunteer and the selected
-student workflows. Further testing with additional students
-and custodians on physical devices would strengthen the
-evaluation.
+The corresponding contribution records and AI assistance
+disclosures are maintained in `MILESTONE.md` and
+`AI_USAGE.md`.
+
+## 11. Conclusion
+
+Two moderated usability sessions were conducted with
+anonymized volunteers.
+
+The initial participant independently completed all four
+assigned tasks and raised questions concerning password
+requirements and available item categories.
+
+Both improvements were implemented in PR #44 and
+successfully retested.
+
+The second participant provided additional evidence of
+successful registration, item discovery, reporting, category
+filtering and claim-status checking.
+
+The second session also identified two genuine problems:
+an application freeze following gallery image selection
+and difficulty locating the theme selector.
+
+Although the image-selection interruption prevented normal
+task completion, the application successfully restored the
+saved draft and selected image after a restart. The
+participant subsequently completed report submission.
+
+Both participants expressed willingness to use CampusLost.
+
+The evaluation provides positive evidence for the tested
+workflows and identifies specific areas for improvement.
+It does not establish that all usability problems have been
+resolved or that the final production application has been
+fully validated.
