@@ -345,6 +345,40 @@ firebase emulators:exec --project demo-campuslost --only auth,firestore,storage 
 
 On a physical phone, first run `adb reverse` for ports 9099, 8081 and 9199, and add `--dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1` to the `flutter test` command.
 
+## Story 8 — Offline workflow integration test
+
+Start an Android emulator and stop any existing Firebase
+emulator sessions before executing:
+
+```bash
+firebase emulators:exec --project demo-campuslost --only auth,firestore,storage "flutter test integration_test/offline_workflow_test.dart --flavor development"
+```
+
+The test uses the Firebase emulators and an isolated
+file-backed Drift database.
+
+It verifies:
+
+- Online Feed loading and local item caching.
+- Feed access when Firestore connectivity is unavailable.
+- Offline report draft creation and persistence.
+- Draft recovery after database reopening and application
+  reinitialization.
+- Successful report submission after reconnection.
+- Server-side report verification and draft cleanup.
+
+Production Firebase access and previously exported test
+data are not required. The test does not wipe existing
+Firebase emulator records.
+
+Application reinitialization is tested by disposing the
+widget and provider tree and reopening the database.
+Full Android process-death recovery is outside the scope
+of this integration test.
+
+Local Android verification passed at revision `defb228`.
+Final integrated CI verification remains pending.
+
 ## REST Integration
 
 CampusLost uses OpenStreetMap Nominatim to provide approximate campus locations on the Item Details screen supporting user story 5.
@@ -611,8 +645,12 @@ SharedPreferences stores the theme preference across restarts.
 Clearing cached data removes locally cached items without
 deleting remote Firestore records or resetting the theme.
 
-Offline report submission and offline claim synchronization
-are not implemented.
+Report drafts are saved locally and can be restored after
+application reinitialization. Users can complete a draft
+while offline and submit it after reconnecting.
+
+Automatic offline report submission and offline claim
+synchronization are not implemented.
 
 ## Testing and Code Quality
 

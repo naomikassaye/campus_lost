@@ -173,6 +173,59 @@ The contributors remain responsible for reviewing the AI
 suggestions, the implemented code, test quality and the
 accuracy of the audit documentation.
 
+## Offline workflow integration verification — Story 8 (PR #48)
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use level:** 3 — Draft and verify.
+
+### Files involved
+
+- `integration_test/offline_workflow_test.dart`
+- `.github/workflows/story4-device.yml`
+- `README.md`
+- `AI_USAGE.md`
+
+### Assistance and human verification
+
+ChatGPT assisted with drafting the integration test,
+reviewing the existing persistence architecture,
+configuring device CI and documenting verification.
+
+Naomi reviewed the implementation, executed the Android
+integration test and static analysis, inspected the Git
+changes and recorded the actual verification results.
+
+The existing offline persistence and draft functionality
+was retained without production application code changes.
+
+### Review findings and limitations
+
+Review identified that observing the absence of a draft-save
+error alone would not establish that the draft had reached
+persistent storage. The test therefore explicitly completes
+the save and verifies the stored database row.
+
+The test subsequently closes and reopens the database and
+checks restored application state. This establishes
+file-backed persistence, but is not an independent test of
+the Save Draft button or a full Android process-death test.
+
+### Verification evidence
+
+- Test revision: `defb228`.
+- Android development integration test: 1 passed.
+- Flutter static analysis: no issues found.
+- CI configuration revision: `6d04f95`.
+- Final integrated execution: pending.
+
+The contributor remains responsible for explaining the
+integration test, its assertions and its limitations.
+
+**Date:** 29 December 2026
+
 ## Individual declaration
 
 The following files are examples of each member's own
@@ -212,6 +265,8 @@ are available in Appendix A of MILESTONE.md.
 - RELEASE.md
 - MILESTONE.md
 - AI_USAGE.md
+- integration_test/offline_workflow_test.dart
+- .github/workflows/story4-device.yml
 
 ### Solyana Alemseged Zewdie
 
@@ -267,15 +322,15 @@ are available in Appendix A of MILESTONE.md.
 
 | Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
 | --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3 and N4 contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4 and Story 8 integration verification contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
 | Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
 | Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
 | Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
 
 Original Milestone 2 declaration date: 22 December 2026.
 
-Last updated: 28 December 2026 (F-S2 accessibility audit
-and AI usage disclosure).
+Last updated: 29 December 2026 (F-S2 accessibility audit
+and Story 8 integration verification disclosures).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.
