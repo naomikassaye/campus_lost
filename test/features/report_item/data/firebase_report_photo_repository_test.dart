@@ -50,14 +50,10 @@ void main() {
 
   test('upload returns the photo path on success', () async {
     when(() => storage.ref(any())).thenReturn(reference);
-    when(() => reference.putData(any(), any())).thenAnswer(
-      (_) => _UploadTask(() async => _Snapshot()),
-    );
+    when(() => reference.putData(any(), any()))
+        .thenAnswer((_) => _UploadTask(() async => _Snapshot()));
 
-    final result = await repository.upload(
-      'user-1',
-      XFile.fromData(jpegBytes),
-    );
+    final result = await repository.upload('user-1', XFile.fromData(jpegBytes));
 
     expect(result, startsWith('item-photos/user-1/'));
     expect(isReportPhotoPath(result), isTrue);
@@ -67,9 +63,8 @@ void main() {
   test('upload converts a Storage failure to an app error', () async {
     when(() => storage.ref(any())).thenReturn(reference);
     when(() => reference.putData(any(), any())).thenAnswer(
-      (_) => _UploadTask(
-        () async => throw FirebaseException(plugin: 'storage'),
-      ),
+      (_) =>
+          _UploadTask(() async => throw FirebaseException(plugin: 'storage')),
     );
 
     await expectLater(
