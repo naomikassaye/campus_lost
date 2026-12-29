@@ -115,7 +115,26 @@ void main() {
     expect(draft.handoverPoint, 'Security office');
     expect(draft.imagePath, '/photos/calculator.jpg');
   });
+  test('other category persists across database restart', () async {
+    await source.save(
+      reportType: 'found',
+      title: 'Blue umbrella',
+      description: 'Found near the library',
+      category: 'other',
+      location: '4 Kilo',
+      handoverPoint: 'Security office',
+    );
 
+    await database.close();
+    database = AppDatabase.forFile(file);
+    source = ReportDraftLocalDataSource(database, 'user-a');
+
+    final draft = await source.load();
+
+    expect(draft, isNotNull);
+    expect(draft!.category, 'other');
+    expect(draft.title, 'Blue umbrella');
+  });
   test('one user cannot see or clear another user\'s draft', () async {
     await source.save(
       reportType: 'lost',

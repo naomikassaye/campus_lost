@@ -317,7 +317,16 @@ test('ITEM: forged reporter ID is denied', async () => {
     ),
   );
 });
+test('ITEM: other category is accepted', async () => {
+  const db = signedIn('alice');
 
+  await assertSucceeds(
+    setDoc(
+      doc(db, 'items', 'new-other-item'),
+      item({ category: 'other' }),
+    ),
+  );
+});
 test('ITEM: invalid category is denied', async () => {
   const db = signedIn('alice');
 
