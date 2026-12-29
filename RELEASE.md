@@ -470,6 +470,39 @@ These results establish a pre-final-integration baseline.
 Final verification must be repeated after the remaining
 functional pull requests are integrated.
 
+### Production Android manifest verification
+
+On 29 December 2026, the production release merged Android
+manifest was generated successfully and inspected.
+
+| Verification | Result |
+| --- | --- |
+| Production application ID | et.edu.aau.campuslost |
+| Version name | 1.0.0 |
+| Version code | 1 |
+| Minimum Android SDK | 24 |
+| Target Android SDK | 36 |
+| Production cleartext traffic | Disabled |
+| Development network security configuration | Not included |
+| Explicit debuggable flag | Not present |
+| Broad media/storage permissions | Not declared |
+| Image Picker FileProvider | Not exported |
+| Plugin-added components and permissions | Reviewed |
+
+The development flavour retains its separate cleartext
+networking configuration for emulator connectivity.
+
+The production flavour explicitly disables cleartext traffic.
+
+No unexpected application-defined exported components
+were identified during the manifest inspection.
+
+Gradle and Kotlin dependency deprecation warnings were
+observed but did not prevent successful manifest generation.
+
+Final packaged APK verification and production workflow
+testing remain pending.
+
 ### Remaining verification
 
 - Complete final integration and regression testing.
