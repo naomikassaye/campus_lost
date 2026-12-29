@@ -1,12 +1,19 @@
 # Milestone 2 Report - CampusLost
 
+> Historical baseline: Sections 1–11 record the Milestone 2
+> verification and submission process as of 22 December 2026.
+> The separately labelled F-S3 updates record later work on
+> 28–29 December 2026. The historical implementation status,
+> test counts, self-assessment and submission checklist are not
+> a statement of current final-milestone readiness.
+
 ## 1. Project information
 
 - Project: CampusLost - University Lost and Found Application
 - Milestone: 2 - Data, Backend and Tests
 - Verification date: 22 December 2026
 - Confirmed submission deadline: 22 December 2026
-- Submission tag: m2 (pending final verification)
+- Submission tag status at the time of this report: m2 (pending final verification)
 
 ### Team members
 
@@ -119,7 +126,7 @@ and development on platforms without Firebase configuration.
 
 ## 4. Individual contributions and pull requests
 
-### Pull requests authored
+### Pull requests authored — Milestone 2
 
 | Member | Work packages | Authored PRs |
 | --- | --- | --- |
@@ -130,6 +137,36 @@ and development on platforms without Firebase configuration.
 
 S3 was reassigned from Solyana to Naomi with agreement from
 the relevant team members and affected feature owners.
+
+### Final milestone contribution update — F-S3
+
+F-S3 was originally allocated to Solyana Alemseged Zewdie.
+
+Naomi Kassaye Tuffa conducted the final usability evaluation,
+implemented the user-testing improvements and prepared the
+supporting documentation.
+
+| Contribution | Author | Evidence |
+| --- | --- | --- |
+| Moderated usability sessions with two volunteers | Naomi Kassaye Tuffa | `USER_TEST.md` |
+| Other item category and password requirement guidance | Naomi Kassaye Tuffa | PR #44 |
+| Participant retesting and final usability documentation | Naomi Kassaye Tuffa | PR #45 |
+
+PR #44 was merged at revision
+`8b3674ca6fe1d7b40335ff7853ceb0ce7d7a19e1`.
+
+Two improvements were implemented and successfully retested.
+The second usability session identified an image-selection
+freeze and a theme discoverability issue.
+
+Successful draft recovery was verified, but a permanent fix
+for the freeze and the proposed theme improvement remain
+outstanding.
+
+Full testing evidence, participant feedback, revision
+references and limitations are documented in `USER_TEST.md`.
+
+AI assistance is disclosed in `AI_USAGE.md`.
 
 ### Naomi Kassaye Tuffa
 
@@ -145,6 +182,10 @@ the relevant team members and affected feature owners.
   release checklist and coverage summary tooling.
 - N4: Atomic approval and rollback security tests, final
   integration verification and submission documentation.
+- F-S3: Moderated usability testing with two volunteers,
+  implementation of user-testing improvements, participant
+  retesting and preparation of the final usability evidence
+  (PRs #44 and #45).
 
 ### Maryamawit Lemma
 
@@ -182,7 +223,7 @@ where each made their own modifications.
 
 ## 5. Peer review and repository hygiene
 
-### Merge records
+### Merge records — Milestone 2
 
 | PR | Author | Merged by | Scope |
 | --- | --- | --- | --- |
@@ -200,7 +241,7 @@ where each made their own modifications.
 | #25 | Naomi | Meron | Accessibility and release preparation |
 | #26 | Maryamawit | Naomi | Firebase repository wiring and asynchronous UI states |
 
-### Reviewer contributions
+### Reviewer contributions — Milestone 2
 
 | Member | Reviewed PRs | Evidence |
 | --- | --- | --- |
@@ -240,8 +281,9 @@ and corrected the identified problems through PR #23.
 This exception is recorded rather than claiming that every PR
 followed the required review process without deviation.
 
-The remaining implementation PRs were merged by non-authors.
-The team used feature branches and merge commits.
+The remaining Milestone 2 implementation PRs listed above were
+merged by non-authors. The team used feature branches and merge
+commits.
 
 The Milestone 1 tag remains unchanged at:
 
@@ -437,17 +479,20 @@ offline browsing and unsupported offline report submission.
 - Create and push m2 only after verification succeeds.
 
 The original integrated and clean-clone results are recorded
-separately in Section 7. Subsequent changes after d5d7804
-are documentation only. Final automated verification will
-be repeated on merged main before pushing the submission tag.
+separately in Section 7. Subsequent changes within the original
+Milestone 2 submission PR after d5d7804 were documentation only.
+The checklist above records the planned Milestone 2 verification
+and tagging procedure at that time.
 
 ## Appendix A. Individual file contributions
 
-The following lists are derived from non-merge commits between
-m1 and the N4 development branch. They identify files changed
-by each member's own commits, not exclusive ownership of those
-files. Generated files and dependency locks are listed
-separately from manually edited source files.
+The original Milestone 2 lists are derived from non-merge
+commits between m1 and the N4 development branch. They identify
+files changed by each member's own commits, not exclusive
+ownership. Generated files and dependency locks are listed
+separately from manually edited source files. Later F-S3
+contributions are identified in a separate, non-exhaustive
+list under Naomi's name.
 
 ### Naomi Kassaye Tuffa
 
@@ -510,6 +555,23 @@ separately from manually edited source files.
 - tool/firestore_rules_tests/firestore.rules.test.mjs
 - tool/firestore_rules_tests/package.json
 
+
+Selected final milestone contributions — F-S3 (PRs #44 and #45):
+
+- USER_TEST.md
+- AI_USAGE.md
+- MILESTONE.md
+- README.md
+- RELEASE.md
+- firestore.rules
+- lib/features/report_item/domain/models/report_item_enums.dart
+- lib/features/auth/presentation/widgets/auth_form.dart
+- test/features/auth/auth_form_test.dart
+- test/features/image_labelling/category_suggestion_test.dart
+- test/features/report_item/report_draft_local_data_source_test.dart
+- test/features/report_item/report_draft_recovery_test.dart
+- tool/firestore_rules_tests/firestore.rules.test.mjs
+
 Generated or tooling-maintained files:
 
 - android/app/google-services.json
@@ -522,7 +584,6 @@ Generated or tooling-maintained files:
 - tool/firestore_rules_tests/package-lock.json
 - windows/flutter/generated_plugin_registrant.cc
 - windows/flutter/generated_plugins.cmake
-
 
 ### Maryamawit Lemma
 
@@ -559,7 +620,6 @@ Generated or tooling-maintained files:
 - test/flows/custodian_approves_claim_test.dart
 - test/flows/student_submits_claim_test.dart
 
-
 ### Meron Mulugeta Mehari
 
 - lib/core/theme/theme_mode_provider.dart
@@ -586,7 +646,6 @@ Generated or tooling-maintained files:
 Generated or tooling-maintained files:
 
 - lib/features/feed/data/local/app_database.g.dart
-
 
 ### Solyana Alemseged Zewdie
 

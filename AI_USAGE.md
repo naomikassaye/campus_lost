@@ -173,6 +173,120 @@ The contributors remain responsible for reviewing the AI
 suggestions, the implemented code, test quality and the
 accuracy of the audit documentation.
 
+
+## Final user testing and usability improvements — F-S3 (PRs #44 and #45)
+
+**Date:** 28–29 December 2026
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use level:** 2 — Review (provisional self-assessment,
+subject to confirmation against the course AI-use definitions).
+
+### Scope of assistance
+
+AI assistance was used during the review of usability
+improvements, troubleshooting, regression test preparation
+and revision of the user testing documentation.
+
+| Files / work | AI assistance | Human contribution and verification |
+| --- | --- | --- |
+| Item category and registration improvements (PR #44) | Implementation suggestions, regression test drafts and troubleshooting guidance. | Naomi implemented and reviewed the changes, executed the tests and verified application behaviour. |
+| `USER_TEST.md` (PR #45) | Suggested usability tasks, report structure, documentation drafts and revisions following peer review. | Naomi recruited participants, obtained consent, moderated both sessions and recorded actual observations. |
+| `README.md` and `RELEASE.md` | Reviewed documentation and suggested corrections concerning category compatibility and production rules deployment. | Naomi checked the documentation against the implementation and known limitations. |
+| Git and peer-review corrections | Provided troubleshooting commands and suggestions for addressing review findings. | Naomi executed the commands, inspected the results and verified the corrections. |
+
+### Files involved
+
+- `USER_TEST.md`
+- `README.md`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `MILESTONE.md`
+- `firestore.rules`
+- `lib/features/report_item/domain/models/report_item_enums.dart`
+- `lib/features/auth/presentation/widgets/auth_form.dart`
+- `test/features/auth/auth_form_test.dart`
+- `test/features/image_labelling/category_suggestion_test.dart`
+- `test/features/report_item/report_draft_recovery_test.dart`
+- `tool/firestore_rules_tests/firestore.rules.test.mjs`
+- `test/features/report_item report_draft_local_data_source_test.dart`
+
+### Human verification
+
+Naomi personally conducted two moderated usability sessions
+with anonymized volunteers who agreed to anonymous
+documentation of their feedback.
+
+P01 was tested on 28 December 2026 at revision `c939066`.
+The implemented improvements were subsequently retested
+at revision `29fbf5a`.
+
+P02 was tested on 29 December 2026 at revision `b2bac8e`.
+
+Verification of PR #44 included:
+
+- Successful participant retesting of password guidance.
+- Successful manual verification of the Other category.
+- 448 Flutter tests passed on the final verified PR branch.
+- 75.29% line coverage.
+- 65 Firestore security rules tests passed.
+- No Flutter static analysis issues.
+- Successful Flutter and Firestore CI checks.
+
+PR #44 was merged at revision
+`8b3674ca6fe1d7b40335ff7853ceb0ce7d7a19e1`.
+
+Participant observations, consent, feedback and verification
+results were supplied by Naomi through actual testing.
+
+AI was not used to simulate participants or generate
+fictional usability testing results.
+
+### Problems and corrections
+
+The initial documentation required corrections to distinguish
+participant enquiries and functional coverage limitations
+from directly observed usability problems.
+
+The initial report also described PR #44 as open and
+mergeable. This wording was updated using the actual
+GitHub merge record after the pull request was merged.
+
+Following peer-review feedback, Naomi conducted a second
+participant session, which identified two additional
+problems:
+
+- An application freeze following gallery image selection.
+- Difficulty locating the theme selector.
+
+The documentation was reviewed to ensure that successful
+draft recovery was not presented as a permanent fix for
+the application freeze.
+
+The proposed theme discoverability improvement was also
+recorded as pending rather than completed.
+
+All reported testing results and implementation statuses
+were checked against the actual observations and available
+verification evidence.
+
+### Contribution ownership
+
+F-S3 was originally allocated to Solyana Alemseged Zewdie.
+
+Naomi Kassaye Tuffa conducted the final usability sessions,
+implemented the improvements in PR #44, carried out
+participant retesting and prepared the testing evidence
+in PR #45.
+
+Naomi remains responsible for the implemented changes,
+the accuracy of the usability findings, the verification
+results and the final documentation.
+
+
 ## Individual declaration
 
 The following files are examples of each member's own
@@ -212,6 +326,13 @@ are available in Appendix A of MILESTONE.md.
 - RELEASE.md
 - MILESTONE.md
 - AI_USAGE.md
+- USER_TEST.md
+- lib/features/report_item/domain/models/report_item_enums.dart
+- lib/features/auth/presentation/widgets/auth_form.dart
+- test/features/auth/auth_form_test.dart
+- test/features/image_labelling/category_suggestion_test.dart
+- test/features/report_item/report_draft_recovery_test.dart
+- test/features/report_item/report_draft_local_data_source_test.dart
 
 ### Solyana Alemseged Zewdie
 
@@ -267,15 +388,15 @@ are available in Appendix A of MILESTONE.md.
 
 | Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
 | --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3 and N4 contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections and F-S3 contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
 | Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
 | Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
 | Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
 
 Original Milestone 2 declaration date: 22 December 2026.
 
-Last updated: 28 December 2026 (F-S2 accessibility audit
-and AI usage disclosure).
+Last updated: 29 December 2026 (F-S2 accessibility audit
+and F-S3 user testing and usability improvements).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.
