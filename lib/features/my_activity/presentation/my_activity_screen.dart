@@ -1,3 +1,4 @@
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -89,7 +90,8 @@ class MyActivityScreen extends ConsumerWidget {
                                         item.type == ReportType.lost &&
                                         found.type == ReportType.found &&
                                         found.matchedItemId == item.id &&
-                                        found.reporterId != user.id,
+                                        found.reporterId != user.id &&
+                                        found.status != ItemStatus.returned,
                                   )
                                   .toList();
 

@@ -1,3 +1,4 @@
+import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,5 +125,15 @@ void main() {
 
     expect(find.text('Possible match'), findsNothing);
     expect(find.text('lost-1'), findsNothing);
+  });
+
+  testWidgets('a returned found report shows no badge', (tester) async {
+    await _open(tester, 'owner', [
+      lost,
+      found.copyWith(status: ItemStatus.returned),
+    ]);
+
+    expect(find.text('Possible match'), findsNothing);
+    expect(find.textContaining('View found item'), findsNothing);
   });
 }
