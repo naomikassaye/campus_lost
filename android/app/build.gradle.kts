@@ -41,22 +41,6 @@ android {
         resValues = true
     }
 
-    flavorDimensions += "environment"
-
-    productFlavors {
-        create("development") {
-            dimension = "environment"
-            applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
-            resValue("string", "app_name", "CampusLost Dev")
-        }
-
-        create("production") {
-            dimension = "environment"
-            resValue("string", "app_name", "CampusLost")
-        }
-    }
-
     signingConfigs {
         create("release") {
             keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -68,9 +52,30 @@ android {
         }
     }
 
+    flavorDimensions += "environment"
+
+    productFlavors {
+        create("development") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            resValue("string", "app_name", "CampusLost Dev")
+
+            signingConfig = signingConfigs.getByName("debug")
+        }
+
+        create("production") {
+            dimension = "environment"
+            resValue("string", "app_name", "CampusLost")
+
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Signing is selected by the product flavour.
+            signingConfig = null
         }
     }
 }
@@ -104,7 +109,8 @@ val verifyProductionReleaseSigning =
 
 tasks.configureEach {
     if (name in setOf(
-        "preProductionReleaseBuild",
+        "validateSigningProductionRelease",
+        "signProductionReleaseBundle",
         "assembleProductionRelease",
         "bundleProductionRelease",
         "packageProductionRelease"

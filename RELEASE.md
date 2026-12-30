@@ -302,8 +302,8 @@ The release keystore and its properties file are stored outside
 the Git repository, in a private signing directory under the
 developer's home directory.
 
-The Android release build uses the dedicated release signing
-configuration rather than the temporary debug signing key.
+The Android production release build uses the dedicated
+release signing configuration rather than the debug signing key.
 
 Repository-wide ignore rules protect key.properties, .jks
 and .keystore files from accidental commits. No signing
@@ -382,6 +382,35 @@ as part of this additional check.
 The initial signed APK build provides separate evidence
 that the configured signing credentials worked at the
 time of that build.
+
+### Signing configuration separation
+
+Following peer review on 30 December 2026, signing
+configuration was separated by application flavour.
+
+The Gradle signing report confirmed the following:
+
+| Build variant | Signing configuration |
+| --- | --- |
+| developmentDebug | Debug |
+| developmentRelease | Debug |
+| productionDebug | Debug |
+| productionRelease | Dedicated release key |
+
+Development release builds are intended for testing and
+do not require the production signing key.
+
+The production signing validation task was also restricted
+to production-specific signing and packaging tasks.
+
+Gradle dry-run verification confirmed that the production
+APK and App Bundle task graphs include the validation
+task, while the development release APK task graph does not.
+
+These checks verify signing configuration assignments
+and task dependencies. The final signed production APK
+must still be built and its signature verified after
+integration.
 
 ### Initial APK checksum
 

@@ -407,6 +407,23 @@ They extend the earlier pre-integration verification and
 do not establish verification of the final integrated
 production release.
 
+Further peer review identified that both release flavours
+initially used the dedicated production signing configuration.
+
+Signing configurations were separated by flavour. A
+subsequent Gradle task-graph inspection identified an
+unnecessary production validation dependency in the
+development release path.
+
+The dependency was restricted to production-specific
+signing and packaging tasks.
+
+Naomi inspected the Gradle signing report and repeated
+the task-graph checks, confirming the intended signing
+assignments and validation dependency isolation.
+
+Final signed artifact verification remains pending.
+
 ### Privacy and limitations
 
 Private signing credentials are maintained outside
