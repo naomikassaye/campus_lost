@@ -321,8 +321,11 @@ For local Android testing:
 1. Start the Authentication and Firestore emulators.
 2. Launch CampusLost using the development flavour.
 3. Register a synthetic student account through the application.
-4. For custodian testing, register another synthetic account, then
-   grant it the `custodian` custom claim:
+   The app shows **Verify your email**. The emulator terminal prints a
+   verification link; open it on the development computer, then tap
+   **I have verified my email**.
+4. For custodian testing, register and verify another synthetic account,
+   then grant it the `custodian` custom claim:
 
        node tool/admin/set_custodian.mjs custodian@aau.edu.et
 
@@ -337,6 +340,16 @@ Use disposable test credentials and never commit passwords.
 Android uses Firebase-backed repositories when Firebase is
 initialized. Other platforms retain the mock-backed development
 workflow.
+
+## Email verification
+
+New accounts receive a verification email from Firebase Authentication.
+Until the link is opened, the app only offers to check again, resend the
+email or sign out. The user profile is created after verification.
+
+Accounts created earlier see the same screen at their next start and can
+request the email there. In production, delivery to AAU mailboxes must be
+tested with a real account before release.
 
 ## Story 4 device test
 
@@ -538,7 +551,8 @@ Application-specific authorization rules are defined in
 
 The rules enforce:
 
-- Access only for `@aau.edu.et` addresses (format only, ownership is not verified).
+- Access only for `@aau.edu.et` accounts with a verified email address,
+  in both Firestore and Storage.
 - Ownership of user profiles and of newly created reports.
 - Custodian actions only with the `custodian` custom claim.
 - The `open`, `held`, `claimed`, `returned` item order.

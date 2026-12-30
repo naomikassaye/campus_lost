@@ -38,7 +38,21 @@ this limit does not apply.
 | claimed | Can be marked returned. No approval record is created for it |
 | returned | No change |
 
+## Existing accounts and email verification
+
+Firestore and Storage now require a verified address.
+
+- At the next app start an unverified account sees **Verify your email** and
+  taps **Resend verification email**. Its profile and data are unchanged.
+- Custodians must verify too. Tell them before deployment.
+- A user who cannot receive mail at the address loses access until they can.
+  An administrator should not mark an address verified without confirming
+  who owns it.
+
+Before deploying, register one real AAU address in production and confirm
+that the email arrives (also check spam) and that the link works. If it does
+not arrive, do not deploy these rules.
+
 ## Accounts outside @aau.edu.et
 
-They lose access to Firestore data and Storage photos. The rules check the
-address format only; mailbox ownership is not verified.
+They lose access to Firestore data and Storage photos.
