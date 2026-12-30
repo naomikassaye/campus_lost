@@ -286,6 +286,177 @@ report and supporting evidence in PR #45.
 Naomi remains responsible for the accuracy of the reported
 observations, implementation and verification evidence.
 
+## F-M4 authentication, claims and verification (final phase)
+
+Tool: Claude (Sonnet 5.6, claude.ai). Level 3 (drafted by the assistant, then
+checked and adapted). Member: Maryamawit Lemma.
+
+| Files | What the assistant drafted |
+| --- | --- |
+| lib/features/auth, lib/features/claim, lib/features/review_claims | Custom-claim role, university account check, verification screen and email failure handling, receipt view, duplicate claim guard, winner record |
+| lib/features/feed (campus filter, providers) | Campus filter and unverified-account guards |
+| firestore.rules, storage.rules, tool/firestore_rules_tests | Rules changes and rules tests |
+| tool/admin/set_custodian.mjs | Custom-claim script |
+| test/, integration_test/ (F-M4 files) | Unit, widget, accessibility and device tests |
+| README.md, PRIVACY.md, docs/F-M4_MIGRATION.md | Documentation drafts |
+
+Parts of the email verification repository, controller, router and rules code
+were written by me before the assistant completed them. Other tools used for
+these parts: Gemini (Level 2/3 assistance for Git merge conflict resolution,
+debugging emulator/device test failures, and fixing `offline_workflow_test.dart`
+to verify its synthetic account during registration).
+
+Real errors found in assistant output:
+- An earlier fix package left the `other` category out of `firestore.rules`. It was caught in review and restored.
+- `integration_test/ai_found_report_test.dart` and `integration_test/lost_report_test.dart` called `tester.testTextInput.hide()`, which threw an `'isRegistered': is not true` assertion failure on Android `IntegrationTestWidgetsFlutterBinding`; I replaced both with `FocusManager.instance.primaryFocus?.unfocus()`.
+- `tool/firestore_rules_tests/firestore.rules.test.mjs` called `deleteField()` without importing it from `firebase/firestore`, which failed when running the rules suite until fixed.
+
+My own checks and changes: Merged `main` (including PRs #39, #41, #42, #44, #45, and #47), resolved merge conflicts in `review_claims_screen.dart`, `firestore.rules.test.mjs`, `pubspec.yaml`, and `AI_USAGE.md`, fixed the integration text-input unfocus bug, fixed the missing `deleteField` import, updated `integration_test/offline_workflow_test.dart` so Story 8 registration completes email verification against the Auth emulator, and ran all static analysis, unit/widget/coverage, Firestore/Storage rules, and Android emulator integration suites locally.
+
+### Human verification
+
+Maryamawit ran the following checks locally on the final F-M4 code revision
+on 30 December 2026:
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis (`flutter analyze --fatal-infos`) | No issues |
+| Full Flutter test suite with coverage (`flutter test --coverage`) | 743 passed, 0 failed |
+| Lines covered | 3133 of 4022 |
+| Line coverage | 77.90% |
+| Firestore security rules suite (`demo-campuslost`) | 111 passed, 0 failed, 0 skipped |
+| Storage security rules suite (`demo-campuslost`) | 6 passed, 0 failed, 0 skipped |
+| Device integration tests (`emulator-5554`, `--dart-define=WIPE_EMULATORS=true`) | 7 passed, 0 failed |
+
+The device integration run executed all seven suites
+(`ai_found_report_test.dart`, `auth_test.dart`, `claim_workflow_test.dart`,
+`found_match_test.dart`, `lost_report_test.dart`, `offline_workflow_test.dart`,
+and `search_map_test.dart`) against the local Firebase Auth, Firestore, and
+Storage emulators and `tool/campus_rest_server/server.mjs`.
+
+These results replace the earlier test runs on PR #46. Every number comes from
+running the commands on my computer, not from an AI guess. GitHub CI still
+needs to be checked after pushing the final commit.
+
+## Individual declaration
+
+The following files are examples of each member's own
+contributions. Some files were modified by more than one
+member.
+
+The lists do not mean that every listed file was generated
+or reviewed by AI. The complete individual contribution lists
+are available in Appendix A of MILESTONE.md.
+
+### Naomi Kassaye Tuffa
+
+- lib/core/errors/app_exception.dart
+- lib/core/router/app_router.dart
+- lib/core/widgets/error_retry_view.dart
+- lib/core/widgets/loading_view.dart
+- lib/features/feed/domain/item_local_data_source.dart
+- lib/features/feed/presentation/feed_screen.dart
+- lib/features/item_details/data/nominatim_place_repository.dart
+- test/accessibility/extended_screen_accessibility_test.dart
+- lib/features/review_claims/presentation/widgets/claim_review_card.dart
+- lib/features/review_claims/presentation/review_claims_screen.dart
+- lib/features/profile/presentation/profile_screen.dart
+- .github/workflows/ci.yml
+- lib/features/item_details/presentation/place_section.dart
+- lib/features/report_item/presentation/widgets/report_type_selector.dart
+- lib/main.dart
+- firebase.json
+- firestore.rules
+- test/accessibility/screen_accessibility_test.dart
+- tool/coverage_summary.dart
+- test/tool/coverage_summary_test.dart
+- tool/firestore_rules_tests/firestore.rules.test.mjs
+- README.md
+- PRIVACY.md
+- ACCESSIBILITY.md
+- RELEASE.md
+- MILESTONE.md
+- AI_USAGE.md
+- USER_TEST.md
+- lib/features/report_item/domain/models/report_item_enums.dart
+- lib/features/auth/presentation/widgets/auth_form.dart
+- test/features/auth/auth_form_test.dart
+- test/features/image_labelling/category_suggestion_test.dart
+- test/features/report_item/report_draft_recovery_test.dart
+- test/features/report_item/report_draft_local_data_source_test.dart
+
+### Solyana Alemseged Zewdie
+
+- lib/features/item_details/data/models/nominatim_place_dto.dart
+- lib/features/item_details/data/services/nominatim_service.dart
+- lib/features/item_details/data/nominatim_place_repository.dart
+- lib/features/item_details/presentation/place_lookup_provider.dart
+- lib/features/item_details/presentation/place_section.dart
+- lib/features/item_details/presentation/item_details_screen.dart
+- test/features/item_details/data/nominatim_place_repository_test.dart
+- test/features/item_details/presentation/place_section_test.dart
+
+### Meron Mulugeta Mehari
+
+- lib/features/feed/data/local/app_database.dart
+- lib/features/feed/data/local/cached_items.dart
+- lib/features/feed/data/local/drift_item_local_data_source.dart
+- lib/features/feed/data/cached_item_repository.dart
+- lib/features/profile/data/shared_preferences_settings_repository.dart
+- lib/features/profile/data/shared_preferences_cache_maintenance.dart
+- lib/features/profile/data/combined_cache_maintenance.dart
+- lib/core/theme/theme_mode_provider.dart
+- test/features/feed/drift_item_local_data_source_test.dart
+- test/features/feed/cached_item_repository_test.dart
+- test/features/profile/shared_preferences_repositories_test.dart
+- test/features/profile/combined_cache_maintenance_test.dart
+- test/flows/cached_feed_offline_test.dart
+
+### Maryamawit Lemma
+
+- lib/core/firebase/firebase_enabled_provider.dart
+- lib/core/firebase/firestore_helpers.dart
+- lib/features/auth/data/firebase_auth_repository.dart
+- lib/features/auth/presentation/providers/auth_providers.dart
+- lib/features/feed/data/firestore_item_repository.dart
+- lib/features/feed/data/dto/item_dto.dart
+- lib/features/feed/data/cached_item_repository.dart
+- lib/features/claim/data/firestore_claim_repository.dart
+- lib/features/claim/data/dto/claim_dto.dart
+- lib/features/claim/presentation/providers/claims_provider.dart
+- lib/features/claim/presentation/claim_form_screen.dart
+- lib/features/feed/presentation/providers/items_provider.dart
+- lib/features/review_claims/presentation/providers/review_claims_providers.dart
+- test/features/auth/firebase_auth_repository_test.dart
+- test/features/claim/data/firestore_claim_repository_test.dart
+- test/features/feed/data/firestore_item_repository_test.dart
+- test/features/claim/approval_cache_review_test.dart
+- test/flows/student_submits_claim_test.dart
+- test/flows/custodian_approves_claim_test.dart
+- test/flows/cached_feed_offline_test.dart
+
+### Declaration
+
+| Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
+| --- | --- | --- | --- |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections and F-S3 contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. No private API keys, access tokens, Firebase service-account credentials, release signing credentials or real user account passwords were shared with AI tools. | Naomi Kassaye Tuffa |
+| Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
+| Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
+| Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
+
+Original Milestone 2 declaration date: 22 December 2026.
+
+Last updated: 30 December 2026 (including F-N4 release
+preparation and peer-review verification).
+
+Last updated: 30 December 2026 (F-S2 accessibility audit
+and F-S3 usability testing and peer-review corrections).
+
+
+The Milestone 1 disclosure remains available through the
+original `m1` tag.
+
+
 ## Final production readiness and Android release — F-N4 (PR #47)
 
 **Date:** 28–30 December 2026
@@ -455,255 +626,3 @@ verification and release documentation.
 The contributor remains responsible for understanding
 the implementation, reviewing AI-assisted changes
 and ensuring the accuracy of the verification evidence.
-
-## Offline workflow integration verification — Story 8 (PR #48)
-
-**Date:** 29–30 December 2026
-
-**Contributor:** Naomi Kassaye Tuffa
-
-**AI tool:** ChatGPT
-
-**AI-use levels:** 2 — Review; 3 — Draft and verify,
-where drafting assistance was used.
-
-### Files involved
-
-- `integration_test/offline_workflow_test.dart`
-- `.github/workflows/story4-device.yml`
-- `README.md`
-- `AI_USAGE.md`
-
-### Scope of assistance
-
-| Area | AI-use level | AI assistance | Human contribution and verification |
-| --- | --- | --- | --- |
-| Persistence architecture | 2 | Reviewed existing database, draft and image-storage implementations. | Naomi inspected the existing application code and confirmed the dependencies used by the test. |
-| Integration test | 3 | Drafted integration scenarios and suggested assertions for draft saving, photo recovery and submission. | Naomi reviewed and applied the changes, executed the device tests and corrected failures. |
-| Failure-path evidence | 2 | Reviewed existing regression tests and their assertions. | Naomi executed the targeted test suites and recorded the results. |
-| Android CI configuration | 3 | Suggested workflow configuration to execute both device tests and propagate failures. | Naomi updated the workflow and inspected the changes. |
-| Documentation | 3 | Assisted with drafting and revising verification evidence and limitations. | Naomi checked the documentation against actual implementation and test output. |
-| Emulator test-data cleanup | 3 | Assisted with drafting targeted cleanup logic, emulator access safeguards and cleanup error handling. | Naomi reviewed and applied the changes, corrected a syntax error and executed the updated Android integration test and static analysis. |
-
-### Problems found and corrections
-
-The original integration test called `saveDraftNow()`
-directly after tapping Save Draft. This established
-database persistence but did not independently verify
-the button interaction.
-
-Following peer review, the test was corrected to
-isolate explicit saving from automatic draft saving.
-
-The updated test removes the previously auto-saved
-database row as test setup while preserving the
-populated form and photo file. It verifies that the
-row is absent before tapping Save Draft and that the
-expected row is persisted afterward.
-
-The direct save-method invocation was removed.
-
-The original Lost-report scenario did not include a
-photo. The revised integration test uses a synthetic
-photo in a Found report and verifies real file
-persistence, draft restoration, Storage upload,
-Firestore reference persistence and downloaded image
-contents.
-
-An AI-assisted keyboard-handling suggestion initially
-used `tester.testTextInput.hide()`. This caused an
-assertion failure on the Android integration binding.
-
-The test was corrected to unfocus the active text
-field using `FocusManager`, and the updated Android
-integration test subsequently passed.
-
-Further peer review identified that remote Firebase
-emulator resources were not removed after the test.
-
-Targeted cleanup was added for the synthetic test
-account, Firestore documents, uploaded photo and
-pending submission information.
-
-An extra closing brace introduced during the cleanup
-revision was identified and corrected.
-
-The revised integration test completed successfully,
-including the cleanup block, and static analysis
-reported no issues.
-
-No production application code changes were required.
-
-### Human verification
-
-| Verification | Result |
-| --- | --- |
-| Original Android integration test revision | `defb228` |
-| Original CI configuration revision | `6d04f95` |
-| Updated test and CI configuration revision | `88da09e` |
-| Verification date | 30 December 2026 |
-| Updated Android integration test | 1 passed |
-| Targeted regression tests | 21 passed |
-| Flutter static analysis | No issues found |
-| Git whitespace checks | Passed |
-| Emulator cleanup implementation revision | `7cd1a87` |
-| Cleanup-inclusive Android integration test | 1 passed (43 seconds) |
-| Firebase emulator command exit code | 0 |
-| Post-cleanup static analysis | No issues found |
-| Post-cleanup Git whitespace checks | Passed |
-
-The targeted regression tests cover failed submission,
-draft and form retention, photo-upload retry,
-submission identifier reuse and duplicate-report
-prevention.
-
-Naomi executed the verification commands and inspected
-the actual results before committing the updated tests.
-
-### Remaining limitations
-
-The Android integration test simulates Firestore
-connectivity loss rather than complete device network
-disconnection.
-
-The test uses a fake image picker with a real synthetic
-image file. Draft storage, photo-file persistence,
-Storage uploads and Firestore operations use the actual
-implementations.
-
-Reopening the database and recreating the application
-and provider tree verifies file-backed persistence but
-does not establish full Android process-death recovery.
-
-The complementary failure-path tests use fakes or
-in-memory dependencies. They are not a single
-end-to-end device failure-and-retry scenario.
-
-Targeted cleanup covers tracked resources and
-recoverable partial submissions. Independent
-post-cleanup inspection and recovery from every
-possible interruption were not verified.
-
-Updated CI verification and compatibility with the
-final integrated application remain pending.
-
-The contributor remains responsible for understanding
-the integration test, its assertions, the CI
-configuration and the accuracy of the reported evidence.
-
-## Individual declaration
-
-The following files are examples of each member's own
-contributions. Some files were modified by more than one
-member.
-
-The lists do not mean that every listed file was generated
-or reviewed by AI. The complete individual contribution lists
-are available in Appendix A of MILESTONE.md.
-
-### Naomi Kassaye Tuffa
-
-- lib/core/errors/app_exception.dart
-- lib/core/router/app_router.dart
-- lib/core/widgets/error_retry_view.dart
-- lib/core/widgets/loading_view.dart
-- lib/features/feed/domain/item_local_data_source.dart
-- lib/features/feed/presentation/feed_screen.dart
-- lib/features/item_details/data/nominatim_place_repository.dart
-- test/accessibility/extended_screen_accessibility_test.dart
-- lib/features/review_claims/presentation/widgets/claim_review_card.dart
-- lib/features/review_claims/presentation/review_claims_screen.dart
-- lib/features/profile/presentation/profile_screen.dart
-- .github/workflows/ci.yml
-- lib/features/item_details/presentation/place_section.dart
-- lib/features/report_item/presentation/widgets/report_type_selector.dart
-- lib/main.dart
-- firebase.json
-- firestore.rules
-- test/accessibility/screen_accessibility_test.dart
-- tool/coverage_summary.dart
-- test/tool/coverage_summary_test.dart
-- tool/firestore_rules_tests/firestore.rules.test.mjs
-- README.md
-- PRIVACY.md
-- ACCESSIBILITY.md
-- RELEASE.md
-- MILESTONE.md
-- AI_USAGE.md
-- USER_TEST.md
-- integration_test/offline_workflow_test.dart
-- .github/workflows/story4-device.yml
-- lib/features/report_item/domain/models/report_item_enums.dart
-- lib/features/auth/presentation/widgets/auth_form.dart
-- test/features/auth/auth_form_test.dart
-- test/features/image_labelling/category_suggestion_test.dart
-- test/features/report_item/report_draft_recovery_test.dart
-- test/features/report_item/report_draft_local_data_source_test.dart
-
-### Solyana Alemseged Zewdie
-
-- lib/features/item_details/data/models/nominatim_place_dto.dart
-- lib/features/item_details/data/services/nominatim_service.dart
-- lib/features/item_details/data/nominatim_place_repository.dart
-- lib/features/item_details/presentation/place_lookup_provider.dart
-- lib/features/item_details/presentation/place_section.dart
-- lib/features/item_details/presentation/item_details_screen.dart
-- test/features/item_details/data/nominatim_place_repository_test.dart
-- test/features/item_details/presentation/place_section_test.dart
-
-### Meron Mulugeta Mehari
-
-- lib/features/feed/data/local/app_database.dart
-- lib/features/feed/data/local/cached_items.dart
-- lib/features/feed/data/local/drift_item_local_data_source.dart
-- lib/features/feed/data/cached_item_repository.dart
-- lib/features/profile/data/shared_preferences_settings_repository.dart
-- lib/features/profile/data/shared_preferences_cache_maintenance.dart
-- lib/features/profile/data/combined_cache_maintenance.dart
-- lib/core/theme/theme_mode_provider.dart
-- test/features/feed/drift_item_local_data_source_test.dart
-- test/features/feed/cached_item_repository_test.dart
-- test/features/profile/shared_preferences_repositories_test.dart
-- test/features/profile/combined_cache_maintenance_test.dart
-- test/flows/cached_feed_offline_test.dart
-
-### Maryamawit Lemma
-
-- lib/core/firebase/firebase_enabled_provider.dart
-- lib/core/firebase/firestore_helpers.dart
-- lib/features/auth/data/firebase_auth_repository.dart
-- lib/features/auth/presentation/providers/auth_providers.dart
-- lib/features/feed/data/firestore_item_repository.dart
-- lib/features/feed/data/dto/item_dto.dart
-- lib/features/feed/data/cached_item_repository.dart
-- lib/features/claim/data/firestore_claim_repository.dart
-- lib/features/claim/data/dto/claim_dto.dart
-- lib/features/claim/presentation/providers/claims_provider.dart
-- lib/features/claim/presentation/claim_form_screen.dart
-- lib/features/feed/presentation/providers/items_provider.dart
-- lib/features/review_claims/presentation/providers/review_claims_providers.dart
-- test/features/auth/firebase_auth_repository_test.dart
-- test/features/claim/data/firestore_claim_repository_test.dart
-- test/features/feed/data/firestore_item_repository_test.dart
-- test/features/claim/approval_cache_review_test.dart
-- test/flows/student_submits_claim_test.dart
-- test/flows/custodian_approves_claim_test.dart
-- test/flows/cached_feed_offline_test.dart
-
-### Declaration
-
-| Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
-| --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections, F-S3, F-N4 and Story 8 integration verification contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. No private API keys, access tokens, Firebase service-account credentials, release signing credentials or real user account passwords were shared with AI tools. | Naomi Kassaye Tuffa |
-| Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
-| Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
-| Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
-
-Original Milestone 2 declaration date: 22 December 2026.
-
-Last updated: 30 December 2026 (F-S2 accessibility audit,
-F-S3 usability testing, F-N4 release preparation, Story 8
-integration verification and associated peer-review corrections).
-
-The Milestone 1 disclosure remains available through the
-original `m1` tag.

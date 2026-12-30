@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:campus_lost/features/auth/domain/auth_repository.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
+import 'package:campus_lost/features/auth/domain/auth_validators.dart';
 
 const _noConnection = 'No connection. Check your internet and try again.';
 const _profileUnavailable = 'Your profile could not be loaded. Try again.';
@@ -60,6 +61,7 @@ class FirebaseAuthRepository implements AuthRepository {
     required String password,
   }) async {
     final trimmedName = fullName.trim();
+    if (!_isUniversityEmail(email)) throw const UniversityAccountException();
     final creation = _createAccount(
       trimmedName,
       email.trim().toLowerCase(),
@@ -105,11 +107,7 @@ class FirebaseAuthRepository implements AuthRepository {
       } on FirebaseAuthException catch (_) {}
     }
 
-    if (!user.emailVerified) {
-      try {
-        await user.sendEmailVerification();
-      } on FirebaseAuthException catch (_) {}
-    } else {
+    if (user.emailVerified) {
       await _users.doc(user.uid).set(_newProfile(fullName, email));
     }
 
@@ -165,7 +163,20 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<AuthUser?> restoreSession() => authStateChanges().first;
 
+  bool _isUniversityEmail(String? email) {
+    final parts = (email ?? '').trim().toLowerCase().split('@');
+    return parts.length == 2 &&
+        parts.first.isNotEmpty &&
+        parts.last == AuthValidators.allowedDomain;
+  }
+
+  // Sign-in, session restore and reload all pass through here.
   Future<AuthUser> _signedInUser(User user) async {
+    if (!_isUniversityEmail(user.email)) {
+      await _auth.signOut();
+      throw const UniversityAccountException();
+    }
+
     if (!user.emailVerified) {
       final email = user.email ?? '';
       final displayName = user.displayName?.trim();

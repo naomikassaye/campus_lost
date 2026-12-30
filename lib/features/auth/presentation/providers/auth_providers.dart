@@ -77,8 +77,20 @@ class AuthController extends Notifier<AuthState> {
     state = AuthState(user: user);
   }
 
+  /// Removes data cached by an earlier session of a rejected account.
+  Future<void> _clearRejectedAccountData() async {
+    try {
+      await ref.read(cacheMaintenanceProvider).clear();
+    } catch (error) {
+      debugPrint('Cache clearing failed: $error');
+    }
+  }
+
   void _onAuthError(Object error) {
     if (state.isLoading) return;
+    if (error is UniversityAccountException) {
+      unawaited(_clearRejectedAccountData());
+    }
     state = AuthState(
       error: error is AuthException
           ? error.message
@@ -101,6 +113,7 @@ class AuthController extends Notifier<AuthState> {
       );
       return true;
     } on AuthException catch (e) {
+      if (e is UniversityAccountException) await _clearRejectedAccountData();
       state = AuthState(error: e.message);
       return false;
     } catch (_) {
@@ -121,13 +134,9 @@ class AuthController extends Notifier<AuthState> {
       final user = await ref
           .read(authRepositoryProvider)
           .register(fullName: fullName, email: email, password: password);
-      state = AuthState(
-        user: user,
-        notice: user.isEmailVerified
-            ? null
-            : 'Check ${user.email} for your verification link. If you do not '
-                  'see it, tap Resend verification email.',
-      );
+      state = user.isEmailVerified
+          ? AuthState(user: user)
+          : await _sendFirstVerification(user);
       return true;
     } on AuthException catch (e) {
       state = AuthState(error: e.message);
@@ -137,6 +146,28 @@ class AuthController extends Notifier<AuthState> {
         error: 'An unexpected error occurred. Please try again.',
       );
       return false;
+    }
+  }
+
+  /// The account exists even if this fails, so the user stays signed in and
+  /// can use Resend.
+  Future<AuthState> _sendFirstVerification(AuthUser user) async {
+    try {
+      await ref.read(authRepositoryProvider).sendEmailVerification();
+      return AuthState(
+        user: user,
+        notice:
+            'Check ${user.email} for your verification link. If you do not '
+            'see it, tap Resend verification email.',
+      );
+    } catch (error) {
+      final reason = error is AuthException ? ' ${error.message}' : '';
+      return AuthState(
+        user: user,
+        error:
+            'Your account was created, but the verification email was not '
+            'sent.$reason Tap Resend verification email.',
+      );
     }
   }
 

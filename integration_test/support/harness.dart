@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:campus_lost/app.dart';
 import 'package:campus_lost/core/config/app_environment.dart';
@@ -24,11 +25,17 @@ import 'package:campus_lost/features/feed/data/local/app_database.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
 import 'package:campus_lost/features/feed/presentation/providers/items_provider.dart';
+import 'package:campus_lost/features/report_item/data/firebase_report_photo_repository.dart';
 import 'package:campus_lost/features/report_item/data/local/report_draft_local_data_source.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 
 const password = 'password123';
+
+// A synthetic 1x1 PNG.
+const _png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+    'AAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const _project = AppEnvironment.developmentProjectId;
 const _host = AppEnvironment.emulatorHost;
 
@@ -152,6 +159,11 @@ Future<ItemReport> seedItem(
     email: email,
     password: password,
   );
+  // New Found reports must reference a photo the reporter uploaded.
+  final photo = type == ReportType.found
+      ? await FirebaseReportPhotoRepository(campusStorage())
+            .upload(credential.user!.uid, XFile.fromData(base64Decode(_png)))
+      : null;
   final item = await FirestoreItemRepository(FirebaseFirestore.instance).add(
     ItemReport(
       id: '',
@@ -161,6 +173,7 @@ Future<ItemReport> seedItem(
       category: ItemCategory.keys,
       location: location,
       handoverPoint: type == ReportType.found ? 'Guard desk' : null,
+      imageUrl: photo,
       reporterId: credential.user!.uid,
       createdAt: DateTime.now(),
       status: ItemStatus.open,

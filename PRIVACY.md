@@ -83,7 +83,9 @@ Test implementation:
 Firebase Authentication sends a verification email to the university
 address at registration and when the user taps Resend. Firestore and
 Storage access requires a verified `@aau.edu.et` address. The app keeps no
-copy of verification links. Before verification, the account and the
+copy of verification links. A signed-in account outside the domain is
+signed out at sign-in or session restore and the app's item cache is cleared.
+This does not erase data that the Firebase SDK keeps on the device. Before verification, the account and the
 entered display name are stored in Firebase Authentication, and no
 Firestore profile is created.
 

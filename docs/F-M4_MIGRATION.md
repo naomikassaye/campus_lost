@@ -55,4 +55,6 @@ not arrive, do not deploy these rules.
 
 ## Accounts outside @aau.edu.et
 
-They lose access to Firestore data and Storage photos.
+They lose access to Firestore data and Storage photos. The app also signs them
+out at sign-in or session restore and clears its item cache. Drafts and data
+kept by the Firebase SDK are not erased.

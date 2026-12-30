@@ -9,6 +9,13 @@ class AuthException implements Exception {
   String toString() => 'AuthException: $message';
 }
 
+/// A signed-in account outside the university domain. The repository has
+/// already signed it out; locally cached data must be cleared too.
+class UniversityAccountException extends AuthException {
+  const UniversityAccountException()
+    : super('Only @aau.edu.et university accounts can use CampusLost.');
+}
+
 abstract interface class AuthRepository {
   Future<AuthUser> signIn({required String email, required String password});
 
