@@ -508,6 +508,122 @@ Milestone 2 submission PR after d5d7804 were documentation only.
 The checklist above records the planned Milestone 2 verification
 and tagging procedure at that time.
 
+## 12. Final project implementation and verification
+
+**Final submission date:** 30 December 2026
+
+This section records final-milestone implementation and
+verification separately from the historical Milestone 2
+results in Sections 1–11.
+
+### 12.1 User story completion
+
+| Story | Priority | Implementation | Integration evidence |
+| --- | --- | --- | --- |
+| 1 — University email authentication | Must | Registration, sign-in, email verification, session restoration and university account restrictions | `integration_test/auth_test.dart` |
+| 2 — Found report with photo, AI category suggestion and handover point | Must | Report form, image picker, photo upload, consent-based image labelling and handover information | `integration_test/ai_found_report_test.dart` |
+| 3 — Lost item report | Should | Lost-report creation with item description and optional photo | `integration_test/lost_report_test.dart` |
+| 4 — I found this and possible match | Should | Linked Found reports, matching reference and owner-facing possible-match indication | `integration_test/found_match_test.dart` |
+| 5 — Search, filters and campus location | Must | Feed search, category and campus filtering, item details and campus REST lookup | `integration_test/search_map_test.dart` |
+| 6 — Private claims and status tracking | Must | Private claim submission, duplicate restrictions and claimant activity | `integration_test/claim_workflow_test.dart` |
+| 7 — Custodian receipt, review and return | Must | Receipt confirmation, approval, rejection and returned-item transitions | `integration_test/claim_workflow_test.dart` |
+| 8 — Offline browsing and drafts | Must | Cached Feed, persistent local drafts and photo recovery, manual submission after reconnection | `integration_test/offline_workflow_test.dart` |
+
+All eight user stories have corresponding implementation
+and device integration coverage.
+
+Production availability is distinguished from development
+emulator verification. The production Storage billing
+restriction affects Story 2 and other workflows requiring
+photo uploads.
+
+### 12.2 Verification limitations
+
+- Production email verification delivery must be confirmed
+  before deploying the final authentication restrictions.
+- Production Cloud Storage access is unavailable under
+  the selected Spark billing configuration.
+- Local offline draft creation, persistence and recovery
+  are implemented; automatic offline submission and
+  background synchronization remain unsupported.
+- Full Android process-death recovery has not been
+  independently established by the Story 8 integration test.
+- Legacy claim migration limitations are documented in
+  `docs/F-M4_MIGRATION.md`.
+- Unresolved usability findings are documented in
+  `USER_TEST.md`.
+- Final integrated verification and signed production
+  release evidence are recorded separately from earlier
+  development and peer-review results.
+
+  ### 12.3 Final milestone individual contributions
+
+| Member | Authored pull requests | Main contributions |
+| --- | --- | --- |
+| Naomi Kassaye Tuffa | #28, #29, #33, #43, #44, #45, #47, #48 | CI, Android flavours, camera and photo uploads, architecture decisions, presentation planning, usability improvements, user testing, production signing and Story 8 integration verification |
+| Maryamawit Lemma | #30, #34, #40, #46 | On-device image classifier, AI consent and category suggestion, development REST environment, authentication, claim authorization, custodian workflow and integration testing |
+| Meron Mulugeta Mehari | #32, #37, #41, #42 | Cache reliability, persistent offline drafts, failure-path regression testing and possible-match workflow |
+| Solyana Alemseged Zewdie | #31, #39 | Application branding, Android branding integration and accessibility audit |
+
+F-S3 usability testing was reassigned from Solyana to
+Naomi by team agreement on 27 December 2026, as
+documented in Section 4.
+
+The original implementation history and individual
+commits remain preserved through the repository's
+pull requests and merge commits.
+
+Detailed AI-assisted contributions are disclosed in
+`AI_USAGE.md`.
+
+### 12.4 Final milestone peer-review evidence
+
+The following records identify formal GitHub review
+activity observed during the final milestone.
+
+| Reviewer | Pull requests reviewed | Recorded activity |
+| --- | --- | --- |
+| Naomi Kassaye Tuffa | #30, #31, #32, #40 | Approvals and requested changes |
+| Maryamawit Lemma | #28, #29, #31 | Approvals and requested changes |
+| Meron Mulugeta Mehari | #33 | Review comments |
+| Solyana Alemseged Zewdie | Pending confirmation | Formal review evidence requires confirmation |
+
+Some pull requests also received review feedback
+through discussion and team communication.
+
+A merge alone is not treated as evidence of formal
+approval. Where formal review records are absent,
+additional team-confirmed review evidence must be
+identified separately.
+
+PRs #45, #47 and #48 were merged by Maryamawit,
+rather than by their author.
+
+Formal approvals are available for PRs #28 and #29.
+Other pull requests may contain review discussions
+in conversation comments rather than formal GitHub
+review submissions.
+
+The absence of a formal approval is recorded
+transparently. Merge authorship alone is not
+considered proof of peer review.
+
+Meron additionally reviewed PR #34 through a GitHub
+conversation comment, reporting independent static
+analysis and 350 passing Flutter tests before approving.
+
+Naomi documented extended accessibility verification
+and corrections in the PR #39 discussion, including
+responsive layouts, text scaling, theme coverage and
+authenticated-screen accessibility testing.
+
+Discussion-based review and verification evidence is
+distinguished from formal GitHub review submissions.
+
+Naomi formally approved PR #46 after reviewing university
+email verification, security enforcement, cross-PR
+integration corrections, test evidence and AI disclosures.
+
 ## Appendix A. Individual file contributions
 
 The original Milestone 2 lists are derived from non-merge
