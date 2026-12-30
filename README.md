@@ -7,27 +7,54 @@ CampusLost helps university students report lost and found items,
 browse item reports, submit claims, and coordinate item recovery
 with campus custodians.
 
+## Screenshots
+
+The following Android screenshots were captured during
+user testing and illustrate the implemented usability
+improvements.
+
+| Registration guidance | Item category selection | Report form |
+| --- | --- | --- |
+| ![Password guidance](docs/screenshots/password-guidance.png) | ![Other category selection](docs/screenshots/other-category.png) | ![Report form](docs/screenshots/other-report.png) |
+
+See [USER_TEST.md](USER_TEST.md) for the associated
+usability findings, corrections and verification evidence.
+
 ## Project Status
 
-Final submission in progress (Milestone 2 baseline completed)
+Final milestone implementation and submission verification.
 
-CampusLost follows a feature-based Flutter architecture with
-repository interfaces separating presentation, domain and data.
+CampusLost is a feature-first Flutter application for
+students and authorized campus custodians.
 
-The integrated Milestone 2 implementation includes:
+### Implemented features
 
-- Firebase Authentication and Firestore repositories on Android.
-- Student and custodian workflows with role-based access.
-- Firestore security rules verified through local emulator tests.
-- Drift/SQLite item caching and offline Feed browsing.
-- SharedPreferences theme persistence.
-- Campus location lookup through OpenStreetMap Nominatim.
-- Atomic batched claim approval.
-- Loading, empty, error and retry states.
-- Accessibility regression tests and coverage reporting.
+- University email registration, authentication and
+  email verification.
+- Lost and Found item reporting with photo support.
+- Consent-based, on-device AI category suggestions.
+- Linked Lost and Found reports with possible-match
+  identification.
+- Searchable Feed, category and campus filters, item
+  details and campus location lookup.
+- Private ownership claims and claim-status tracking.
+- Custodian receipt, claim approval, rejection and
+  item-return workflows.
+- Cached offline Feed browsing, local report drafts,
+  persistent draft photos and manual submission after
+  reconnecting.
+- Theme persistence, cache management and accessibility
+  support.
+- Separate Android development and production flavours.
 
-Production deployment of the application-specific Firestore
-rules remains pending.
+Firebase-backed workflows have been exercised using
+the local Firebase Emulator Suite.
+
+The production backend, final signed release and
+submission verification status are documented in
+[RELEASE.md](RELEASE.md).
+
+Current limitations are listed below.
 
 ## Technology Stack
 
@@ -44,6 +71,8 @@ rules remains pending.
 | Firebase Authentication | Remote user authentication |
 | Cloud Firestore | Remote application data |
 | Firebase Emulator Suite | Local backend development and testing |
+| Firebase Storage | Report photo storage |
+| Google ML Kit | On-device image labelling and category suggestions |
 
 ## Prerequisites
 
@@ -697,6 +726,66 @@ Custodians may retrieve all claims.
 
 Run the rules tests below. Production deployment remains pending review.
 
+## Architecture
+
+CampusLost uses a feature-first Flutter architecture with
+presentation, domain and data layers. Riverpod manages
+application state, go_router manages navigation, and
+Freezed provides immutable models.
+
+Repository and service interfaces separate application
+logic from external data sources and device services.
+
+```mermaid
+flowchart TD
+    UI["Flutter screens and widgets"]
+    Router["go_router navigation"]
+    State["Riverpod providers and controllers"]
+    Domain["Domain models and repository interfaces"]
+
+    UI --> Router
+    UI --> State
+    State --> Domain
+
+    Domain --> Auth["Authentication repository"]
+    Domain --> Items["Cached item repository"]
+    Domain --> Claims["Claim repository"]
+    Domain --> Drafts["Report draft storage"]
+    Domain --> Places["Place repository"]
+    Domain --> Photos["Photo repository"]
+    Domain --> Settings["Settings repository"]
+    Domain --> Device["Image picker service"]
+    Domain --> AI["Image labelling service"]
+
+    Auth --> FirebaseAuth["Firebase Authentication"]
+    Items --> Firestore["Cloud Firestore"]
+    Items --> Drift["Drift / SQLite"]
+    Claims --> Firestore
+    Drafts --> Drift
+    Drafts --> Files["Local photo files"]
+    Places --> REST["REST service"]
+    Photos --> Storage["Firebase Storage"]
+    Settings --> Preferences["SharedPreferences"]
+    Device --> Camera["Camera / Gallery"]
+    AI --> MLKit["On-device ML Kit"]
+
+    REST --> Production["Production: Nominatim"]
+    REST --> Development["Development: local test server"]
+```
+
+### Data flow
+
+1. A user interacts with a Flutter screen.
+2. A Riverpod provider or controller processes the action.
+3. The provider invokes a repository or service interface.
+4. The corresponding implementation accesses Firebase,
+   local persistence, the REST service or a device feature.
+5. The resulting state is reflected in the interface.
+
+Firebase security rules enforce backend authorization
+independently of client-side navigation and interface
+restrictions.
+
 
 ## Project Structure
 
@@ -1082,26 +1171,37 @@ services, retention and deletion are documented in
 - Commit required generated source files.
 - Document significant technical decisions and AI assistance.
 
-## Current Limitations
+### Current Limitations
 
-- Firebase is configured for Android only. Other platforms
+- Firebase is configured for Android. Other platforms
   retain the mock-backed development workflow.
-- Production deployment of the application-specific Firestore
-  rules remains pending.
-- Offline browsing is supported for available cached reports,
-  but offline writes and synchronization are not implemented.
-- Campus map lookups are limited to three supported AAU campuses.
-- Concurrent claim creation and approval consistency require
-  further consideration beyond the implemented atomic batch.
-- Account deletion and automatic remote data retention
-  mechanisms are not yet implemented.
-- Signed production release verification remains pending.
-- Report photo uploads require a working Storage backend.
-  Offline binary caching, automatic orphan cleanup and production Storage verification remain pending.
-- Duplicate claim prevention is implemented in the claim form.
-  Server-side claim uniqueness has not been established by
-  the current security rules tests.
-- Physical Android device connectivity has not been verified.
-- Full accessibility rechecks on the final integrated application
-  remain follow-up work.
-- Production release signing and distribution remain pending.
+- Deployment and verification of the final production
+  Firebase configuration remain outstanding.
+- Production Cloud Storage is unavailable under the
+  selected Spark billing configuration. This affects
+  production workflows requiring photo uploads.
+- Offline Feed browsing, local draft creation, draft
+  persistence and recovery are supported. Automatic
+  offline submission, background report synchronization
+  and offline claim synchronization are not implemented.
+- Android integration tests verify database reopening
+  and application reinitialization, not full Android
+  process-death recovery.
+- Campus location lookups are restricted to three
+  supported AAU campuses.
+- Current claim identifiers and approval rules enforce
+  duplicate-claim restrictions and a single approved
+  claim per item. Historical claims with legacy identifiers
+  retain the migration limitation described in
+  [docs/F-M4_MIGRATION.md](docs/F-M4_MIGRATION.md).
+- Account deletion and automated remote data retention
+  mechanisms are not implemented.
+- Automatic cleanup of all possible orphaned production
+  photo uploads is not implemented.
+- Known usability findings and unresolved issues are
+  documented in [USER_TEST.md](USER_TEST.md).
+- Real-device verification, final production release
+  verification and distribution remain outstanding.
+
+The final release evidence and deployment limitations
+are maintained in [RELEASE.md](RELEASE.md).
