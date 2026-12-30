@@ -1,4 +1,4 @@
-# Milestone 2 Report - CampusLost
+# CampusLost — Milestone 2 and Final Project Report
 
 Sections 1–11 primarily preserve the Milestone 2
 implementation, verification evidence and development
@@ -98,7 +98,11 @@ final integrated release.
 - Added the coverage summary utility and six supporting tests.
 - Prepared README.md, PRIVACY.md, ACCESSIBILITY.md and RELEASE.md.
 
-### Not yet completed
+### Not yet completed at Milestone 2
+
+The following list preserves the historical Milestone 2
+status. See Section 12 for the subsequent implementation
+and integrated verification.
 
 - Production Firestore security rules deployment.
 - Development and production Android build flavours.
@@ -508,6 +512,337 @@ Milestone 2 submission PR after d5d7804 were documentation only.
 The checklist above records the planned Milestone 2 verification
 and tagging procedure at that time.
 
+## 12. Final project implementation and verification
+
+**Final milestone report date:** 30 December 2026
+
+This section records final-milestone implementation and
+verification separately from the historical Milestone 2
+results in Sections 1–11.
+
+### 12.1 User story completion
+
+| Story | Priority | Implementation | Integration evidence |
+| --- | --- | --- | --- |
+| 1 — University email authentication | Must | Registration, sign-in, email verification, session restoration and university account restrictions | `integration_test/auth_test.dart` |
+| 2 — Found report with photo, AI category suggestion and handover point | Must | Report form, image picker, photo upload, consent-based image labelling and handover information | `integration_test/ai_found_report_test.dart` |
+| 3 — Lost item report | Should | Lost-report creation with item description and optional photo | `integration_test/lost_report_test.dart` |
+| 4 — I found this and possible match | Should | Linked Found reports, matching reference and owner-facing possible-match indication | `integration_test/found_match_test.dart` |
+| 5 — Search, filters and campus location | Must | Feed search, category and campus filtering, item details and campus REST lookup | `integration_test/search_map_test.dart` |
+| 6 — Private claims and status tracking | Must | Private claim submission, duplicate restrictions and claimant activity | `integration_test/claim_workflow_test.dart` |
+| 7 — Custodian receipt, review and return | Must | Receipt confirmation, approval, rejection and returned-item transitions | `integration_test/claim_workflow_test.dart` |
+| 8 — Offline browsing and drafts | Must | Cached Feed, persistent local drafts and photo recovery, manual submission after reconnection | `integration_test/offline_workflow_test.dart` |
+
+All eight user stories have corresponding implementation
+and device integration coverage.
+
+Production availability is distinguished from development
+emulator verification. The production Storage billing
+restriction affects Story 2 and other workflows requiring
+photo uploads.
+
+### 12.2 Verification limitations
+
+- Production email verification delivery must be confirmed;
+  the approved production Firestore rules still require
+  deployment and verification.
+- Production Cloud Storage access is unavailable under
+  the selected Spark billing configuration.
+- Local offline draft creation, persistence and recovery
+  are implemented; automatic offline submission and
+  background synchronization remain unsupported.
+- Full Android process-death recovery has not been
+  independently established by the Story 8 integration test.
+- Legacy claim migration limitations are documented in
+  `docs/F-M4_MIGRATION.md`.
+- Unresolved usability findings, including the observed
+  image-selection freeze and theme discoverability issue,
+  are documented in `USER_TEST.md`.
+- The offline integration scenario disables Firestore
+  connectivity, rather than disconnecting the whole device.
+- Final-tag CI, publication of the signed APK, secure
+  signing-key backup confirmation and physical-device
+  verification remain outstanding.
+- Final integrated verification and signed production
+  release evidence are recorded separately from earlier
+  development and peer-review results.
+
+### 12.3 Final milestone individual contributions
+
+| Member | Authored pull requests | Main contributions |
+| --- | --- | --- |
+| Naomi Kassaye Tuffa | #28, #29, #33, #43, #44, #45, #47, #48; #49 open at review snapshot | CI, Android flavours, camera and photo uploads, architecture decisions, presentation planning, usability improvements, user testing, production signing and Story 8 integration verification |
+| Maryamawit Lemma | #30, #34, #40, #46 | On-device image classifier, AI consent and category suggestion, development REST environment, authentication, claim authorization, custodian workflow and integration testing |
+| Meron Mulugeta Mehari | #32, #37, #41, #42 | Cache reliability, persistent offline drafts, failure-path regression testing and possible-match workflow |
+| Solyana Alemseged Zewdie | #31, #39 | Application branding, Android branding integration and accessibility audit |
+
+F-S3 usability testing was reassigned from Solyana to
+Naomi by team agreement on 27 December 2026, as
+documented in Section 4.
+
+The original implementation history and individual
+commits remain preserved through the repository's
+pull requests and merge commits.
+
+Detailed AI-assisted contributions are disclosed in
+`AI_USAGE.md`.
+
+### 12.4 Final milestone peer-review evidence
+
+The following table records GitHub PR metadata exported on
+30 December 2026, including closed, unmerged PRs and the
+then-open documentation PR #49. Formal reviews and
+discussion-based review comments are distinguished.
+"None recorded" means no peer review was present in the
+exported review and conversation records; it does not
+assert that no informal team review took place.
+
+| PR | Title | Author | Recorded reviewer / review type | State | Merged by |
+| --- | --- | --- | --- | --- | --- |
+| #28 | F-N1: Set up continuous integration | Naomi | Maryamawit — formal approval | Merged | Maryamawit |
+| #29 | F-N2: Configure development and production flavours | Naomi | Maryamawit — formal approval | Merged | Maryamawit |
+| #30 | Feat/final mlkit image labels | Maryamawit | Naomi — formal changes requested, then approval | Merged | Naomi |
+| #31 | F-S1: CampusLost branding assets and Android integration | Solyana | Naomi — formal changes requested; Maryamawit — formal changes requested, then approval | Merged | Maryamawit |
+| #32 | feat: complete local cache and persistence reliability | Meron | Naomi — formal approval | Merged | Naomi |
+| #33 | F-N3: Camera capture, permissions and Firebase Storage uploads | Naomi | Meron — formal review comment with conditional approval (not APPROVED state) | Merged | Meron |
+| #34 | feat: add AI consent and category suggestion to report form | Maryamawit | Meron — discussion comment approving after independent analysis and 350 tests | Merged | Meron |
+| #35 | fix: correct CampusLost branding assets (F-S1) | Naomi | None recorded | Closed | Not merged |
+| #36 | feat: integrate Android launcher and splash branding (F-S1) | Naomi | None recorded | Closed | Not merged |
+| #37 | Feat/final offline drafts | Meron | None recorded | Merged | Naomi |
+| #38 | Test/f me3 failure paths | Meron | None recorded | Closed | Not merged |
+| #39 | docs: finalize integrated accessibility audit | Solyana | Naomi — discussion comment documenting follow-up corrections and verification (not formal approval) | Merged | Maryamawit |
+| #40 | Feat/final rest environments | Maryamawit | Naomi — formal approval | Merged | Naomi |
+| #41 | Test/f me3 failure paths | Meron | None recorded | Merged | Maryamawit |
+| #42 | Feat/f me4 possible match | Meron | None recorded | Merged | Maryamawit |
+| #43 | docs: finalize architecture decisions and presentation outline (F-S4) | Naomi | None recorded | Merged | Solyana |
+| #44 | fix: improve item categories and registration guidance | Naomi | None recorded | Merged | Meron |
+| #45 | F-S3: Final user testing and usability evidence | Naomi | None recorded | Merged | Maryamawit |
+| #46 | Fix/final auth claims flows | Maryamawit | Naomi — formal approval | Merged | Naomi |
+| #47 | F-N4: Production readiness and signed Android release | Naomi | None recorded | Merged | Maryamawit |
+| #48 | test: verify Story 8 offline workflow and persistence | Naomi | None recorded | Merged | Maryamawit |
+| #49 | Final project submission documentation | Naomi | None recorded | Open | Not merged |
+
+A merger is not automatically a reviewer. PRs #35, #36
+and #38 were closed without merging, so are not counted
+as merged contributions. PR #49 is recorded as open in
+this snapshot; subsequent review and merge activity must
+be checked in GitHub before submission.
+
+The export records formal approvals by Naomi and Maryamawit,
+a formal review comment by Meron, and Meron's discussion
+approval of #34. No final-milestone peer review
+by Solyana was recorded in the export. The final Process
+self-assessment therefore does not claim complete review
+coverage. Naomi's discussion comment on #39 documents
+follow-up testing and corrections, not a formal approval.
+
+### 12.5 Final project rubric self-assessment
+
+The official 100-point rubric awards points according to
+(level / 4) × the area's maximum. Every criterion for an
+awarded level must be met.
+
+The following is a provisional **target self-assessment**,
+not a confirmed score. Level 4 entries remain conditional
+where a criterion has not yet been confirmed. Testing and
+Release in particular cannot be finalized before final-tag
+CI and release publication.
+
+| Area | Maximum | Proposed level | Proposed points | Evidence |
+| --- | ---: | ---: | ---: | --- |
+| Functionality | 20 | 4 | 20 | Seven passing development Android integration suites exercise all eight stories, with offline and validation coverage and documented production and usability limitations. |
+| Architecture and code quality | 15 | 4 | 15 | Feature-first modules, Riverpod state, immutable Freezed models, repository interfaces and clean static analysis support the architecture assessment. |
+| Data and backend | 15 | 4 | 15 | Drift and SharedPreferences persistence, interface-backed REST and Firebase sources, tested screen states and 111 passing Firestore rules tests support the data layer. |
+| Testing | 15 | 4 | 15 | The integrated revision passed 743 Flutter tests at 77.90% line coverage and seven device suites, with repository failure-path and screen-state tests. |
+| Device feature | 5 | 4 | 5 | Camera and gallery use a service interface with fake-based tests for cancellation, denied, blocked and restricted access messages. |
+| AI feature | 5 | 4 | 5 | The on-device category suggestion has per-photo consent, disclosure, slow/error handling, explicit confirmation, manual override and fake-service tests documented in AI_FEATURE.md. |
+| User experience and accessibility | 10 | 4 | 10 | The 360dp and 900dp accessibility runs, 160 extended tests, theme and contrast checks, semantics tests and usability improvements provide responsive-layout evidence. |
+| Documentation | 5 | 4 | 5 | README screenshots, setup instructions and architecture diagram, five documented decisions and the individual AI-use disclosures provide documentation evidence. |
+| Process | 5 | 2 | 2.5 | Every member authored merged work, but the GitHub export does not establish complete peer-review evidence across milestones. |
+| Release | 5 | 4 | 5 | Separate Android flavours, branding, version 1.0.0, privacy documentation and an emulator-verified signed production APK support the release assessment. |
+| **Total** | **100** | | **97.5** | **Conditional target, not an awarded or verified final score.** |
+
+The target is provisional rather than a claim that every
+Level 4 condition has been met. Remaining evidence gaps
+include full repository/interface and widget-logic inspection,
+exhaustive screen-state and failure-path coverage, the
+tracked-file credential review, complete accessibility and
+permission-outcome coverage, and all required AI-use
+declarations. The production service restrictions and
+unresolved image-selection freeze must be considered in
+Functionality. Testing and Release remain conditional on
+final-tag CI and attachment of the matching signed APK.
+The team must adjust any unsupported level before submission;
+the instructor determines the awarded mark.
+
+### 12.6 Independent integrated verification
+
+On 30 December 2026, Naomi Kassaye Tuffa independently
+verified the integrated application using a separate
+repository clone after the final feature pull requests
+(#45, #46, #47 and #48) were merged.
+
+**Tested revision:** `654d68b3bf6ff6d31d152ded442e00744ba69c87`
+
+**Environment:** Windows, Flutter 3.47.7, Dart 3.13.5
+and local Firebase emulators using `demo-campuslost`.
+
+| Verification | Result |
+| --- | --- |
+| Dependency resolution | Successful |
+| Flutter static analysis | No issues found |
+| Flutter automated tests | 743 passed, 0 failed |
+| Lines covered | 3,133 of 4,022 |
+| Line coverage | 77.90% |
+| Firestore security rules tests | 111 passed, 0 failed, 0 skipped |
+| Storage security rules tests | 6 passed, 0 failed, 0 skipped |
+| Android device integration suites | 7 passed, 0 failed |
+| Integrated signed production APK | Built, signature-verified, installed and launched successfully on Android emulator |
+| Final submission revision and final-tag CI | Pending verification |
+| Publication of verified APK | Pending |
+
+#### Executed commands and recorded output excerpts
+
+The following commands and output excerpts are from Naomi's
+30 December verification of `654d68b`. PowerShell logging
+pipes and unrelated warning lines are omitted; no output
+is presented as a new test run.
+
+```powershell
+flutter pub get
+flutter analyze --fatal-infos
+flutter test --coverage
+dart run tool/coverage_summary.dart
+```
+
+Recorded output:
+
+```text
+No issues found! (ran in 133.6s)
+01:28 +743: All tests passed!
+Lines found: 4022
+Lines hit: 3133
+Line coverage: 77.90%
+```
+
+```powershell
+firebase emulators:exec --project demo-campuslost --only firestore "npm.cmd --prefix tool/firestore_rules_tests test"
+firebase emulators:exec --project demo-campuslost --only storage "npm.cmd --prefix tool/firestore_rules_tests run test:storage"
+```
+
+Recorded Firestore summary:
+
+```text
+pass 111
+fail 0
+skipped 0
+Script exited successfully (code 0)
+```
+
+Recorded Storage summary:
+
+```text
+pass 6
+fail 0
+skipped 0
+Script exited successfully (code 0)
+```
+
+```powershell
+firebase emulators:exec --project demo-campuslost --only auth,firestore,storage "flutter test integration_test --flavor development -d emulator-5554 --dart-define=WIPE_EMULATORS=true --no-pub --reporter expanded"
+```
+
+Recorded Android device integration summary:
+
+```text
+10:30 +7: All tests passed!
+Script exited successfully (code 0)
+```
+
+The successful clean release rebuild and signature/checksum
+commands were:
+
+```powershell
+flutter build apk --flavor production --release
+& "$($buildTools.FullName)\apksigner.bat" verify --verbose --print-certs $apk
+(Get-FileHash -Path $apk -Algorithm SHA256).Hash
+```
+
+Here `$buildTools` was selected from the installed Android
+SDK build-tools directories and `$apk` was the resolved
+production APK path. Recorded excerpts:
+
+```text
+Built build\app\outputs\flutter-apk\app-production-release.apk (94.8MB)
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Number of signers: 1
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+EC7503FC0D9CB75D51A930E9C2126B6E09187719B0F3FF1B07FFCF1423431056
+```
+
+Installation returned `Success` and launch injected one
+launcher event; the expected app screen was visually
+confirmed. Section 12.7 records the artifact details.
+
+The Android integration run completed successfully with
+exit code 0. An ADB uninstall failure occurred during the
+run, which continued to completion. The run also reported
+a Drift multiple database instance warning and a SQLite
+cache-clearing failure during Story 4. These did not fail
+the test but require follow-up investigation.
+
+The independently obtained Flutter and Firebase security
+test results match the verification results previously
+reported by Maryamawit in the F-M4 contribution disclosure.
+
+These results exceed the required 60% line coverage
+threshold by 17.90 percentage points.
+
+The recorded results apply to the tested integrated
+revision and do not automatically establish verification
+of subsequent changes or the final submission tag.
+
+### 12.7 Integrated signed production APK and submission status
+
+The first integrated production APK build failed because a
+generated Android plugin registrant referenced the integration
+test plugin. A clean rebuild with dependency resolution
+enabled completed successfully without application
+source-code changes.
+
+| Release check | Result |
+| --- | --- |
+| Source revision | `654d68b3bf6ff6d31d152ded442e00744ba69c87` |
+| Build | Production release, 94.8 MB |
+| Application ID | `et.edu.aau.campuslost` |
+| Version | 1.0.0 (version code 1) |
+| APK signature | Verified, APK Signature Scheme v2; RSA 2048-bit |
+| Android emulator installation | Successful |
+| Startup | Expected app screen visually confirmed |
+| Preserved artifact | `CampusLost-1.0.0-production-release.apk` |
+| Artifact SHA-256 | `EC7503FC0D9CB75D51A930E9C2126B6E09187719B0F3FF1B07FFCF1423431056` |
+
+The preserved copy has the same SHA-256 checksum as the
+built artifact. This is evidence of successful signed
+release packaging, installation and startup, not complete
+production workflow verification.
+
+Remaining coursework submission tasks:
+
+- Reverify merged main and rebuild the signed APK from
+  the exact final submission revision before tagging.
+- Complete documentation and rubric review.
+- Verify final submission CI and preserve the existing
+  `m1` and `m2` tags.
+- Confirm secure signing-key backup and authorized access.
+- Publish the verified APK and its checksum with the
+  `final` GitHub release and verify final-tag CI.
+
+Production deployment and end-to-end production service
+availability are assessed separately in `RELEASE.md`.
+
 ## Appendix A. Individual file contributions
 
 The original Milestone 2 lists are derived from non-merge
@@ -598,7 +933,6 @@ Selected final milestone contributions — F-S3 (PRs #44 and #45):
 
 Generated or tooling-maintained files:
 
-- android/app/google-services.json
 - lib/features/item_details/domain/place_location.freezed.dart
 - lib/firebase_options.dart
 - linux/flutter/generated_plugin_registrant.cc
@@ -697,7 +1031,8 @@ photo-reference security enforcement and release verification.
 ### Contributions
 
 - Configured a dedicated Android release signing key.
-- Removed temporary debug signing from release builds.
+- Removed debug signing from production release builds
+  and separated development and production signing configurations.
 - Protected private signing files from accidental commits.
 - Added explicit production signing validation.
 - Built, installed and verified the initial signed APK.
@@ -739,9 +1074,10 @@ Pre-final-integration revision: `213c50c`.
 The initial signed release candidate was successfully
 verified and installed.
 
-Full production release completion remains dependent
-on final integration, backend verification and the
-documented production Storage limitation.
+Section 12 records the subsequent integrated regression
+and signed APK verification. Production backend deployment,
+Storage provisioning, secure signing-key backup confirmation
+and final release publication remain outstanding.
 
 Detailed evidence is maintained in `RELEASE.md`.
 AI assistance is disclosed in `AI_USAGE.md`.
