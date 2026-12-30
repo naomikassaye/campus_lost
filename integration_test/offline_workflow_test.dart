@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:campus_lost/app.dart';
 import 'package:campus_lost/core/config/app_environment.dart';
@@ -25,6 +27,17 @@ import 'package:campus_lost/features/feed/presentation/providers/items_provider.
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
+
+class _FixtureImagePicker implements ImagePickerService {
+  _FixtureImagePicker(this.file);
+
+  final File file;
+
+  @override
+  Future<XFile?> pickImage(ReportImageSource source) async {
+    return XFile(file.path);
+  }
+}
 
 Future<void> _waitUntil(
   WidgetTester tester,
@@ -77,7 +90,11 @@ Future<void> _go(WidgetTester tester, String route) async {
   await tester.pump(const Duration(milliseconds: 500));
 }
 
-Future<void> _pumpApp(WidgetTester tester, AppDatabase database) async {
+Future<void> _pumpApp(
+  WidgetTester tester,
+  AppDatabase database, {
+  ImagePickerService? imagePicker,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
@@ -90,6 +107,8 @@ Future<void> _pumpApp(WidgetTester tester, AppDatabase database) async {
         recoveredReportPhotoProvider.overrideWithValue(
           RecoveredPhotoInbox(null),
         ),
+        if (imagePicker != null)
+          imagePickerServiceProvider.overrideWithValue(imagePicker),
       ],
       child: const CampusLostApp(),
     ),
@@ -171,14 +190,24 @@ void main() {
 
       final databaseFile = File('${directory.path}/offline.sqlite');
 
+      final photoBytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'
+        'AAAADElEQVR4nGMwnnkGAAKbAZnxMlgqAAAAAElFTkSuQmCC',
+      );
+
+      final fixturePhoto = File('${directory.path}/fixture.png');
+      await fixturePhoto.writeAsBytes(photoBytes);
+
+      String? savedPhotoPath;
+
       final stamp = DateTime.now().millisecondsSinceEpoch;
 
       final email = 'offline$stamp@aau.edu.et';
       final cachedTitle = 'Cached calculator $stamp';
-      final draftTitle = 'Lost notebook $stamp';
-
+      final draftTitle = 'Found notebook $stamp';
       const draftDescription = 'Blue notebook with lined pages';
       const draftLocation = 'Main library';
+      const handoverPoint = 'Campus security office';
 
       AppDatabase? database;
 
@@ -189,7 +218,11 @@ void main() {
 
         database = initialDatabase;
 
-        await _pumpApp(tester, initialDatabase);
+        await _pumpApp(
+          tester,
+          initialDatabase,
+          imagePicker: _FixtureImagePicker(fixturePhoto),
+        );
         await _register(tester, email);
 
         final firstContainer = _container(tester);
@@ -239,16 +272,16 @@ void main() {
 
         await _waitFor(tester, find.text(cachedTitle));
 
-        // Phase 3: enter and save a lost report while offline.
+        // Phase 3: create a found report with a photo while
+        // Firestore connectivity is unavailable.
         await _go(tester, AppRoutes.report);
         await _waitFor(tester, _field('Item Name'));
 
         firstContainer
             .read(reportItemProvider.notifier)
-            .setReportType(ReportType.lost);
+            .setReportType(ReportType.found);
 
         await _type(tester, _field('Item Name'), draftTitle);
-
         await _type(tester, _field('Description'), draftDescription);
 
         await _tap(tester, find.byType(DropdownButtonFormField<ItemCategory>));
@@ -257,23 +290,59 @@ void main() {
 
         await _type(tester, _field('Location'), draftLocation);
 
-        await _tap(tester, find.text('Save Draft'));
+        await _type(tester, _field('Handover Point'), handoverPoint);
+
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump();
+
+        await _tap(tester, find.text('Add image'));
+        await _tap(tester, find.text('Choose from gallery'));
+
+        await _waitFor(tester, find.text('Photo selected successfully.'));
 
         final firstStorage = firstContainer.read(
           reportDraftLocalDataSourceProvider,
         );
 
-        await _waitUntil(
-          tester,
-          () => !firstContainer.read(draftSaveFailedProvider),
-          'successful draft save',
-        );
+        final selectedImage = firstContainer
+            .read(reportItemProvider)
+            .selectedImage;
 
-        // Complete the save before closing the database.
-        expect(
-          await firstContainer.read(reportItemProvider.notifier).saveDraftNow(),
-          isTrue,
-        );
+        expect(selectedImage, isNotNull);
+
+        final persistentPhoto = File(selectedImage!.path);
+
+        savedPhotoPath = persistentPhoto.path;
+
+        expect(persistentPhoto.path, isNot(fixturePhoto.path));
+        expect(await persistentPhoto.exists(), isTrue);
+        expect(await persistentPhoto.readAsBytes(), orderedEquals(photoBytes));
+
+        // Finish any pending automatic draft saves before testing
+        // the explicit Save Draft interaction.
+        await tester.pump(const Duration(milliseconds: 800));
+
+        final automaticallySaved = await firstStorage.load();
+
+        expect(automaticallySaved, isNotNull);
+        expect(automaticallySaved!.imagePath, persistentPhoto.path);
+
+        // Remove only the persisted database row as test setup.
+        // Keep the populated form and its actual photo file.
+        // This ensures an existing auto-saved row cannot satisfy
+        // the subsequent Save Draft assertion.
+        await firstStorage.clear();
+
+        await tester.pump(const Duration(milliseconds: 800));
+
+        expect(await firstStorage.load(), isNull);
+        expect(await persistentPhoto.exists(), isTrue);
+
+        // Exercise the actual UI button. Do not call saveDraftNow()
+        // directly from this test.
+        await _tap(tester, find.text('Save Draft'));
+
+        await _waitFor(tester, find.text('Draft saved successfully.'));
 
         final savedDraft = await firstStorage.load();
 
@@ -282,8 +351,15 @@ void main() {
         expect(savedDraft.description, draftDescription);
         expect(savedDraft.location, draftLocation);
         expect(savedDraft.category, ItemCategory.keys.name);
-        expect(savedDraft.reportType, ReportType.lost.name);
+        expect(savedDraft.reportType, ReportType.found.name);
+        expect(savedDraft.handoverPoint, handoverPoint);
+        expect(savedDraft.imagePath, persistentPhoto.path);
 
+        // Remove the original picker fixture to prove the restored
+        // draft depends on its own persistent copy.
+        await fixturePhoto.delete();
+
+        expect(await persistentPhoto.exists(), isTrue);
         // Phase 4: remove the widget tree and close the
         // database. No report-provider state is retained.
         await tester.pumpWidget(const SizedBox.shrink());
@@ -309,8 +385,7 @@ void main() {
 
         final secondContainer = _container(tester);
 
-        // Verify that a fresh application/provider tree can
-        // display the previously cached item while offline.
+        // Verify cached Feed access after reopening the database.
         await _go(tester, AppRoutes.feed);
         await _waitFor(tester, find.text(cachedTitle));
 
@@ -318,14 +393,16 @@ void main() {
 
         expect(restoredItems.any((item) => item.id == cachedItem.id), isTrue);
 
-        // Verify that the actual form restores its draft.
+        // Verify the actual form restores its draft and photo.
         await _go(tester, AppRoutes.report);
 
-        await _waitUntil(
-          tester,
-          () => secondContainer.read(reportItemProvider).title == draftTitle,
-          'restored draft',
-        );
+        await _waitUntil(tester, () {
+          final state = secondContainer.read(reportItemProvider);
+
+          return state.title == draftTitle &&
+              state.selectedImage != null &&
+              !state.isPickingImage;
+        }, 'restored draft and photo');
 
         final restored = secondContainer.read(reportItemProvider);
 
@@ -333,8 +410,19 @@ void main() {
         expect(restored.description, draftDescription);
         expect(restored.location, draftLocation);
         expect(restored.category, ItemCategory.keys);
-        expect(restored.reportType, ReportType.lost);
+        expect(restored.reportType, ReportType.found);
+        expect(restored.handoverPoint, handoverPoint);
 
+        expect(restored.selectedImage, isNotNull);
+
+        final recoveredPhoto = restored.selectedImage!;
+
+        expect(recoveredPhoto.path, savedPhotoPath);
+        expect(await File(recoveredPhoto.path).exists(), isTrue);
+        expect(await recoveredPhoto.readAsBytes(), orderedEquals(photoBytes));
+
+        await _waitFor(tester, find.text('Remove image'));
+        expect(find.text('Unable to display this image.'), findsNothing);
         expect(find.text(draftTitle), findsWidgets);
         expect(find.text(draftDescription), findsWidgets);
         expect(find.text(draftLocation), findsWidgets);
@@ -365,8 +453,29 @@ void main() {
         expect(submitted['description'], draftDescription);
         expect(submitted['location'], draftLocation);
         expect(submitted['category'], ItemCategory.keys.name);
-        expect(submitted['type'], ReportType.lost.name);
+        expect(submitted['type'], ReportType.found.name);
+        expect(submitted['handoverPoint'], handoverPoint);
 
+        final uploadedPhotoPath = submitted['imageUrl'];
+
+        expect(uploadedPhotoPath, isA<String>());
+
+        final storagePath = uploadedPhotoPath as String;
+
+        expect(
+          storagePath,
+          matches(RegExp('^item-photos/${RegExp.escape(uid)}/[a-f0-9]{32}\$')),
+        );
+
+        // Read the actual uploaded object from the Storage emulator.
+        final uploadedBytes = await campusStorage()
+            .ref(storagePath)
+            .getData(5 * 1024 * 1024)
+            .timeout(const Duration(seconds: 30));
+
+        expect(uploadedBytes, isNotNull);
+
+        expect(uploadedBytes!, orderedEquals(photoBytes));
         // A successfully submitted draft must be removed.
         final clearedDraft = await secondContainer
             .read(reportDraftLocalDataSourceProvider)
@@ -381,6 +490,12 @@ void main() {
         await tester.pump();
 
         await database?.close();
+        if (savedPhotoPath != null) {
+          final savedPhoto = File(savedPhotoPath);
+          if (await savedPhoto.exists()) {
+            await savedPhoto.delete();
+          }
+        }
 
         await FirebaseAuth.instance.signOut();
 
