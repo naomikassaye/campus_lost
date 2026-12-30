@@ -2,7 +2,7 @@
 
 - **Application:** CampusLost
 - **Milestone:** Final submission (in progress)
-- **Last updated:** 26 December 2026
+- **Last updated:** 30 December 2026
 
 Checked boxes represent items verified during current development. Unchecked boxes identify work requiring completion or further verification before final release.
 
@@ -28,7 +28,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Firebase initialization is configured for Android.
 - [x] Firebase environment selection uses Android flavours, with FIREBASE_EMULATOR_HOST available for development.
 - [x] Android emulator backend configuration supports host `10.0.2.2`, Authentication port `9099` and Firestore port `8081`.
-- [x] Firestore security rules are implemented, with 58 passing local emulator security tests, including atomic approval and rollback tests, recorded in the README. Retest on the final integrated commit.
+- [x] Firestore security rules are implemented and tested locally. The latest F-N4 verification recorded 89 passing Firestore rules tests on 30 December 2026. Repeat verification after final integration.
 - [x] Nominatim lookups are restricted to three predefined public AAU campus IDs and initiated on user request.
 - [x] Nominatim integration uses application-identifying request headers and OpenStreetMap attribution.
 - [x] Configure, build and launch both Android flavours.
@@ -102,12 +102,16 @@ Checked boxes represent items verified during current development. Unchecked box
 ## 5. Release build and signing
 
 - [x] Android debug build has been successfully generated and installed.
-- [ ] Configure a dedicated release signing key.
-- [ ] Remove the temporary debug signing configuration from the release build type.
-- [ ] Store signing credentials outside version control.
+- [x] Configure a dedicated release signing key.
+- [x] Remove the temporary debug signing configuration from the release build type.
+- [x] Store signing credentials outside version control.
+- [x] Build, sign, install and launch the initial production APK.
+- [x] Verify the initial APK's release signature and SHA-256 checksum.
+- [x] Verify production signing validation with available credentials.
+- [x] Verify missing signing credentials are explicitly rejected.
 - [ ] Back up the release keystore securely and document authorized access.
 - [ ] Review Firebase plugin Kotlin Gradle Plugin compatibility warnings before upgrading the Flutter toolchain.
-- [ ] Build the signed production APK.
+- [ ] Rebuild the signed production APK from the final integrated commit.
 - [ ] Evaluate release obfuscation and retain debugging symbols if enabled.
 - [ ] Record the final APK size.
 - [ ] Install and test the signed release APK on a clean test device.
@@ -262,6 +266,196 @@ found-item photo requirements is deferred to F-N4.
 
 Repeat automated verification on the final integrated commit.
 
+## 10. F-N4 — Initial signed production release verification
+
+- **Date:** 28 December 2026
+- **Owner:** Naomi Kassaye Tuffa
+- **Signing configuration revision:** `49db33d`
+- **Status:** Initial signed release candidate verified;
+  final integration and production backend verification pending.
+
+### Signing and installation evidence
+
+| Verification | Result |
+| --- | --- |
+| Application ID | et.edu.aau.campuslost |
+| Version | 1.0.0+1 |
+| APK size | 99,289,123 bytes |
+| Release signing key | Dedicated RSA 2048-bit key |
+| APK signature verification | Passed, APK Signature Scheme v2 |
+| Installation | Passed |
+| Production startup | MainActivity running |
+| Development and production coexistence | Passed |
+| Tracked signing credentials | None found |
+
+The production release APK was initially rejected as an update
+to the previously installed debug-signed production application
+because its signing certificate differed.
+
+Only the old production application was uninstalled. The signed
+release APK then installed successfully. The development flavour
+remained installed separately.
+
+### Signing configuration
+
+The release keystore and its properties file are stored outside
+the Git repository, in a private signing directory under the
+developer's home directory.
+
+The Android production release build uses the dedicated
+release signing configuration rather than the debug signing key.
+
+Repository-wide ignore rules protect key.properties, .jks
+and .keystore files from accidental commits. No signing
+credentials were found in the tracked-file check.
+
+Private signing credentials are not included in this report.
+Secure backup of the keystore must be confirmed before final
+distribution.
+
+To reproduce a signed release build, an authorized release
+maintainer must provide a private signing configuration at:
+
+`~/.campuslost-signing/key.properties`
+
+The file must define storeFile, storePassword, keyAlias and
+keyPassword. Its values and the keystore must not be committed.
+
+Build command:
+
+flutter build apk --release --flavor production
+
+The release build must use the authorized CampusLost signing
+key. A debug key must not substitute for the release key.
+
+The `verifyProductionReleaseSigning` Gradle task checks
+that the following required signing properties are non-empty:
+
+- `storeFile`
+- `storePassword`
+- `keyAlias`
+- `keyPassword`
+
+It also checks that the configured keystore file exists.
+
+This is a configuration-presence and keystore-file check.
+It does not independently verify the correctness of the
+passwords, the existence of the configured key alias within
+the keystore or the validity of the signing certificate.
+
+Successful release signing is established separately
+through an actual signed build and APK signature verification.
+
+Verification on 28 December 2026 confirmed that:
+
+- Validation succeeds with the release signing configuration.
+- The validation task is included in the production release
+  assembly task graph.
+- Validation fails with a clear error when signing properties
+  are unavailable.
+- The missing-configuration test returned exit code 1.
+
+The private signing configuration was restored after testing.
+
+### Production signing task dependencies
+
+On 30 December 2026, both production release Gradle
+task graphs were inspected using `--dry-run`.
+
+| Production build path | Signing validation dependency |
+| --- | --- |
+| `:app:assembleProductionRelease` | Confirmed |
+| `:app:bundleProductionRelease` | Confirmed |
+
+Both task graphs included
+`:app:verifyProductionReleaseSigning`.
+
+The dry-run checks establish task dependency inclusion.
+They do not execute the validation task or produce signed
+release artifacts.
+
+The APK remains the intended coursework distribution
+artifact. An App Bundle task graph was also checked,
+but a signed App Bundle was not generated or verified
+as part of this additional check.
+
+The initial signed APK build provides separate evidence
+that the configured signing credentials worked at the
+time of that build.
+
+### Signing configuration separation
+
+Following peer review on 30 December 2026, signing
+configuration was separated by application flavour.
+
+The Gradle signing report confirmed the following:
+
+| Build variant | Signing configuration |
+| --- | --- |
+| developmentDebug | Debug |
+| developmentRelease | Debug |
+| productionDebug | Debug |
+| productionRelease | Dedicated release key |
+
+Development release builds are intended for testing and
+do not require the production signing key.
+
+The production signing validation task was also restricted
+to production-specific signing and packaging tasks.
+
+Gradle dry-run verification confirmed that the production
+APK and App Bundle task graphs include the validation
+task, while the development release APK task graph does not.
+
+These checks verify signing configuration assignments
+and task dependencies. The final signed production APK
+must still be built and its signature verified after
+integration.
+
+### Initial APK checksum
+
+SHA-256:
+
+93E1C395A6F23EAD0EDAE6C3ED7E76933CA7010395BAB2C8ED3F803766A76D14
+
+This checksum applies only to the initial signed release
+candidate. The final integrated APK will receive its own
+checksum after rebuilding.
+
+### Production backend readiness
+
+- Firebase project `campuslost-aau` is accessible.
+- Email/Password authentication is enabled.
+- The default Cloud Firestore database exists.
+- Existing user profile documents are present.
+- The deployed Firestore rules currently deny client reads
+  and writes.
+- The Firebase project is on the Spark pricing plan.
+- Production Cloud Storage verification remains pending
+  because the required billing configuration has not been
+  authorized.
+
+The final Firestore rules will be deployed only after the
+relevant pull requests have been reviewed and integrated.
+
+### Storage security rules verification
+
+On 28 December 2026, the Storage security rules were tested
+using the isolated demo-campuslost Firebase emulator.
+
+- Tests passed: 4
+- Tests failed: 0
+- Tests skipped: 0
+
+Verification covered authenticated photo access, upload
+ownership, path validation, content type, file size,
+overwrite prevention, listing restrictions and owner-only
+deletion.
+
+Local Storage security verification passed. Production
+Storage access remains unverified because billing
+configuration has not been authorized.
+
 ### Item category compatibility
 
 PR #44 introduces the Other item category.
@@ -276,3 +470,200 @@ using the updated backend.
 The updated Firestore security rules must be deployed as
 part of the production release to permit Other-category
 reports.
+
+### Firestore photo-reference enforcement
+
+On 29 December 2026, Firestore security rules were strengthened
+to validate photo references when creating item reports.
+
+The rules enforce the following requirements:
+
+- New Found reports require a valid photo reference.
+- Lost reports may be submitted without a photo.
+- Supplied photo references must follow the application's
+  Storage path format.
+- Photo references must belong to the authenticated reporter.
+- Empty, malformed, external and other-user photo references
+  are rejected.
+- Existing legitimate custodian status transitions remain
+  supported for legacy reports without photos.
+
+Ten additional regression tests were introduced, and the
+existing test fixtures were updated.
+
+| Verification | Result |
+| --- | --- |
+| Firestore security rules tests | 86 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Existing claim workflows | Passed |
+| Existing linked-report workflows | Passed |
+| Legacy report status transition | Passed |
+
+Verification was performed using the isolated
+`demo-campuslost` Firestore emulator.
+
+These rules validate photo-reference structure and ownership.
+They do not establish that the referenced Storage object
+exists.
+
+Production deployment and verification on the final integrated
+revision remain pending.
+
+### Photo-reference compatibility and additional regression tests
+
+The additional Firestore regression tests verified on
+30 December 2026 were committed at revision `ec044eb`.
+
+On 30 December 2026, the application photo-reference
+generation was inspected against the Firestore create rule.
+
+The `FirebaseReportPhotoRepository.upload` implementation
+constructs photo references using the following expression:
+
+`item-photos/$ownerId/${newReportIdentifier()}`
+
+The `newReportIdentifier()` function generates 16 random
+bytes using `Random.secure()`. Each byte is converted into
+two lowercase hexadecimal characters, producing an
+identifier of exactly 32 characters.
+
+The application's `isReportPhotoPath()` function validates
+the same path structure required by the Firestore rule:
+
+`item-photos/{uid}/{32 lowercase hexadecimal characters}`
+
+The Firestore rule additionally requires the owner segment
+to match the authenticated reporter's UID.
+
+Source inspection confirmed that the generated reference
+format is compatible with the new Firestore validation.
+
+Three additional Firestore regression tests were introduced
+following peer review.
+
+| Additional regression case | Result |
+| --- | --- |
+| Photo reference with extra path segments | Denied |
+| Uppercase hexadecimal photo identifier | Denied |
+| Photo-reference modification during custodian status update | Denied |
+| Legitimate status-only update in the same regression test | Accepted |
+
+The complete Firestore security rules suite was rerun
+using the isolated `demo-campuslost` emulator.
+
+| Verification | Result |
+| --- | --- |
+| Date | 30 December 2026 |
+| Firestore tests passed | 89 |
+| Failed | 0 |
+| Skipped | 0 |
+| Command exit code | 0 |
+
+These results extend the earlier 86-test pre-integration
+baseline. No application photo repository or Firestore
+rule changes were required for these additional tests.
+
+Source inspection establishes reference-format compatibility.
+The security tests exercise synthetic references and do
+not independently establish that a referenced Storage
+object exists or that production Storage uploads succeed.
+
+Final integrated verification and production deployment
+remain pending.
+
+### Pre-final-integration regression verification
+
+Verification performed on 29 December 2026 at revision
+`213c50c`.
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues found |
+| Flutter regression suite | 685 passed |
+| Lines found | 3,772 |
+| Lines hit | 2,893 |
+| Line coverage | 76.70% |
+| Firestore security rules tests | 86 passed |
+| Storage security rules tests | 4 passed |
+| Flutter CI | Passed |
+| Firestore CI | Passed |
+| Story 4 Android device integration test | Passed |
+| Overall CI | 3 of 3 checks passed |
+
+The Storage and Firestore security tests were executed
+against the isolated demo-campuslost emulator environment.
+
+The Story 4 device integration test confirms that the
+linked Found-report workflow remains functional with
+the new photo-reference requirements.
+
+These results establish a pre-final-integration baseline.
+Final verification must be repeated after the remaining
+functional pull requests are integrated.
+
+### Production Android manifest verification
+
+On 29 December 2026, the production release merged Android
+manifest was generated successfully and inspected.
+
+| Verification | Result |
+| --- | --- |
+| Production application ID | et.edu.aau.campuslost |
+| Version name | 1.0.0 |
+| Version code | 1 |
+| Minimum Android SDK | 24 |
+| Target Android SDK | 36 |
+| Production cleartext traffic | Disabled |
+| Development network security configuration | Not included |
+| Explicit debuggable flag | Not present |
+| Broad media/storage permissions | Not declared |
+| Image Picker FileProvider | Not exported |
+| Plugin-added components and permissions | Reviewed |
+
+The development flavour retains its separate cleartext
+networking configuration for emulator connectivity.
+
+The production flavour explicitly disables cleartext traffic.
+
+No unexpected application-defined exported components
+were identified during the manifest inspection.
+
+Gradle and Kotlin dependency deprecation warnings were
+observed but did not prevent successful manifest generation.
+
+Final packaged APK verification and production workflow
+testing remain pending.
+
+### Production billing and distribution decision
+
+The CampusLost Firebase project remains on the Spark plan.
+
+The team has not authorized a paid billing configuration.
+Production Cloud Storage access is therefore unavailable.
+
+Photo uploads, retrieval and Storage authorization have
+been verified using the Firebase Storage emulator.
+
+Production Found-report submission requiring photo uploads
+remains limited by the absence of production Storage access.
+
+The signed Android APK is intended as a coursework release
+candidate. Full production photo workflow verification
+remains outstanding.
+
+No application security requirements have been relaxed to
+work around the billing limitation.
+
+### Remaining verification
+
+- Complete final integration and regression testing.
+- Deploy and verify the approved production rules.
+- Verify authorized production authentication and application
+  workflows.
+- Verify Storage if the appropriate billing configuration is
+  authorized.
+- Confirm secure keystore backups.
+- Rebuild, install and verify the final signed APK.
+- Publish the final APK and its SHA-256 checksum with the
+  final Git release.

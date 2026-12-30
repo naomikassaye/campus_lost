@@ -361,6 +361,135 @@ firebase emulators:exec --project demo-campuslost --only auth,firestore,storage 
 
 On a physical phone, first run `adb reverse` for ports 9099, 8081 and 9199, and add `--dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1` to the `flutter test` command.
 
+## Story 8 — Offline workflow integration test
+
+Start an Android emulator and stop any existing Firebase
+emulator sessions before executing:
+
+```bash
+firebase emulators:exec --project demo-campuslost --only auth,firestore,storage "flutter test integration_test/offline_workflow_test.dart --flavor development"
+```
+
+The test uses Firebase Authentication, Firestore and Storage
+emulators, an isolated file-backed Drift database and a
+synthetic image supplied through a fake image picker.
+
+The fake picker replaces only native image selection.
+Application draft storage, local image persistence,
+Firebase Storage uploads and Firestore operations use
+the actual implementations.
+
+The integration test verifies:
+
+- Online Feed loading and local item caching.
+- Feed access when Firestore connectivity is unavailable.
+- Found-report draft creation with a synthetic photo.
+- Explicit Save Draft button persistence.
+- Local photo-file persistence independently of the
+  original picker fixture.
+- Draft field and photo recovery after database reopening
+  and application reinitialization.
+- Successful submission after reconnecting to Firestore.
+- Exactly one matching report on the Firestore server.
+- Valid photo-reference format and actual Storage upload.
+- Downloaded image bytes matching the original fixture.
+- Draft removal after successful submission.
+
+To isolate the Save Draft interaction from automatic
+saving, the test removes the previously auto-saved
+database row as test setup while retaining the form and
+photo. It confirms the row is absent before tapping
+Save Draft and verifies that the expected row is
+recreated afterward.
+
+The test does not directly invoke `saveDraftNow()`.
+
+### Firebase emulator test-data cleanup
+
+Each test run uses a uniquely identified synthetic
+account and tracks the Firestore reports and Storage
+photo created during execution.
+
+The `finally` block performs targeted cleanup of:
+
+- Uploaded test photos.
+- Synthetic Lost and Found report documents.
+- The test user's Firestore profile.
+- The Firebase Authentication test account.
+- Pending local submission information.
+- Temporary database and image files.
+
+Cleanup also attempts to recover references from
+partially completed submissions before removing
+the associated resources.
+
+Firestore document deletion uses emulator-only
+administrative access, guarded by the development
+flavour and demo Firebase project identifier.
+
+The cleanup does not perform a global emulator wipe.
+Cleanup failures are reported as integration test
+failures.
+
+On 30 December 2026, the Android integration test
+including the updated cleanup completed successfully
+at revision `7cd1a87`.
+
+This verifies successful execution of the cleanup
+logic during the tested workflow. Independent
+post-cleanup inspection and recovery from every
+possible interruption were not performed.
+
+### Failure-path and retry evidence
+
+Complementary regression coverage is provided by:
+
+| Test file | Verified behaviour |
+| --- | --- |
+| `report_draft_submit_test.dart` | Failed submission retains the draft and form |
+| `report_item_screen_test.dart` | Failed photo upload preserves the form and photo; retry saves the photo reference |
+| `firestore_item_repository_test.dart` | Retrying with the same submission identifier does not duplicate a report |
+| `pending_submission_test.dart` | Submission identifier is reused after provider reinitialization |
+
+These tests use fakes or in-memory dependencies and
+provide separate regression evidence rather than a single
+end-to-end device failure-and-recovery scenario.
+
+### Verification results
+
+| Verification | Result |
+| --- | --- |
+| Original Android integration test | Passed at `defb228` |
+| Updated test implementation | `88da09e` |
+| Verification date | 30 December 2026 |
+| Updated Android integration test | 1 passed |
+| Targeted regression tests | 21 passed |
+| Flutter static analysis | No issues found |
+
+The Android integration workflow runs the Story 4 and
+Story 8 integration tests and explicitly propagates
+script failures.
+
+### Verification limitations
+
+Production Firebase access and previously exported test
+data are not required. The test does not wipe existing
+Firebase emulator records.
+
+Offline conditions are simulated by disabling Firestore
+network access rather than disconnecting the entire
+Android device.
+
+Application reinitialization is tested by disposing the
+widget and provider tree and reopening the database.
+
+Full Android process-death recovery and native gallery
+interaction are outside the scope of this integration
+test.
+
+Updated CI and verification on the final integrated
+revision remain pending.
+
 ## REST Integration
 
 CampusLost uses OpenStreetMap Nominatim to provide approximate campus locations on the Item Details screen supporting user story 5.
@@ -631,8 +760,12 @@ SharedPreferences stores the theme preference across restarts.
 Clearing cached data removes locally cached items without
 deleting remote Firestore records or resetting the theme.
 
-Offline report submission and offline claim synchronization
-are not implemented.
+Report drafts are saved locally and can be restored after
+application reinitialization. Users can complete a draft
+while offline and submit it after reconnecting.
+
+Automatic offline report submission and offline claim
+synchronization are not implemented.
 
 ## Testing and Code Quality
 

@@ -173,6 +173,424 @@ The contributors remain responsible for reviewing the AI
 suggestions, the implemented code, test quality and the
 accuracy of the audit documentation.
 
+
+## Final user testing and usability improvements — F-S3 (PRs #44 and #45)
+
+**Date:** 28–29 December 2026
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use level:** 3 — Draft and verify.
+
+### Scope of assistance
+
+AI assistance was used during the review of usability
+improvements, troubleshooting, regression test preparation
+and revision of the user testing documentation.
+
+| Files / work | AI assistance | Human contribution and verification |
+| --- | --- | --- |
+| Item category and registration improvements (PR #44) | Implementation suggestions, regression test drafts and troubleshooting guidance. | Naomi implemented and reviewed the changes, executed the tests and verified application behaviour. |
+| `USER_TEST.md` (PR #45) | Suggested usability tasks, report structure, documentation drafts and revisions following peer review. | Naomi recruited participants, obtained consent, moderated both sessions and recorded actual observations. |
+| `README.md` and `RELEASE.md` | Reviewed documentation and suggested corrections concerning category compatibility and production rules deployment. | Naomi checked the documentation against the implementation and known limitations. |
+| Git and peer-review corrections | Provided troubleshooting commands and suggestions for addressing review findings. | Naomi executed the commands, inspected the results and verified the corrections. |
+
+### Files involved
+
+- `USER_TEST.md`
+- `README.md`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `MILESTONE.md`
+- `firestore.rules`
+- `lib/features/report_item/domain/models/report_item_enums.dart`
+- `lib/features/auth/presentation/widgets/auth_form.dart`
+- `test/features/auth/auth_form_test.dart`
+- `test/features/image_labelling/category_suggestion_test.dart`
+- `test/features/report_item/report_draft_recovery_test.dart`
+- `tool/firestore_rules_tests/firestore.rules.test.mjs`
+- `test/features/report_item/report_draft_local_data_source_test.dart`
+
+### Human verification
+
+Naomi personally conducted two moderated usability sessions
+with anonymized volunteers who agreed to anonymous
+documentation of their feedback.
+
+P01 was tested on 28 December 2026 at revision `c939066`.
+The implemented improvements were subsequently retested
+at revision `29fbf5a`.
+
+P02 was tested on 29 December 2026 at revision `b2bac8e`.
+
+Verification of PR #44 included:
+
+- Successful participant retesting of password guidance.
+- Successful manual verification of the Other category.
+- 448 Flutter tests passed on the final verified PR branch.
+- 75.29% line coverage.
+- 65 Firestore security rules tests passed.
+- No Flutter static analysis issues.
+- Successful Flutter and Firestore CI checks.
+
+PR #44 was merged at revision
+`8b3674ca6fe1d7b40335ff7853ceb0ce7d7a19e1`.
+
+Participant observations, consent, feedback and verification
+results were supplied by Naomi through actual testing.
+
+AI was not used to simulate participants or generate
+fictional usability testing results.
+
+### Problems and corrections
+
+The initial documentation required corrections to distinguish
+participant enquiries and functional coverage limitations
+from directly observed usability problems.
+
+The initial report also described PR #44 as open and
+mergeable. This wording was updated using the actual
+GitHub merge record after the pull request was merged.
+
+Following peer-review feedback, Naomi conducted a second
+participant session, which identified two additional
+problems:
+
+- An application freeze following gallery image selection.
+- Difficulty locating the theme selector.
+
+The documentation was reviewed to ensure that successful
+draft recovery was not presented as a permanent fix for
+the application freeze.
+
+The proposed theme discoverability improvement was also
+recorded as pending rather than completed.
+
+All reported testing results and implementation statuses
+were checked against the actual observations and available
+verification evidence.
+
+### Contribution ownership
+
+F-S3 was originally allocated to Solyana Alemseged Zewdie.
+
+On 27 December 2026, during a team meeting on Telegram,
+the team agreed to reassign F-S3 to Naomi Kassaye Tuffa.
+
+Naomi conducted the usability sessions, implemented the
+improvements in PR #44 and prepared the usability testing
+report and supporting evidence in PR #45.
+
+Naomi remains responsible for the accuracy of the reported
+observations, implementation and verification evidence.
+
+## Final production readiness and Android release — F-N4 (PR #47)
+
+**Date:** 28–30 December 2026
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use levels:** 2 — Review; 3 — Draft and verify,
+where drafting assistance was used.
+
+### Files involved
+
+- `.gitignore`
+- `android/app/build.gradle.kts`
+- `firestore.rules`
+- `tool/firestore_rules_tests/firestore.rules.test.mjs`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `MILESTONE.md`
+
+### Scope of assistance
+
+| Area | AI-use level | AI assistance | Human contribution and verification |
+| --- | --- | --- | --- |
+| Android release signing | 3 | Configuration review, validation task drafts and troubleshooting. | Naomi configured signing, generated the release keystore and verified the signed APK. |
+| Credential protection | 2 | Reviewed signing credential storage and repository ignore rules. | Naomi maintained private signing files outside the repository and checked tracked files. |
+| Firestore security rules | 3 | Reviewed photo-reference validation and provided regression test drafts. | Naomi applied the corrections, reviewed the rules and executed the security tests. |
+| Android manifest | 2 | Reviewed production manifest output and networking configuration. | Naomi generated and inspected the merged manifest. |
+| Regression verification | 2 | Reviewed test output and identified verification gaps. | Naomi executed the tests and inspected the actual results. |
+| Release documentation | 3 | Assisted with drafting and reviewing verification evidence and limitations. | Naomi checked the documentation against actual implementation and test results. |
+| Git integration | 2 | Reviewed merge conflicts and provided troubleshooting guidance. | Naomi resolved conflicts and verified the integrated changes. |
+
+### Problems found and corrections
+
+Review of the Android signing configuration identified
+a duplicated buildTypes block and formatting issues.
+
+The duplicate configuration was removed, and explicit
+production signing configuration validation was introduced.
+
+Naomi verified that the validation task succeeded when
+the required configuration was available and failed when
+the configuration was unavailable.
+
+The private signing configuration was restored after
+the negative test.
+
+Review of the Firestore rules also identified missing
+photo-reference ownership validation and mandatory photo
+references for new Found reports.
+
+The rules were strengthened and verified through regression
+testing while preserving legitimate status transitions
+for existing reports.
+
+### Human verification
+
+The initial signed Android release candidate was built
+using signing configuration revision `49db33d`.
+
+APK signature verification, installation and application
+startup were successful.
+
+Pre-final-integration verification was performed on
+29 December 2026 at revision `213c50c`.
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues found |
+| Flutter regression suite | 685 passed |
+| Lines covered | 2893 of 3772 |
+| Line coverage | 76.70% |
+| Firestore security rules tests | 86 passed |
+| Storage security rules tests | 4 passed |
+| Story 4 Android device integration | Passed |
+| GitHub CI | 3 of 3 checks passed |
+| Production merged manifest generation | Passed |
+| Production cleartext traffic | Disabled |
+
+### Additional peer-review verification — 30 December 2026
+
+The additional Firestore regression tests verified on
+30 December 2026 were committed at revision `ec044eb`.
+
+The release documentation was corrected to distinguish
+signing configuration-presence checks from independent
+validation of passwords and key aliases.
+
+Naomi inspected both production release Gradle task graphs
+using dry-run commands and confirmed that APK assembly
+and App Bundle generation include the signing validation
+task.
+
+The dry-run checks did not generate additional signed
+release artifacts.
+
+Source inspection also confirmed that the application's
+generated photo-reference format matches the Firestore
+validation rule.
+
+Three additional Firestore regression tests were added
+following peer review:
+
+- Rejection of references containing extra path segments.
+- Rejection of uppercase hexadecimal photo identifiers.
+- Rejection of photo-reference modifications during
+  custodian status updates.
+
+Naomi reviewed the additional tests and executed the
+complete Firestore security rules suite.
+
+| Verification | Result |
+| --- | --- |
+| Production APK signing task dependency | Confirmed |
+| Production App Bundle signing task dependency | Confirmed |
+| Photo-reference format compatibility | Confirmed by source inspection |
+| Firestore security rules tests | 89 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+
+These results were obtained through actual local execution.
+They extend the earlier pre-integration verification and
+do not establish verification of the final integrated
+production release.
+
+Further peer review identified that both release flavours
+initially used the dedicated production signing configuration.
+
+Signing configurations were separated by flavour. A
+subsequent Gradle task-graph inspection identified an
+unnecessary production validation dependency in the
+development release path.
+
+The dependency was restricted to production-specific
+signing and packaging tasks.
+
+Naomi inspected the Gradle signing report and repeated
+the task-graph checks, confirming the intended signing
+assignments and validation dependency isolation.
+
+Final signed artifact verification remains pending.
+
+### Privacy and limitations
+
+Private signing credentials are maintained outside
+the Git repository and are not included in the release
+documentation.
+
+The production Firebase project remains on the Spark
+plan. Production Cloud Storage access is unavailable
+under the selected billing configuration.
+
+The initial signed release candidate has been verified.
+
+Final integrated verification, production backend
+verification, secure signing-key backup confirmation
+and final distribution remain outstanding.
+
+### Contribution ownership
+
+Naomi Kassaye Tuffa is responsible for the F-N4
+contribution, including Android release signing,
+Firestore security rule corrections, regression
+verification and release documentation.
+
+The contributor remains responsible for understanding
+the implementation, reviewing AI-assisted changes
+and ensuring the accuracy of the verification evidence.
+
+## Offline workflow integration verification — Story 8 (PR #48)
+
+**Date:** 29–30 December 2026
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use levels:** 2 — Review; 3 — Draft and verify,
+where drafting assistance was used.
+
+### Files involved
+
+- `integration_test/offline_workflow_test.dart`
+- `.github/workflows/story4-device.yml`
+- `README.md`
+- `AI_USAGE.md`
+
+### Scope of assistance
+
+| Area | AI-use level | AI assistance | Human contribution and verification |
+| --- | --- | --- | --- |
+| Persistence architecture | 2 | Reviewed existing database, draft and image-storage implementations. | Naomi inspected the existing application code and confirmed the dependencies used by the test. |
+| Integration test | 3 | Drafted integration scenarios and suggested assertions for draft saving, photo recovery and submission. | Naomi reviewed and applied the changes, executed the device tests and corrected failures. |
+| Failure-path evidence | 2 | Reviewed existing regression tests and their assertions. | Naomi executed the targeted test suites and recorded the results. |
+| Android CI configuration | 3 | Suggested workflow configuration to execute both device tests and propagate failures. | Naomi updated the workflow and inspected the changes. |
+| Documentation | 3 | Assisted with drafting and revising verification evidence and limitations. | Naomi checked the documentation against actual implementation and test output. |
+| Emulator test-data cleanup | 3 | Assisted with drafting targeted cleanup logic, emulator access safeguards and cleanup error handling. | Naomi reviewed and applied the changes, corrected a syntax error and executed the updated Android integration test and static analysis. |
+
+### Problems found and corrections
+
+The original integration test called `saveDraftNow()`
+directly after tapping Save Draft. This established
+database persistence but did not independently verify
+the button interaction.
+
+Following peer review, the test was corrected to
+isolate explicit saving from automatic draft saving.
+
+The updated test removes the previously auto-saved
+database row as test setup while preserving the
+populated form and photo file. It verifies that the
+row is absent before tapping Save Draft and that the
+expected row is persisted afterward.
+
+The direct save-method invocation was removed.
+
+The original Lost-report scenario did not include a
+photo. The revised integration test uses a synthetic
+photo in a Found report and verifies real file
+persistence, draft restoration, Storage upload,
+Firestore reference persistence and downloaded image
+contents.
+
+An AI-assisted keyboard-handling suggestion initially
+used `tester.testTextInput.hide()`. This caused an
+assertion failure on the Android integration binding.
+
+The test was corrected to unfocus the active text
+field using `FocusManager`, and the updated Android
+integration test subsequently passed.
+
+Further peer review identified that remote Firebase
+emulator resources were not removed after the test.
+
+Targeted cleanup was added for the synthetic test
+account, Firestore documents, uploaded photo and
+pending submission information.
+
+An extra closing brace introduced during the cleanup
+revision was identified and corrected.
+
+The revised integration test completed successfully,
+including the cleanup block, and static analysis
+reported no issues.
+
+No production application code changes were required.
+
+### Human verification
+
+| Verification | Result |
+| --- | --- |
+| Original Android integration test revision | `defb228` |
+| Original CI configuration revision | `6d04f95` |
+| Updated test and CI configuration revision | `88da09e` |
+| Verification date | 30 December 2026 |
+| Updated Android integration test | 1 passed |
+| Targeted regression tests | 21 passed |
+| Flutter static analysis | No issues found |
+| Git whitespace checks | Passed |
+| Emulator cleanup implementation revision | `7cd1a87` |
+| Cleanup-inclusive Android integration test | 1 passed (43 seconds) |
+| Firebase emulator command exit code | 0 |
+| Post-cleanup static analysis | No issues found |
+| Post-cleanup Git whitespace checks | Passed |
+
+The targeted regression tests cover failed submission,
+draft and form retention, photo-upload retry,
+submission identifier reuse and duplicate-report
+prevention.
+
+Naomi executed the verification commands and inspected
+the actual results before committing the updated tests.
+
+### Remaining limitations
+
+The Android integration test simulates Firestore
+connectivity loss rather than complete device network
+disconnection.
+
+The test uses a fake image picker with a real synthetic
+image file. Draft storage, photo-file persistence,
+Storage uploads and Firestore operations use the actual
+implementations.
+
+Reopening the database and recreating the application
+and provider tree verifies file-backed persistence but
+does not establish full Android process-death recovery.
+
+The complementary failure-path tests use fakes or
+in-memory dependencies. They are not a single
+end-to-end device failure-and-retry scenario.
+
+Targeted cleanup covers tracked resources and
+recoverable partial submissions. Independent
+post-cleanup inspection and recovery from every
+possible interruption were not verified.
+
+Updated CI verification and compatibility with the
+final integrated application remain pending.
+
+The contributor remains responsible for understanding
+the integration test, its assertions, the CI
+configuration and the accuracy of the reported evidence.
+
 ## Individual declaration
 
 The following files are examples of each member's own
@@ -212,6 +630,15 @@ are available in Appendix A of MILESTONE.md.
 - RELEASE.md
 - MILESTONE.md
 - AI_USAGE.md
+- USER_TEST.md
+- integration_test/offline_workflow_test.dart
+- .github/workflows/story4-device.yml
+- lib/features/report_item/domain/models/report_item_enums.dart
+- lib/features/auth/presentation/widgets/auth_form.dart
+- test/features/auth/auth_form_test.dart
+- test/features/image_labelling/category_suggestion_test.dart
+- test/features/report_item/report_draft_recovery_test.dart
+- test/features/report_item/report_draft_local_data_source_test.dart
 
 ### Solyana Alemseged Zewdie
 
@@ -267,15 +694,16 @@ are available in Appendix A of MILESTONE.md.
 
 | Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
 | --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3 and N4 contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections, F-S3, F-N4 and Story 8 integration verification contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. No private API keys, access tokens, Firebase service-account credentials, release signing credentials or real user account passwords were shared with AI tools. | Naomi Kassaye Tuffa |
 | Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
 | Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
 | Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
 
 Original Milestone 2 declaration date: 22 December 2026.
 
-Last updated: 28 December 2026 (F-S2 accessibility audit
-and AI usage disclosure).
+Last updated: 30 December 2026 (F-S2 accessibility audit,
+F-S3 usability testing, F-N4 release preparation, Story 8
+integration verification and associated peer-review corrections).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.

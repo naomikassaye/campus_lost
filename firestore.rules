@@ -56,6 +56,23 @@ service cloud.firestore {
       allow list, update, delete: if false;
     }
 
+    // Validate photo references when creating new item reports.
+    function isValidNewItemPhoto(data) {
+      let photo = data.get('imageUrl', null);
+
+      return (
+          data.type == 'lost'
+          && photo == null
+        )
+        || (
+          photo is string
+          && request.auth.uid.matches('^[A-Za-z0-9_-]+$')
+          && photo.matches(
+            '^item-photos/' + request.auth.uid + '/[a-f0-9]{32}$'
+          )
+        );
+    }
+
     // Validate an item report document.
     function isValidItem(data) {
       return data.keys().hasAll([
@@ -168,8 +185,8 @@ service cloud.firestore {
         && isValidItem(request.resource.data)
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.status == 'open'
+        && isValidNewItemPhoto(request.resource.data)
         && isValidMatch(request.resource.data);
-
       allow update: if isCustodian()
         && isValidItem(request.resource.data)
         && request.resource.data.diff(resource.data)
