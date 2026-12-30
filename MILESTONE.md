@@ -1,12 +1,25 @@
 # Milestone 2 Report - CampusLost
 
+Sections 1–11 primarily preserve the Milestone 2
+implementation, verification evidence and development
+process as recorded on 22 December 2026.
+
+Selected sections also contain explicitly identified
+final-milestone updates documenting subsequent
+implementation changes and contributions.
+
+Historical test results, revision references and
+Milestone 2 findings are retained for traceability
+and should not be interpreted as verification of the
+final integrated release.
+
 ## 1. Project information
 
 - Project: CampusLost - University Lost and Found Application
 - Milestone: 2 - Data, Backend and Tests
 - Verification date: 22 December 2026
 - Confirmed submission deadline: 22 December 2026
-- Submission tag: m2 (pending final verification)
+- Submission tag status at the time of this report: m2 (pending final verification)
 
 ### Team members
 
@@ -90,7 +103,12 @@
 - Production Firestore security rules deployment.
 - Development and production Android build flavours.
 - Cloud image storage and upload.
-- Offline report creation and claim synchronization.
+- Offline report creation and claim synchronization were
+  outside the Milestone 2 implementation scope. Local
+  report draft creation, persistence and recovery were
+  subsequently implemented during the final milestone.
+  Automatic offline submission and remote synchronization
+  remain unsupported.
 - AI-based item matching.
 - Server-side duplicate-claim uniqueness has not been established;
   the claim form implements duplicate prevention.
@@ -119,7 +137,7 @@ and development on platforms without Firebase configuration.
 
 ## 4. Individual contributions and pull requests
 
-### Pull requests authored
+### Pull requests authored — Milestone 2
 
 | Member | Work packages | Authored PRs |
 | --- | --- | --- |
@@ -128,8 +146,43 @@ and development on platforms without Firebase configuration.
 | Meron Mulugeta Mehari | Me1, Me2, Me3 | #15, #21, #24 |
 | Solyana Alemseged Zewdie | S1, S2 | #17, #20 |
 
-S3 was reassigned from Solyana to Naomi with agreement from
-the relevant team members and affected feature owners.
+### Final milestone contribution update — F-S3
+
+F-S3 was originally assigned to Solyana Alemseged Zewdie
+in the final milestone plan.
+
+On 27 December 2026, during a team meeting on Telegram,
+the team agreed to reassign F-S3 to Naomi Kassaye Tuffa.
+
+Naomi conducted the usability testing sessions,
+implemented the improvements in PR #44 and prepared
+the testing evidence in PR #45.
+
+The original allocation is retained for historical
+accuracy, while the final contribution records reflect
+the actual work completed.
+
+| Contribution | Author | Evidence |
+| --- | --- | --- |
+| Moderated usability sessions with two volunteers | Naomi Kassaye Tuffa | `USER_TEST.md` |
+| Other item category and password requirement guidance | Naomi Kassaye Tuffa | PR #44 |
+| Participant retesting and final usability documentation | Naomi Kassaye Tuffa | PR #45 |
+
+PR #44 was merged at revision
+`8b3674ca6fe1d7b40335ff7853ceb0ce7d7a19e1`.
+
+Two improvements were implemented and successfully retested.
+The second usability session identified an image-selection
+freeze and a theme discoverability issue.
+
+Successful draft recovery was verified, but a permanent fix
+for the freeze and the proposed theme improvement remain
+outstanding.
+
+Full testing evidence, participant feedback, revision
+references and limitations are documented in `USER_TEST.md`.
+
+AI assistance is disclosed in `AI_USAGE.md`.
 
 ### Naomi Kassaye Tuffa
 
@@ -145,6 +198,10 @@ the relevant team members and affected feature owners.
   release checklist and coverage summary tooling.
 - N4: Atomic approval and rollback security tests, final
   integration verification and submission documentation.
+- F-S3: Moderated usability testing with two volunteers,
+  implementation of user-testing improvements, participant
+  retesting and preparation of the final usability evidence
+  (PRs #44 and #45).
 
 ### Maryamawit Lemma
 
@@ -182,7 +239,7 @@ where each made their own modifications.
 
 ## 5. Peer review and repository hygiene
 
-### Merge records
+### Merge records — Milestone 2
 
 | PR | Author | Merged by | Scope |
 | --- | --- | --- | --- |
@@ -200,7 +257,7 @@ where each made their own modifications.
 | #25 | Naomi | Meron | Accessibility and release preparation |
 | #26 | Maryamawit | Naomi | Firebase repository wiring and asynchronous UI states |
 
-### Reviewer contributions
+### Reviewer contributions — Milestone 2
 
 | Member | Reviewed PRs | Evidence |
 | --- | --- | --- |
@@ -240,8 +297,9 @@ and corrected the identified problems through PR #23.
 This exception is recorded rather than claiming that every PR
 followed the required review process without deviation.
 
-The remaining implementation PRs were merged by non-authors.
-The team used feature branches and merge commits.
+The remaining Milestone 2 implementation PRs listed above were
+merged by non-authors. The team used feature branches and merge
+commits.
 
 The Milestone 1 tag remains unchanged at:
 
@@ -256,7 +314,7 @@ The Milestone 1 tag remains unchanged at:
 | Campus location IDs and stored coordinates | Reports retain location text; supported campuses are resolved through approved public Nominatim object IDs. |
 | Claim proofText field | Claims store a claimant message in the implemented Firestore data model. |
 | General location lookup | Only three predefined public AAU campuses are supported to minimize external disclosure. |
-| Full offline synchronization | Read-through item caching and offline browsing are implemented; offline writes remain deferred. |
+| Full offline synchronization | Milestone 2 implemented read-through item caching and offline browsing. The final milestone added local report draft persistence and recovery. Restored drafts can be submitted manually after reconnecting; automatic offline submission and remote synchronization remain unsupported. |
 | Original team task allocation | Work packages were adjusted, including Naomi taking responsibility for S3. |
 
 AI-based item matching is not yet implemented.
@@ -422,8 +480,16 @@ submission by providing clearer offline feedback and an
 explicit retry path that preserves the entered report
 information.
 
-This addresses the current distinction between supported
-offline browsing and unsupported offline report submission.
+The subsequent final milestone implementation supports
+local report draft persistence and recovery.
+
+Users can enter and save report information while offline,
+restore saved drafts after application reinitialization
+and manually submit them when connectivity is restored.
+
+Automatic offline submission, background report
+synchronization and offline claim synchronization
+remain unsupported.
 
 ## 11. Final submission procedure
 
@@ -437,17 +503,20 @@ offline browsing and unsupported offline report submission.
 - Create and push m2 only after verification succeeds.
 
 The original integrated and clean-clone results are recorded
-separately in Section 7. Subsequent changes after d5d7804
-are documentation only. Final automated verification will
-be repeated on merged main before pushing the submission tag.
+separately in Section 7. Subsequent changes within the original
+Milestone 2 submission PR after d5d7804 were documentation only.
+The checklist above records the planned Milestone 2 verification
+and tagging procedure at that time.
 
 ## Appendix A. Individual file contributions
 
-The following lists are derived from non-merge commits between
-m1 and the N4 development branch. They identify files changed
-by each member's own commits, not exclusive ownership of those
-files. Generated files and dependency locks are listed
-separately from manually edited source files.
+The original Milestone 2 lists are derived from non-merge
+commits between m1 and the N4 development branch. They identify
+files changed by each member's own commits, not exclusive
+ownership. Generated files and dependency locks are listed
+separately from manually edited source files. Later F-S3
+contributions are identified in a separate, non-exhaustive
+list under Naomi's name.
 
 ### Naomi Kassaye Tuffa
 
@@ -510,6 +579,23 @@ separately from manually edited source files.
 - tool/firestore_rules_tests/firestore.rules.test.mjs
 - tool/firestore_rules_tests/package.json
 
+
+Selected final milestone contributions — F-S3 (PRs #44 and #45):
+
+- USER_TEST.md
+- AI_USAGE.md
+- MILESTONE.md
+- README.md
+- RELEASE.md
+- firestore.rules
+- lib/features/report_item/domain/models/report_item_enums.dart
+- lib/features/auth/presentation/widgets/auth_form.dart
+- test/features/auth/auth_form_test.dart
+- test/features/image_labelling/category_suggestion_test.dart
+- test/features/report_item/report_draft_local_data_source_test.dart
+- test/features/report_item/report_draft_recovery_test.dart
+- tool/firestore_rules_tests/firestore.rules.test.mjs
+
 Generated or tooling-maintained files:
 
 - android/app/google-services.json
@@ -522,7 +608,6 @@ Generated or tooling-maintained files:
 - tool/firestore_rules_tests/package-lock.json
 - windows/flutter/generated_plugin_registrant.cc
 - windows/flutter/generated_plugins.cmake
-
 
 ### Maryamawit Lemma
 
@@ -559,7 +644,6 @@ Generated or tooling-maintained files:
 - test/flows/custodian_approves_claim_test.dart
 - test/flows/student_submits_claim_test.dart
 
-
 ### Meron Mulugeta Mehari
 
 - lib/core/theme/theme_mode_provider.dart
@@ -586,7 +670,6 @@ Generated or tooling-maintained files:
 Generated or tooling-maintained files:
 
 - lib/features/feed/data/local/app_database.g.dart
-
 
 ### Solyana Alemseged Zewdie
 
