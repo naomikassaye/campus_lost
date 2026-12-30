@@ -1,11 +1,17 @@
 # Milestone 2 Report - CampusLost
 
-> Historical baseline: Sections 1–11 record the Milestone 2
-> verification and submission process as of 22 December 2026.
-> The separately labelled F-S3 updates record later work on
-> 28–29 December 2026. The historical implementation status,
-> test counts, self-assessment and submission checklist are not
-> a statement of current final-milestone readiness.
+Sections 1–11 primarily preserve the Milestone 2
+implementation, verification evidence and development
+process as recorded on 22 December 2026.
+
+Selected sections also contain explicitly identified
+final-milestone updates documenting subsequent
+implementation changes and contributions.
+
+Historical test results, revision references and
+Milestone 2 findings are retained for traceability
+and should not be interpreted as verification of the
+final integrated release.
 
 ## 1. Project information
 
