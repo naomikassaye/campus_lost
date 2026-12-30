@@ -175,11 +175,14 @@ accuracy of the audit documentation.
 
 ## Offline workflow integration verification — Story 8 (PR #48)
 
+**Date:** 29–30 December 2026
+
 **Contributor:** Naomi Kassaye Tuffa
 
 **AI tool:** ChatGPT
 
-**AI-use level:** 3 — Draft and verify.
+**AI-use levels:** 2 — Review; 3 — Draft and verify,
+where drafting assistance was used.
 
 ### Files involved
 
@@ -188,43 +191,97 @@ accuracy of the audit documentation.
 - `README.md`
 - `AI_USAGE.md`
 
-### Assistance and human verification
+### Scope of assistance
 
-ChatGPT assisted with drafting the integration test,
-reviewing the existing persistence architecture,
-configuring device CI and documenting verification.
+| Area | AI-use level | AI assistance | Human contribution and verification |
+| --- | --- | --- | --- |
+| Persistence architecture | 2 | Reviewed existing database, draft and image-storage implementations. | Naomi inspected the existing application code and confirmed the dependencies used by the test. |
+| Integration test | 3 | Drafted integration scenarios and suggested assertions for draft saving, photo recovery and submission. | Naomi reviewed and applied the changes, executed the device tests and corrected failures. |
+| Failure-path evidence | 2 | Reviewed existing regression tests and their assertions. | Naomi executed the targeted test suites and recorded the results. |
+| Android CI configuration | 3 | Suggested workflow configuration to execute both device tests and propagate failures. | Naomi updated the workflow and inspected the changes. |
+| Documentation | 3 | Assisted with drafting and revising verification evidence and limitations. | Naomi checked the documentation against actual implementation and test output. |
 
-Naomi reviewed the implementation, executed the Android
-integration test and static analysis, inspected the Git
-changes and recorded the actual verification results.
+### Problems found and corrections
 
-The existing offline persistence and draft functionality
-was retained without production application code changes.
+The original integration test called `saveDraftNow()`
+directly after tapping Save Draft. This established
+database persistence but did not independently verify
+the button interaction.
 
-### Review findings and limitations
+Following peer review, the test was corrected to
+isolate explicit saving from automatic draft saving.
 
-Review identified that observing the absence of a draft-save
-error alone would not establish that the draft had reached
-persistent storage. The test therefore explicitly completes
-the save and verifies the stored database row.
+The updated test removes the previously auto-saved
+database row as test setup while preserving the
+populated form and photo file. It verifies that the
+row is absent before tapping Save Draft and that the
+expected row is persisted afterward.
 
-The test subsequently closes and reopens the database and
-checks restored application state. This establishes
-file-backed persistence, but is not an independent test of
-the Save Draft button or a full Android process-death test.
+The direct save-method invocation was removed.
 
-### Verification evidence
+The original Lost-report scenario did not include a
+photo. The revised integration test uses a synthetic
+photo in a Found report and verifies real file
+persistence, draft restoration, Storage upload,
+Firestore reference persistence and downloaded image
+contents.
 
-- Test revision: `defb228`.
-- Android development integration test: 1 passed.
-- Flutter static analysis: no issues found.
-- CI configuration revision: `6d04f95`.
-- Final integrated execution: pending.
+An AI-assisted keyboard-handling suggestion initially
+used `tester.testTextInput.hide()`. This caused an
+assertion failure on the Android integration binding.
 
-The contributor remains responsible for explaining the
-integration test, its assertions and its limitations.
+The test was corrected to unfocus the active text
+field using `FocusManager`, and the updated Android
+integration test subsequently passed.
 
-**Date:** 29 December 2026
+No production application code changes were required.
+
+### Human verification
+
+| Verification | Result |
+| --- | --- |
+| Original Android integration test revision | `defb228` |
+| Original CI configuration revision | `6d04f95` |
+| Updated test and CI configuration revision | `88da09e` |
+| Verification date | 30 December 2026 |
+| Updated Android integration test | 1 passed |
+| Targeted regression tests | 21 passed |
+| Flutter static analysis | No issues found |
+| Git whitespace checks | Passed |
+
+The targeted regression tests cover failed submission,
+draft and form retention, photo-upload retry,
+submission identifier reuse and duplicate-report
+prevention.
+
+Naomi executed the verification commands and inspected
+the actual results before committing the updated tests.
+
+### Remaining limitations
+
+The Android integration test simulates Firestore
+connectivity loss rather than complete device network
+disconnection.
+
+The test uses a fake image picker with a real synthetic
+image file. Draft storage, photo-file persistence,
+Storage uploads and Firestore operations use the actual
+implementations.
+
+Reopening the database and recreating the application
+and provider tree verifies file-backed persistence but
+does not establish full Android process-death recovery.
+
+The complementary failure-path tests use fakes or
+in-memory dependencies. They are not a single
+end-to-end device failure-and-retry scenario.
+
+Updated CI verification and compatibility with the
+final integrated application remain pending.
+
+The contributor remains responsible for understanding
+the integration test, its assertions, the CI
+configuration and the accuracy of the reported evidence.
 
 ## Individual declaration
 

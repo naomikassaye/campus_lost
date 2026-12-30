@@ -354,30 +354,89 @@ emulator sessions before executing:
 firebase emulators:exec --project demo-campuslost --only auth,firestore,storage "flutter test integration_test/offline_workflow_test.dart --flavor development"
 ```
 
-The test uses the Firebase emulators and an isolated
-file-backed Drift database.
+The test uses Firebase Authentication, Firestore and Storage
+emulators, an isolated file-backed Drift database and a
+synthetic image supplied through a fake image picker.
 
-It verifies:
+The fake picker replaces only native image selection.
+Application draft storage, local image persistence,
+Firebase Storage uploads and Firestore operations use
+the actual implementations.
+
+The integration test verifies:
 
 - Online Feed loading and local item caching.
 - Feed access when Firestore connectivity is unavailable.
-- Offline report draft creation and persistence.
-- Draft recovery after database reopening and application
-  reinitialization.
-- Successful report submission after reconnection.
-- Server-side report verification and draft cleanup.
+- Found-report draft creation with a synthetic photo.
+- Explicit Save Draft button persistence.
+- Local photo-file persistence independently of the
+  original picker fixture.
+- Draft field and photo recovery after database reopening
+  and application reinitialization.
+- Successful submission after reconnecting to Firestore.
+- Exactly one matching report on the Firestore server.
+- Valid photo-reference format and actual Storage upload.
+- Downloaded image bytes matching the original fixture.
+- Draft removal after successful submission.
+
+To isolate the Save Draft interaction from automatic
+saving, the test removes the previously auto-saved
+database row as test setup while retaining the form and
+photo. It confirms the row is absent before tapping
+Save Draft and verifies that the expected row is
+recreated afterward.
+
+The test does not directly invoke `saveDraftNow()`.
+
+### Failure-path and retry evidence
+
+Complementary regression coverage is provided by:
+
+| Test file | Verified behaviour |
+| --- | --- |
+| `report_draft_submit_test.dart` | Failed submission retains the draft and form |
+| `report_item_screen_test.dart` | Failed photo upload preserves the form and photo; retry saves the photo reference |
+| `firestore_item_repository_test.dart` | Retrying with the same submission identifier does not duplicate a report |
+| `pending_submission_test.dart` | Submission identifier is reused after provider reinitialization |
+
+These tests use fakes or in-memory dependencies and
+provide separate regression evidence rather than a single
+end-to-end device failure-and-recovery scenario.
+
+### Verification results
+
+| Verification | Result |
+| --- | --- |
+| Original Android integration test | Passed at `defb228` |
+| Updated test implementation | `88da09e` |
+| Verification date | 30 December 2026 |
+| Updated Android integration test | 1 passed |
+| Targeted regression tests | 21 passed |
+| Flutter static analysis | No issues found |
+
+The Android integration workflow runs the Story 4 and
+Story 8 integration tests and explicitly propagates
+script failures.
+
+### Verification limitations
 
 Production Firebase access and previously exported test
 data are not required. The test does not wipe existing
 Firebase emulator records.
 
+Offline conditions are simulated by disabling Firestore
+network access rather than disconnecting the entire
+Android device.
+
 Application reinitialization is tested by disposing the
 widget and provider tree and reopening the database.
-Full Android process-death recovery is outside the scope
-of this integration test.
 
-Local Android verification passed at revision `defb228`.
-Final integrated CI verification remains pending.
+Full Android process-death recovery and native gallery
+interaction are outside the scope of this integration
+test.
+
+Updated CI and verification on the final integrated
+revision remain pending.
 
 ## REST Integration
 
