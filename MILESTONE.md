@@ -135,16 +135,21 @@ and development on platforms without Firebase configuration.
 | Meron Mulugeta Mehari | Me1, Me2, Me3 | #15, #21, #24 |
 | Solyana Alemseged Zewdie | S1, S2 | #17, #20 |
 
-S3 was reassigned from Solyana to Naomi with agreement from
-the relevant team members and affected feature owners.
+S### Final milestone contribution update — F-S3
 
-### Final milestone contribution update — F-S3
+F-S3 was originally assigned to Solyana Alemseged Zewdie
+in the final milestone plan.
 
-F-S3 was originally allocated to Solyana Alemseged Zewdie.
+On 27 December 2026, during a team meeting on Telegram,
+the team agreed to reassign F-S3 to Naomi Kassaye Tuffa.
 
-Naomi Kassaye Tuffa conducted the final usability evaluation,
-implemented the user-testing improvements and prepared the
-supporting documentation.
+Naomi conducted the usability testing sessions,
+implemented the improvements in PR #44 and prepared
+the testing evidence in PR #45.
+
+The original allocation is retained for historical
+accuracy, while the final contribution records reflect
+the actual work completed.
 
 | Contribution | Author | Evidence |
 | --- | --- | --- |

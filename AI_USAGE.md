@@ -182,8 +182,7 @@ accuracy of the audit documentation.
 
 **AI tool:** ChatGPT
 
-**AI-use level:** 2 — Review (provisional self-assessment,
-subject to confirmation against the course AI-use definitions).
+**AI-use level:** 3 — Draft and verify.
 
 ### Scope of assistance
 
@@ -212,7 +211,7 @@ and revision of the user testing documentation.
 - `test/features/image_labelling/category_suggestion_test.dart`
 - `test/features/report_item/report_draft_recovery_test.dart`
 - `tool/firestore_rules_tests/firestore.rules.test.mjs`
-- `test/features/report_item report_draft_local_data_source_test.dart`
+- `test/features/report_item/report_draft_local_data_source_test.dart`
 
 ### Human verification
 
@@ -277,15 +276,15 @@ verification evidence.
 
 F-S3 was originally allocated to Solyana Alemseged Zewdie.
 
-Naomi Kassaye Tuffa conducted the final usability sessions,
-implemented the improvements in PR #44, carried out
-participant retesting and prepared the testing evidence
-in PR #45.
+On 27 December 2026, during a team meeting on Telegram,
+the team agreed to reassign F-S3 to Naomi Kassaye Tuffa.
 
-Naomi remains responsible for the implemented changes,
-the accuracy of the usability findings, the verification
-results and the final documentation.
+Naomi conducted the usability sessions, implemented the
+improvements in PR #44 and prepared the usability testing
+report and supporting evidence in PR #45.
 
+Naomi remains responsible for the accuracy of the reported
+observations, implementation and verification evidence.
 
 ## Individual declaration
 
@@ -395,8 +394,8 @@ are available in Appendix A of MILESTONE.md.
 
 Original Milestone 2 declaration date: 22 December 2026.
 
-Last updated: 29 December 2026 (F-S2 accessibility audit
-and F-S3 user testing and usability improvements).
+Last updated: 30 December 2026 (F-S2 accessibility audit
+and F-S3 usability testing and peer-review corrections).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.
