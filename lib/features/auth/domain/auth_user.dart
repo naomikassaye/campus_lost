@@ -9,5 +9,6 @@ abstract class AuthUser with _$AuthUser {
     required String fullName,
     required String email,
     @Default(false) bool isCustodian,
+    @Default(true) bool isEmailVerified,
   }) = _AuthUser;
 }

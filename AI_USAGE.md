@@ -591,6 +591,65 @@ The contributor remains responsible for understanding
 the integration test, its assertions, the CI
 configuration and the accuracy of the reported evidence.
 
+## F-M4 authentication, claims and verification (final phase)
+
+**Date:** 28-30 December 2026
+
+**Contributor:** Maryamawit Lemma
+
+**AI tools:** Claude (Sonnet 5.6, claude.ai); Gemini (used for Git merge
+conflict resolution, debugging emulator/device test failures, and fixing
+`offline_workflow_test.dart` email verification).
+
+**AI-use level:** 3 (drafted by the assistant, then checked and adapted).
+
+| Files | What the assistant drafted |
+| --- | --- |
+| `lib/features/auth`, `lib/features/claim`, `lib/features/review_claims` | Custom-claim role, university account check, verification screen and email failure handling, receipt view, duplicate claim guard, winner record |
+| `lib/features/feed` (campus filter, providers) | Campus filter and unverified-account guards |
+| `firestore.rules`, `storage.rules`, `tool/firestore_rules_tests` | Rules changes and rules tests |
+| `tool/admin/set_custodian.mjs` | Custom-claim script |
+| `test/`, `integration_test/` (F-M4 files) | Unit, widget, accessibility and device tests |
+| `README.md`, `PRIVACY.md`, `docs/F-M4_MIGRATION.md` | Documentation drafts |
+
+Parts of the email verification repository, controller, router and rules code
+were written by me before the assistant completed them.
+
+### Problems found in AI output
+
+- An earlier fix package left the `other` category out of `firestore.rules`. It was caught in review and restored.
+- `integration_test/ai_found_report_test.dart` and `integration_test/lost_report_test.dart` called `tester.testTextInput.hide()`, which threw an `'isRegistered': is not true` assertion failure on Android `IntegrationTestWidgetsFlutterBinding`; I replaced both with `FocusManager.instance.primaryFocus?.unfocus()`.
+- `tool/firestore_rules_tests/firestore.rules.test.mjs` called `deleteField()` without importing it from `firebase/firestore`, which failed when running the rules suite until fixed.
+
+### My own checks and changes
+
+Merged `main` (including PRs #39, #41, #42, #44, #45, #47, and #48), resolved merge conflicts in `review_claims_screen.dart`, `firestore.rules.test.mjs`, `pubspec.yaml`, and `AI_USAGE.md`, fixed the integration text-input unfocus bug, fixed the missing `deleteField` import, updated `integration_test/offline_workflow_test.dart` so Story 8 registration completes email verification against the Auth emulator, and ran all static analysis, unit/widget/coverage, Firestore/Storage rules, and Android emulator integration suites locally.
+
+### Human verification
+
+Maryamawit ran the following checks locally on the final F-M4 code revision
+on 30 December 2026:
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis (`flutter analyze --fatal-infos`) | No issues |
+| Full Flutter test suite with coverage (`flutter test --coverage`) | 743 passed, 0 failed |
+| Lines covered | 3133 of 4022 |
+| Line coverage | 77.90% |
+| Firestore security rules suite (`demo-campuslost`) | 111 passed, 0 failed, 0 skipped |
+| Storage security rules suite (`demo-campuslost`) | 6 passed, 0 failed, 0 skipped |
+| Device integration tests (`emulator-5554`, `--dart-define=WIPE_EMULATORS=true`) | 7 passed, 0 failed |
+
+The device integration run executed all seven suites
+(`ai_found_report_test.dart`, `auth_test.dart`, `claim_workflow_test.dart`,
+`found_match_test.dart`, `lost_report_test.dart`, `offline_workflow_test.dart`,
+and `search_map_test.dart`) against the local Firebase Auth, Firestore, and
+Storage emulators and `tool/campus_rest_server/server.mjs`.
+
+These results replace the earlier test runs on PR #46. Every number comes from
+running the commands on my computer, not from an AI guess. GitHub CI still
+needs to be checked after pushing the final commit.
+
 ## Individual declaration
 
 The following files are examples of each member's own
@@ -689,6 +748,20 @@ are available in Appendix A of MILESTONE.md.
 - test/flows/student_submits_claim_test.dart
 - test/flows/custodian_approves_claim_test.dart
 - test/flows/cached_feed_offline_test.dart
+- lib/features/auth/presentation/verify_email_screen.dart
+- lib/features/review_claims/presentation/widgets/receipt_card.dart
+- storage.rules
+- tool/admin/set_custodian.mjs
+- docs/F-M4_MIGRATION.md
+- integration_test/support/harness.dart
+- integration_test/auth_test.dart
+- integration_test/ai_found_report_test.dart
+- integration_test/lost_report_test.dart
+- integration_test/search_map_test.dart
+- integration_test/claim_workflow_test.dart
+- test/features/auth/university_account_test.dart
+- test/features/auth/email_verification_test.dart
+- test/accessibility/receipts_and_campus_accessibility_test.dart
 
 ### Declaration
 
@@ -697,13 +770,14 @@ are available in Appendix A of MILESTONE.md.
 | Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections, F-S3, F-N4 and Story 8 integration verification contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. No private API keys, access tokens, Firebase service-account credentials, release signing credentials or real user account passwords were shared with AI tools. | Naomi Kassaye Tuffa |
 | Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
 | Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
-| Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
+| Maryamawit Lemma | M1, M2, M3 and F-M4 contributions listed above | Yes | Maryamawit Lemma |
 
 Original Milestone 2 declaration date: 22 December 2026.
 
 Last updated: 30 December 2026 (F-S2 accessibility audit,
 F-S3 usability testing, F-N4 release preparation, Story 8
-integration verification and associated peer-review corrections).
+integration verification, F-M4 authentication, claims and
+email verification, and associated peer-review corrections).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.

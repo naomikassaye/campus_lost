@@ -27,7 +27,9 @@ class ClaimsNotifier extends AsyncNotifier<List<ClaimRequest>> {
     final user = ref.watch(currentUserProvider);
     final repository = ref.watch(claimRepositoryProvider);
 
-    if (user == null) return Future.value(const <ClaimRequest>[]);
+    if (user == null || !user.isEmailVerified) {
+      return Future.value(const <ClaimRequest>[]);
+    }
     return user.isCustodian
         ? repository.getAll()
         : repository.getForUser(user.id);

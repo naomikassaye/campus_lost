@@ -321,19 +321,35 @@ For local Android testing:
 1. Start the Authentication and Firestore emulators.
 2. Launch CampusLost using the development flavour.
 3. Register a synthetic student account through the application.
-4. For custodian testing, register another synthetic account and
-   assign its custodian role through the local Firestore Emulator UI.
-5. Sign in again to load the updated role.
+   The app shows **Verify your email**. The emulator terminal prints a
+   verification link; open it on the development computer, then tap
+   **I have verified my email**.
+4. For custodian testing, register and verify another synthetic account,
+   then grant it the `custodian` custom claim:
 
-Administrator role assignment is for authorized setup only.
-Ordinary application users cannot grant themselves custodian
-privileges through the client.
+       node tool/admin/set_custodian.mjs custodian@aau.edu.et
+
+5. Sign out and sign in again to receive the claim.
+
+The `role` field in the user profile grants no privileges. Ordinary
+users cannot set custom claims. For production, a project administrator
+follows the instructions at the top of `tool/admin/set_custodian.mjs`.
 
 Use disposable test credentials and never commit passwords.
 
 Android uses Firebase-backed repositories when Firebase is
 initialized. Other platforms retain the mock-backed development
 workflow.
+
+## Email verification
+
+New accounts receive a verification email from Firebase Authentication.
+Until the link is opened, the app only offers to check again, resend the
+email or sign out. The user profile is created after verification.
+
+Accounts created earlier see the same screen at their next start and can
+request the email there. In production, delivery to AAU mailboxes must be
+tested with a real account before release.
 
 ## Story 4 device test
 
@@ -604,9 +620,9 @@ Supported roles:
 - `student`
 - `custodian`
 
-Custodian privileges are assigned by an authorized administrator.
-Ordinary users must not be able to grant themselves
-custodian privileges.
+The profile `role` is display data only. Custodian privileges come from
+the `custodian: true` Firebase Authentication custom claim, set by an
+authorized administrator.
 
 
 ### Place service configuration
@@ -650,8 +666,12 @@ Document path: `claims/{claimId}`
 | status | string: pending, approved or rejected |
 | createdAt | timestamp |
 
-Item and claim document IDs are intended to supply the
-corresponding domain model IDs. Enum values are stored by name.
+Item and claim document IDs supply the domain model IDs. A claim ID is
+`{itemId}_{claimantId}`, so each user can claim an item once. Enum values
+are stored by name.
+
+Items move from `open` to `held` (custodian confirms receipt), then
+`claimed` (claim approved) and `returned`.
 
 ### Firestore Security Rules
 
@@ -660,22 +680,22 @@ Application-specific authorization rules are defined in
 
 The rules enforce:
 
-- Ownership of user profiles.
-- Student-only client registration.
-- Prevention of client-side role changes.
-- Authenticated item report reads.
-- Ownership of newly created reports.
+- Access only for `@aau.edu.et` accounts with a verified email address,
+  in both Firestore and Storage.
+- Ownership of user profiles and of newly created reports.
+- Custodian actions only with the `custodian` custom claim.
+- The `open`, `held`, `claimed`, `returned` item order.
+- One winning claim per held item, recorded in `approvals/{itemId}`.
+- One claim per user and item, never on the user's own report.
 - Claimant-only or custodian access to claim documents.
-- Custodian-only item and claim status changes.
-- Required document fields, field types and status values.
-- Prevention of unauthorized field modifications.
-- Default denial for unauthorized collections and operations.
+- Valid `matchedItemId` links to another user's open lost report.
+- Required fields, field types and status values.
+- Default denial for everything else.
 
 Students must query claims using their own claimant ID.
 Custodians may retrieve all claims.
 
-The rules have passed 58 local emulator security tests.
-Production deployment remains pending review.
+Run the rules tests below. Production deployment remains pending review.
 
 
 ## Project Structure
@@ -908,6 +928,26 @@ lines and 78.17% coverage. The clean-clone run recorded
 Subsequent changes in this PR are documentation only.
 Automated verification will be repeated on merged main
 before tagging.
+
+## Integration tests
+
+> **Warning: these tests permanently delete all accounts and documents in the
+> running Auth and Firestore emulators.** Never point them at emulators that
+> hold the presentation or demo data. Stop those emulators first, and start
+> fresh ones without `--import` or `--export-on-exit`.
+
+```bash
+firebase emulators:start --only auth,firestore,storage --project demo-campuslost
+node tool/campus_rest_server/server.mjs
+flutter test integration_test --flavor development -d emulator-5554 --dart-define=WIPE_EMULATORS=true
+```
+
+Run the first two commands in their own terminals. Without the
+`WIPE_EMULATORS` flag the shared harness refuses to start. Shared helpers are
+in `integration_test/support/harness.dart`.
+
+See [docs/F-M4_MIGRATION.md](docs/F-M4_MIGRATION.md) for existing custodians
+and claims.
 
 ## Continuous integration
 

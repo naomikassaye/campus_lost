@@ -79,7 +79,8 @@ const _custodian = AuthUser(
 
 void main() {
   test('ClaimRules canApprove works', () {
-    expect(ClaimRules.canApprove(_item(ItemStatus.open)), isTrue);
+    expect(ClaimRules.canApprove(_item(ItemStatus.open)), isFalse);
+    expect(ClaimRules.canApprove(_item(ItemStatus.held)), isTrue);
     expect(ClaimRules.canApprove(_item(ItemStatus.claimed)), isFalse);
   });
 

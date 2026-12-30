@@ -100,8 +100,10 @@ class ClaimReviewCard extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'This item is no longer available, so the claim '
-                    'cannot be approved.',
+                    ClaimRules.canConfirmReceipt(item)
+                        ? 'Confirm receipt under Receipts before approving.'
+                        : 'This item is no longer available, so the claim '
+                              'cannot be approved.',
                     style: theme.textTheme.bodySmall,
                   ),
                 ),

@@ -10,6 +10,7 @@ import 'package:campus_lost/core/widgets/splash_screen.dart';
 import 'package:campus_lost/features/auth/domain/auth_user.dart';
 import 'package:campus_lost/features/auth/presentation/login_screen.dart';
 import 'package:campus_lost/features/auth/presentation/providers/auth_providers.dart';
+import 'package:campus_lost/features/auth/presentation/verify_email_screen.dart';
 import 'package:campus_lost/features/feed/presentation/feed_screen.dart';
 import 'package:campus_lost/features/item_details/presentation/item_details_screen.dart';
 import 'package:campus_lost/features/report_item/presentation/report_item_screen.dart';
@@ -28,21 +29,37 @@ String? authRedirect({
   final path = uri.path;
   final onSplash = path == AppRoutes.splash;
   final onLogin = path == AppRoutes.login;
+  final onVerifyEmail = path == AppRoutes.verifyEmail;
   final from = _internalPath(uri.queryParameters['from']);
 
   if (isRestoring) {
     if (onSplash) return null;
 
-    return _withFrom(AppRoutes.splash, onLogin ? from : uri.toString());
+    return _withFrom(
+      AppRoutes.splash,
+      (onLogin || onVerifyEmail) ? from : uri.toString(),
+    );
   }
 
   if (user == null) {
     if (onLogin) return null;
 
-    return _withFrom(AppRoutes.login, onSplash ? from : uri.toString());
+    return _withFrom(
+      AppRoutes.login,
+      (onSplash || onVerifyEmail) ? from : uri.toString(),
+    );
   }
 
-  if (onSplash || onLogin) {
+  if (!user.isEmailVerified) {
+    if (onVerifyEmail) return null;
+
+    return _withFrom(
+      AppRoutes.verifyEmail,
+      (onSplash || onLogin) ? from : uri.toString(),
+    );
+  }
+
+  if (onSplash || onLogin || onVerifyEmail) {
     if (from != null &&
         Uri.parse(from).path == AppRoutes.reviewClaims &&
         !user.isCustodian) {
@@ -75,7 +92,9 @@ String? _internalPath(String? value) {
     return null;
   }
 
-  if (uri.path == AppRoutes.login || uri.path == AppRoutes.splash) {
+  if (uri.path == AppRoutes.login ||
+      uri.path == AppRoutes.splash ||
+      uri.path == AppRoutes.verifyEmail) {
     return null;
   }
 
@@ -137,6 +156,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        builder: (context, state) => const VerifyEmailScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

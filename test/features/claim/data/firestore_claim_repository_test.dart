@@ -50,6 +50,28 @@ void main() {
     expect(await repo.getForItem('item-1'), [saved]);
   });
 
+  test('the document ID is made from the item and claimant', () async {
+    final saved = await repo.add(_claim());
+
+    expect(saved.id, 'item-1_user-1');
+  });
+
+  test('a second claim for the same item is refused', () async {
+    await repo.add(_claim());
+
+    await expectLater(repo.add(_claim()), throwsA(isA<ValidationException>()));
+    expect(await repo.getAll(), hasLength(1));
+  });
+
+  test('an older claim with a random ID still counts', () async {
+    await firestore.collection('claims').doc('legacy').set({
+      'itemId': 'item-1',
+      'claimantId': 'user-1',
+    });
+
+    await expectLater(repo.add(_claim()), throwsA(isA<ValidationException>()));
+  });
+
   test('getAll is newest first; getForUser and getForItem filter', () async {
     await repo.add(_claim(itemId: 'old', at: DateTime(2026, 11, 1)));
     await repo.add(
@@ -148,8 +170,25 @@ void main() {
               .data()!['status'],
           ItemStatus.claimed.name,
         );
+        expect(
+          (await firestore.collection('approvals').doc('item-1').get())
+              .data()!['claimId'],
+          target.id,
+        );
       },
     );
+
+    test('is refused before the item is received', () async {
+      await seedItem('item-1', status: 'open');
+      final target = await repo.add(_claim());
+
+      await expectLater(
+        repo.approve(target.id),
+        throwsA(isA<ValidationException>()),
+      );
+
+      expect((await repo.getAll()).single.status, ClaimStatus.pending);
+    });
 
     test(
       'throws and leaves claims untouched when item is not claimable',

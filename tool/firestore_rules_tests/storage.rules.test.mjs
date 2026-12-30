@@ -27,8 +27,10 @@ beforeEach(async () => {
 });
 after(async () => env?.cleanup());
 
-function object(uid, objectPath = path) {
-  const context = uid ? env.authenticatedContext(uid) : env.unauthenticatedContext();
+function object(uid, objectPath = path, claims = { email_verified: true }) {
+  const context = uid
+    ? env.authenticatedContext(uid, { email: `${uid}@aau.edu.et`, ...claims })
+    : env.unauthenticatedContext();
   return ref(context.storage(bucket), objectPath);
 }
 
@@ -58,4 +60,30 @@ test('objects cannot be overwritten or listed; only owner can delete', async () 
   await assertFails(listAll(object('owner', 'item-photos/owner')));
   await assertFails(deleteObject(object('other')));
   await assertSucceeds(deleteObject(object('owner')));
+});
+
+test('an unverified university account cannot upload, read or delete', async () => {
+  await assertSucceeds(uploadBytes(object('owner'), jpeg, metadata));
+
+  for (const claims of [{}, { email_verified: false }, { email_verified: 'true' }]) {
+    const newPath = `item-photos/owner/${randomBytes(16).toString('hex')}`;
+    await assertFails(uploadBytes(object('owner', newPath, claims), jpeg, metadata));
+    await assertFails(getBytes(object('seeker', path, claims), 1024));
+    await assertFails(deleteObject(object('owner', path, claims)));
+  }
+});
+
+test('a non-university account cannot upload, read or delete even if verified', async () => {
+  await assertSucceeds(uploadBytes(object('owner'), jpeg, metadata));
+  const outsiderCtx = env.authenticatedContext('owner', {
+    email: 'owner@example.com',
+    email_verified: true,
+  });
+  const newPath = `item-photos/owner/${randomBytes(16).toString('hex')}`;
+  await assertFails(
+    uploadBytes(ref(outsiderCtx.storage(bucket), newPath), jpeg, metadata),
+  );
+  const outsider = ref(outsiderCtx.storage(bucket), path);
+  await assertFails(getBytes(outsider, 1024));
+  await assertFails(deleteObject(outsider));
 });

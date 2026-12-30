@@ -10,10 +10,15 @@ import 'package:campus_lost/features/feed/data/dto/item_dto.dart';
 import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
 
+String claimDocumentId(String itemId, String claimantId) =>
+    '${itemId}_$claimantId';
+
 class FirestoreClaimRepository implements ClaimRepository {
   FirestoreClaimRepository(this._firestore);
 
   final FirebaseFirestore _firestore;
+
+  static const _serverOnly = GetOptions(source: Source.server);
 
   CollectionReference<Map<String, dynamic>> get _claims =>
       _firestore.collection('claims');
@@ -41,7 +46,17 @@ class FirestoreClaimRepository implements ClaimRepository {
 
   @override
   Future<ClaimRequest> add(ClaimRequest claim) => guardFirestore(() async {
-    final ref = await _claims.add(ClaimDto.fromDomain(claim).toMap());
+    final mine = await _claims
+        .where('claimantId', isEqualTo: claim.claimantId)
+        .get(_serverOnly);
+    if (mine.docs.any((doc) => doc.data()['itemId'] == claim.itemId)) {
+      throw const ValidationException('You have already claimed this item.');
+    }
+
+    // One document per claimant and item. The security rules enforce this ID,
+    // so a second claim sent at the same time is rejected by the server.
+    final ref = _claims.doc(claimDocumentId(claim.itemId, claim.claimantId));
+    await ref.set(ClaimDto.fromDomain(claim).toMap());
     return claim.copyWith(id: ref.id);
   });
 
@@ -49,7 +64,7 @@ class FirestoreClaimRepository implements ClaimRepository {
   Future<ClaimRequest> updateStatus(String id, ClaimStatus status) =>
       guardFirestore(() async {
         final ref = _claims.doc(id);
-        final doc = await ref.get();
+        final doc = await ref.get(_serverOnly);
         if (!doc.exists) throw NotFoundException('Claim $id was not found.');
         final current = ClaimDto.fromDoc(doc).toDomain();
 
@@ -60,7 +75,7 @@ class FirestoreClaimRepository implements ClaimRepository {
   @override
   Future<ClaimRequest> approve(String claimId) => guardFirestore(() async {
     final claimRef = _claims.doc(claimId);
-    final claimDoc = await claimRef.get();
+    final claimDoc = await claimRef.get(_serverOnly);
     if (!claimDoc.exists) {
       throw NotFoundException('Claim $claimId was not found.');
     }
@@ -70,11 +85,16 @@ class FirestoreClaimRepository implements ClaimRepository {
     }
 
     final itemRef = _firestore.collection('items').doc(claim.itemId);
-    final itemDoc = await itemRef.get();
+    final itemDoc = await itemRef.get(_serverOnly);
     if (!itemDoc.exists) {
       throw NotFoundException('Item ${claim.itemId} was not found.');
     }
     final item = ItemDto.fromDoc(itemDoc).toDomain();
+    if (item.status == ItemStatus.open) {
+      throw const ValidationException(
+        'Confirm receipt of the item before approving.',
+      );
+    }
     if (!item.isClaimable) {
       throw const ValidationException(
         'This item is no longer available to claim.',
@@ -83,7 +103,7 @@ class FirestoreClaimRepository implements ClaimRepository {
 
     final itemClaims = await _claims
         .where('itemId', isEqualTo: claim.itemId)
-        .get();
+        .get(_serverOnly);
 
     final batch = _firestore.batch();
     for (final doc in itemClaims.docs) {
@@ -95,6 +115,9 @@ class FirestoreClaimRepository implements ClaimRepository {
     }
     batch.update(claimRef, {'status': ClaimStatus.approved.name});
     batch.update(itemRef, {'status': ItemStatus.claimed.name});
+    batch.set(_firestore.collection('approvals').doc(claim.itemId), {
+      'claimId': claimId,
+    });
     await batch.commit();
 
     return claim.copyWith(status: ClaimStatus.approved);

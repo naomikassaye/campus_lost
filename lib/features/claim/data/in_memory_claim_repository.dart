@@ -1,7 +1,7 @@
+import 'package:campus_lost/core/errors/app_exception.dart';
 import 'package:campus_lost/features/claim/domain/claim_repository.dart';
 import 'package:campus_lost/features/claim/domain/claim_request.dart';
 import 'package:campus_lost/features/claim/domain/claim_status.dart';
-import 'package:campus_lost/features/feed/domain/item_report.dart';
 import 'package:campus_lost/features/feed/domain/item_repository.dart';
 import 'package:campus_lost/features/feed/domain/item_status.dart';
 
@@ -25,6 +25,12 @@ class InMemoryClaimRepository implements ClaimRepository {
 
   @override
   Future<ClaimRequest> add(ClaimRequest claim) async {
+    final duplicate = _claims.any(
+      (c) => c.itemId == claim.itemId && c.claimantId == claim.claimantId,
+    );
+    if (duplicate) {
+      throw const ValidationException('You have already claimed this item.');
+    }
     final saved = claim.copyWith(id: 'claim-${_nextId++}');
     _claims.insert(0, saved);
     return saved;
@@ -52,8 +58,8 @@ class InMemoryClaimRepository implements ClaimRepository {
     if (_itemRepository != null) {
       final item = await _itemRepository.getById(target.itemId);
       if (item == null) throw StateError('Item ${target.itemId} not found');
-      if (!item.isClaimable) {
-        throw StateError('Item ${target.itemId} is not claimable');
+      if (item.status != ItemStatus.held) {
+        throw StateError('Item ${target.itemId} has not been received');
       }
       await _itemRepository.updateStatus(target.itemId, ItemStatus.claimed);
     }

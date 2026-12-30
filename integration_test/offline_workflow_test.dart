@@ -28,6 +28,7 @@ import 'package:campus_lost/features/report_item/data/services/image_picker_serv
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
 import 'package:campus_lost/features/report_item/data/local/pending_submission_store.dart';
+import 'support/harness.dart' show verifyThroughEmailLink;
 
 Future<void> _deleteEmulatorDocument(String collection, String id) async {
   if (appFlavor != 'development' ||
@@ -193,6 +194,18 @@ Future<void> _register(WidgetTester tester, String email) async {
     () => _container(tester).read(currentUserProvider) != null,
     'authenticated user',
   );
+  final user = _container(tester).read(currentUserProvider);
+  if (user != null && !user.isEmailVerified) {
+    await verifyThroughEmailLink(email);
+    await _tap(tester, find.text('I have verified my email'));
+    await _waitUntil(
+      tester,
+      () =>
+          _container(tester).read(currentUserProvider)?.isEmailVerified ==
+          true,
+      'verified user',
+    );
+  }
 }
 
 void main() {

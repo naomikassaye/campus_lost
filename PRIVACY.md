@@ -23,7 +23,7 @@ been verified locally. Production deployment remains pending.
 | Data collected or processed | Purpose | Storage and sharing | Optional? | Encrypted in transit? | User deletion available? |
 |---|---|---|---|---|---|
 | Full name | Identify users and claimants | Firestore user profile; claimant name in claim documents | No | Yes, in production | Not yet |
-| Email address | Registration and authentication | Firebase Authentication and Firestore user profile | No | Yes, in production | Not yet |
+| Email address | Registration, authentication and email verification | Firebase Authentication and Firestore user profile | No | Yes, in production | Not yet |
 | Password | Authentication | Processed by Firebase Authentication; not stored in Firestore | No | Yes, in production | Not through the app |
 | User UID and role | Ownership and authorization | Firebase Authentication UID and Firestore profile | No | Yes, in production | Not yet |
 | Item title, description, category and status | Lost and found reporting | Firestore and local Drift item cache | No for reporting | Yes, in production | Not yet |
@@ -77,6 +77,17 @@ Rules implementation: `firestore.rules`
 
 Test implementation:
 `tool/firestore_rules_tests/firestore.rules.test.mjs`
+
+### Email verification
+
+Firebase Authentication sends a verification email to the university
+address at registration and when the user taps Resend. Firestore and
+Storage access requires a verified `@aau.edu.et` address. The app keeps no
+copy of verification links. A signed-in account outside the domain is
+signed out at sign-in or session restore and the app's item cache is cleared.
+This does not erase data that the Firebase SDK keeps on the device. Before verification, the account and the
+entered display name are stored in Firebase Authentication, and no
+Firestore profile is created.
 
 ## 4. Third-party services
 

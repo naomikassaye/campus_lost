@@ -28,6 +28,12 @@ const _custodian = AuthUser(
 
 class _FakeAuthRepository implements AuthRepository {
   @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<AuthUser?> reloadUser() async => null;
+
+  @override
   Stream<AuthUser?> authStateChanges() => Stream<AuthUser?>.value(null);
 
   @override

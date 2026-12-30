@@ -24,6 +24,12 @@ final double _logicalWidth = const int.fromEnvironment(
 
 class _SignedOutAuthRepository implements AuthRepository {
   @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<AuthUser?> reloadUser() async => null;
+
+  @override
   Stream<AuthUser?> authStateChanges() => Stream.value(null);
 
   @override

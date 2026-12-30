@@ -2,12 +2,21 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    // The same university restriction as firestore.rules.
+    function isUniversityUser() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('.*@aau[.]edu[.]et')
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true;
+    }
+
     match /item-photos/{uid}/{photoId} {
 
-      allow get: if request.auth != null;
+      allow get: if isUniversityUser();
       allow list: if false;
 
-      allow create: if request.auth != null
+      allow create: if isUniversityUser()
         && request.auth.uid == uid
         && resource == null
         && photoId.matches('[a-f0-9]{32}')
@@ -17,7 +26,7 @@ service firebase.storage {
 
       allow update: if false;
 
-      allow delete: if request.auth != null
+      allow delete: if isUniversityUser()
         && request.auth.uid == uid;
     }
   }

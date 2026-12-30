@@ -37,7 +37,7 @@ let env;
 function profile(uid, role = 'student', overrides = {}) {
   return {
     fullName: uid,
-    email: `${uid}@example.com`,
+    email: `${uid}@aau.edu.et`,
     role,
     createdAt,
     ...overrides,
@@ -81,10 +81,26 @@ function claim(overrides = {}) {
 // Authentication contexts
 // --------------------------------------------------
 
-function signedIn(uid) {
+function signedIn(uid, claims = uid === 'custodian' ? { custodian: true } : {}) {
   return env.authenticatedContext(uid, {
-    email: `${uid}@example.com`,
+    email: `${uid}@aau.edu.et`,
+    email_verified: true,
+    ...claims,
   }).firestore();
+}
+
+// A new claim uses the only document ID that the rules accept.
+function newClaim(db, data = claim()) {
+  return setDoc(doc(db, 'claims', `${data.itemId}_${data.claimantId}`), data);
+}
+
+// The same three writes the app commits when a custodian approves.
+function approval(db, claimId = 'claim-alice', itemId = 'item-held') {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'claims', claimId), { status: 'approved' });
+  batch.update(doc(db, 'items', itemId), { status: 'claimed' });
+  batch.set(doc(db, 'approvals', itemId), { claimId });
+  return batch.commit();
 }
 
 function signedOut() {
@@ -132,38 +148,44 @@ beforeEach(async () => {
 
       setDoc(doc(db, 'users', 'bob'), profile('bob')),
 
+      setDoc(doc(db, 'users', 'finder'), profile('finder')),
+
       setDoc(
         doc(db, 'users', 'custodian'),
         profile('custodian', 'custodian'),
       ),
 
-      setDoc(doc(db, 'items', 'item-open'), item()),
+      setDoc(doc(db, 'items', 'item-open'), item({ reporterId: 'finder' })),
 
       setDoc(
         doc(db, 'items', 'item-held'),
-        item({ status: 'held' }),
+        item({ status: 'held', reporterId: 'finder' }),
       ),
 
       setDoc(
         doc(db, 'items', 'item-lost'),
-        item({ type: 'lost', handoverPoint: null }),
+        item({ type: 'lost', handoverPoint: null, reporterId: 'finder' }),
       ),
 
       setDoc(
         doc(db, 'items', 'item-claimed'),
-        item({ status: 'claimed' }),
+        item({ status: 'claimed', reporterId: 'finder' }),
       ),
 
       setDoc(
         doc(db, 'items', 'item-returned'),
-        item({ status: 'returned' }),
+        item({ status: 'returned', reporterId: 'finder' }),
       ),
 
-      setDoc(doc(db, 'claims', 'claim-alice'), claim()),
+      setDoc(
+        doc(db, 'claims', 'claim-alice'),
+        claim({ itemId: 'item-held' }),
+      ),
 
       setDoc(
         doc(db, 'claims', 'claim-bob'),
         claim({
+          itemId: 'item-held',
           claimantId: 'bob',
           claimantName: 'bob',
         }),
@@ -251,7 +273,7 @@ test('USER: mismatched registration email is denied', async () => {
     setDoc(
       doc(db, 'users', 'new-student'),
       profile('new-student', 'student', {
-        email: 'someone-else@example.com',
+        email: 'someone-else@aau.edu.et',
       }),
     ),
   );
@@ -565,23 +587,35 @@ test('ITEM: student status update is denied', async () => {
   );
 });
 
-test('ITEM: custodian can mark available item claimed', async () => {
+test('ITEM: an open item cannot skip receipt', async () => {
   const db = signedIn('custodian');
 
-  await assertSucceeds(
-    updateDoc(doc(db, 'items', 'item-open'), {
-      status: 'claimed',
-    }),
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), { status: 'claimed' }),
   );
 });
 
-test('ITEM: custodian can mark held item claimed', async () => {
+test('ITEM: custodian confirms receipt of an open item', async () => {
   const db = signedIn('custodian');
 
   await assertSucceeds(
-    updateDoc(doc(db, 'items', 'item-held'), {
-      status: 'claimed',
-    }),
+    updateDoc(doc(db, 'items', 'item-open'), { status: 'held' }),
+  );
+});
+
+test('ITEM: student cannot confirm receipt', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), { status: 'held' }),
+  );
+});
+
+test('ITEM: a held item cannot be claimed without an approval', async () => {
+  const db = signedIn('custodian');
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-held'), { status: 'claimed' }),
   );
 });
 
@@ -609,7 +643,7 @@ test('ITEM: custodian cannot change report ownership', async () => {
   const db = signedIn('custodian');
 
   await assertFails(
-    updateDoc(doc(db, 'items', 'item-open'), {
+    updateDoc(doc(db, 'items', 'item-held'), {
       status: 'claimed',
       reporterId: 'custodian',
     }),
@@ -632,7 +666,7 @@ test('CLAIM: student creates valid pending claim', async () => {
   const db = signedIn('alice');
 
   await assertSucceeds(
-    setDoc(doc(db, 'claims', 'new-claim'), claim()),
+    newClaim(db, claim()),
   );
 });
 
@@ -693,13 +727,10 @@ test('CLAIM: forged claimant ID is denied', async () => {
   const db = signedIn('alice');
 
   await assertFails(
-    setDoc(
-      doc(db, 'claims', 'new-claim'),
-      claim({
+    newClaim(db, claim({
         claimantId: 'bob',
         claimantName: 'bob',
-      }),
-    ),
+      })),
   );
 });
 
@@ -707,10 +738,7 @@ test('CLAIM: forged claimant name is denied', async () => {
   const db = signedIn('alice');
 
   await assertFails(
-    setDoc(
-      doc(db, 'claims', 'new-claim'),
-      claim({ claimantName: 'bob' }),
-    ),
+    newClaim(db, claim({ claimantName: 'bob' })),
   );
 });
 
@@ -718,10 +746,7 @@ test('CLAIM: creating an approved claim is denied', async () => {
   const db = signedIn('alice');
 
   await assertFails(
-    setDoc(
-      doc(db, 'claims', 'new-claim'),
-      claim({ status: 'approved' }),
-    ),
+    newClaim(db, claim({ status: 'approved' })),
   );
 });
 
@@ -729,10 +754,7 @@ test('CLAIM: nonexistent item is denied', async () => {
   const db = signedIn('alice');
 
   await assertFails(
-    setDoc(
-      doc(db, 'claims', 'new-claim'),
-      claim({ itemId: 'missing-item' }),
-    ),
+    newClaim(db, claim({ itemId: 'missing-item' })),
   );
 });
 
@@ -740,10 +762,7 @@ test('CLAIM: lost item cannot be claimed', async () => {
   const db = signedIn('alice');
 
   await assertFails(
-    setDoc(
-      doc(db, 'claims', 'new-claim'),
-      claim({ itemId: 'item-lost' }),
-    ),
+    newClaim(db, claim({ itemId: 'item-lost' })),
   );
 });
 
@@ -751,10 +770,7 @@ test('CLAIM: returned item cannot be claimed', async () => {
   const db = signedIn('alice');
 
   await assertFails(
-    setDoc(
-      doc(db, 'claims', 'new-claim'),
-      claim({ itemId: 'item-returned' }),
-    ),
+    newClaim(db, claim({ itemId: 'item-returned' })),
   );
 });
 
@@ -768,13 +784,35 @@ test('CLAIM: student cannot approve own claim', async () => {
   );
 });
 
-test('CLAIM: custodian can approve pending claim', async () => {
+test('CLAIM: custodian approves and claims the item together', async () => {
+  await assertSucceeds(approval(signedIn('custodian')));
+});
+
+test('CLAIM: approval without claiming the item is denied', async () => {
   const db = signedIn('custodian');
 
-  await assertSucceeds(
-    updateDoc(doc(db, 'claims', 'claim-alice'), {
-      status: 'approved',
-    }),
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-alice'), { status: 'approved' }),
+  );
+});
+
+test('CLAIM: approval before receipt is denied', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'items', 'item-held'), {
+      status: 'open',
+    });
+  });
+
+  await assertFails(approval(signedIn('custodian')));
+});
+
+test('CLAIM: a second approval for the same item is denied', async () => {
+  const db = signedIn('custodian');
+
+  await assertSucceeds(approval(db));
+
+  await assertFails(
+    updateDoc(doc(db, 'claims', 'claim-bob'), { status: 'approved' }),
   );
 });
 
@@ -809,54 +847,26 @@ test('CLAIM: custodian cannot change claimant identity', async () => {
 
   await assertFails(
     updateDoc(doc(db, 'claims', 'claim-alice'), {
-      status: 'approved',
+      status: 'rejected',
       claimantId: 'bob',
     }),
   );
 });
 
-test('CLAIM FLOW: custodian completes approval and return workflow', async () => {
+test('CLAIM FLOW: receipt, approval and return', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'items', 'item-held'), {
+      status: 'open',
+    });
+  });
   const db = signedIn('custodian');
+  const itemRef = doc(db, 'items', 'item-held');
 
-  await assertSucceeds(
-    updateDoc(doc(db, 'claims', 'claim-bob'), {
-      status: 'rejected',
-    }),
-  );
+  await assertSucceeds(updateDoc(itemRef, { status: 'held' }));
+  await assertSucceeds(approval(db));
+  await assertSucceeds(updateDoc(itemRef, { status: 'returned' }));
 
-  await assertSucceeds(
-    updateDoc(doc(db, 'claims', 'claim-alice'), {
-      status: 'approved',
-    }),
-  );
-
-  await assertSucceeds(
-    updateDoc(doc(db, 'items', 'item-open'), {
-      status: 'claimed',
-    }),
-  );
-
-  const approved = await getDocFromServer(
-    doc(db, 'claims', 'claim-alice'),
-  );
-
-  const claimed = await getDocFromServer(
-    doc(db, 'items', 'item-open'),
-  );
-
-  assert.equal(approved.data().status, 'approved');
-  assert.equal(claimed.data().status, 'claimed');
-
-  await assertSucceeds(
-    updateDoc(doc(db, 'items', 'item-open'), {
-      status: 'returned',
-    }),
-  );
-
-  const returned = await getDocFromServer(
-    doc(db, 'items', 'item-open'),
-  );
-
+  const returned = await getDocFromServer(itemRef);
   assert.equal(returned.data().status, 'returned');
 });
 
@@ -933,10 +943,7 @@ test('CLAIM: extra document field is denied', async () => {
   const db = signedIn('alice');
 
   await assertFails(
-    setDoc(
-      doc(db, 'claims', 'new-claim'),
-      claim({ unexpectedField: 'not allowed' }),
-    ),
+    newClaim(db, claim({ unexpectedField: 'not allowed' })),
   );
 });
 
@@ -960,18 +967,9 @@ test('CLAIM: student cannot delete own claim', async () => {
 
 test('CLAIM: approval after item is claimed is denied', async () => {
   const db = signedIn('custodian');
+  await assertSucceeds(approval(db));
 
-  await assertSucceeds(
-    updateDoc(doc(db, 'items', 'item-open'), {
-      status: 'claimed',
-    }),
-  );
-
-  await assertFails(
-    updateDoc(doc(db, 'claims', 'claim-alice'), {
-      status: 'approved',
-    }),
-  );
+  await assertFails(approval(db, 'claim-bob'));
 });
 
 test('SECURITY: unauthenticated item update is denied', async () => {
@@ -1020,9 +1018,11 @@ test('REVIEW: atomic claim approval succeeds', async () => {
   batch.update(doc(db, 'claims', 'claim-bob'), {
     status: 'rejected',
   });
-  batch.update(doc(db, 'items', 'item-open'), {
+  batch.update(doc(db, 'items', 'item-held'), {
     status: 'claimed',
   });
+
+  batch.set(doc(db, 'approvals', 'item-held'), { claimId: 'claim-alice' });
 
   await assertSucceeds(batch.commit());
 
@@ -1033,7 +1033,7 @@ test('REVIEW: atomic claim approval succeeds', async () => {
     doc(db, 'claims', 'claim-bob'),
   );
   const item = await getDocFromServer(
-    doc(db, 'items', 'item-open'),
+    doc(db, 'items', 'item-held'),
   );
 
   assert.equal(first.data().status, 'approved');
@@ -1051,9 +1051,11 @@ test('REVIEW: failed approval leaves all records unchanged', async () => {
   batch.update(doc(db, 'claims', 'claim-bob'), {
     status: 'rejected',
   });
-  batch.update(doc(db, 'items', 'item-open'), {
+  batch.update(doc(db, 'items', 'item-held'), {
     status: 'returned',
   });
+
+  batch.set(doc(db, 'approvals', 'item-held'), { claimId: 'claim-alice' });
 
   await assertFails(batch.commit());
 
@@ -1064,12 +1066,12 @@ test('REVIEW: failed approval leaves all records unchanged', async () => {
     doc(db, 'claims', 'claim-bob'),
   );
   const item = await getDocFromServer(
-    doc(db, 'items', 'item-open'),
+    doc(db, 'items', 'item-held'),
   );
 
   assert.equal(first.data().status, 'pending');
   assert.equal(second.data().status, 'pending');
-  assert.equal(item.data().status, 'open');
+  assert.equal(item.data().status, 'held');
 });
 
 // --------------------------------------------------
@@ -1133,8 +1135,185 @@ test('CONFIG: listing the collection is denied', async () => {
     getDocsFromServer(collection(signedIn('custodian'), 'config')),
   );
 });
+// --------------------------------------------------
+// Custom claim, university account and duplicate guards
+// --------------------------------------------------
 
-// Linked found reports. item-lost belongs to alice.
+test('ROLE: a custodian profile role without the claim grants nothing', async () => {
+  // The seeded custodian profile says custodian, but the token has no claim.
+  const db = signedIn('custodian', {});
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), { status: 'held' }),
+  );
+  await assertFails(getDocFromServer(doc(db, 'claims', 'claim-alice')));
+});
+
+test('ROLE: the claim must be the boolean true', async () => {
+  const db = signedIn('custodian', { custodian: 'true' });
+
+  await assertFails(
+    updateDoc(doc(db, 'items', 'item-open'), { status: 'held' }),
+  );
+});
+
+test('ACCOUNT: a verified university account can read items', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(getDocFromServer(doc(db, 'items', 'item-open')));
+});
+
+test('ACCOUNT: an unverified university account is denied', async () => {
+  for (const claims of [{}, { email_verified: false }, { email_verified: 'true' }]) {
+    const db = env
+      .authenticatedContext('unverified', {
+        email: 'unverified@aau.edu.et',
+        ...claims,
+      })
+      .firestore();
+
+    await assertFails(getDocFromServer(doc(db, 'items', 'item-open')));
+    await assertFails(
+      setDoc(doc(db, 'users', 'unverified'), profile('unverified')),
+    );
+    await assertFails(
+      setDoc(
+        doc(db, 'items', 'unverified-item'),
+        item({ reporterId: 'unverified' }),
+      ),
+    );
+    await assertFails(
+      newClaim(
+        db,
+        claim({ claimantId: 'unverified', claimantName: 'unverified' }),
+      ),
+    );
+  }
+});
+
+test('ACCOUNT: a non-university account cannot read items even if verified', async () => {
+  const db = env
+    .authenticatedContext('outsider', {
+      email: 'outsider@example.com',
+      email_verified: true,
+    })
+    .firestore();
+
+  await assertFails(getDocFromServer(doc(db, 'items', 'item-open')));
+  await assertFails(
+    setDoc(
+      doc(db, 'users', 'outsider'),
+      profile('outsider', 'student', { email: 'outsider@example.com' }),
+    ),
+  );
+});
+
+test('CLAIM: a random document ID is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(setDoc(doc(db, 'claims', 'random-id'), claim()));
+});
+
+test('CLAIM: a second claim for the same item is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(newClaim(db));
+  await assertFails(newClaim(db, claim({ message: 'Trying again.' })));
+});
+
+test('CLAIM: the reporter cannot claim their own report', async () => {
+  const db = signedIn('finder');
+
+  await assertFails(
+    newClaim(db, claim({ claimantId: 'finder', claimantName: 'finder' })),
+  );
+});
+
+// --------------------------------------------------
+// One winning claim per item
+// --------------------------------------------------
+
+// Reads with rules disabled, so the check sees the real stored state.
+async function assertNothingChanged() {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const read = (name, id) => getDocFromServer(doc(db, name, id));
+
+    assert.equal((await read('items', 'item-held')).data().status, 'held');
+    assert.equal((await read('claims', 'claim-alice')).data().status, 'pending');
+    assert.equal((await read('claims', 'claim-bob')).data().status, 'pending');
+    assert.equal((await read('approvals', 'item-held')).exists(), false);
+  });
+}
+
+// Builds a batch from any mix of the three approval writes.
+function commit(db, { item: claimItem, claims = [], winner }) {
+  const batch = writeBatch(db);
+  if (claimItem) {
+    batch.update(doc(db, 'items', 'item-held'), { status: 'claimed' });
+  }
+  for (const id of claims) {
+    batch.update(doc(db, 'claims', id), { status: 'approved' });
+  }
+  if (winner) {
+    batch.set(doc(db, 'approvals', 'item-held'), { claimId: winner });
+  }
+  return batch.commit();
+}
+
+for (const [name, writes] of [
+  ['claiming an item with no approved claim', { item: true }],
+  ['a winner record without approving the claim', { item: true, winner: 'claim-alice' }],
+  ['approving without the winner record', { item: true, claims: ['claim-alice'] }],
+  ['approving without claiming the item', { claims: ['claim-alice'], winner: 'claim-alice' }],
+  ['approving two claims in one batch', { item: true, claims: ['claim-alice', 'claim-bob'], winner: 'claim-alice' }],
+  ['a winner that is not the approved claim', { item: true, claims: ['claim-alice'], winner: 'claim-bob' }],
+]) {
+  test(`APPROVAL: ${name} is denied and changes nothing`, async () => {
+    await assertFails(commit(signedIn('custodian'), writes));
+    await assertNothingChanged();
+  });
+}
+
+test('APPROVAL: the winner record cannot be replaced', async () => {
+  const db = signedIn('custodian');
+  await assertSucceeds(approval(db));
+
+  await assertFails(
+    setDoc(doc(db, 'approvals', 'item-held'), { claimId: 'claim-bob' }),
+  );
+  await assertFails(deleteDoc(doc(db, 'approvals', 'item-held')));
+});
+
+test('APPROVAL: students cannot read or write the winner record', async () => {
+  await assertSucceeds(approval(signedIn('custodian')));
+  const db = signedIn('alice');
+
+  await assertFails(getDocFromServer(doc(db, 'approvals', 'item-held')));
+  await assertFails(
+    setDoc(doc(db, 'approvals', 'item-open'), { claimId: 'claim-alice' }),
+  );
+});
+
+test('APPROVAL: a pending claim for another item cannot win', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(
+      doc(context.firestore(), 'claims', 'claim-elsewhere'),
+      claim({ itemId: 'item-open' }),
+    );
+  });
+
+  await assertFails(
+    commit(signedIn('custodian'), {
+      item: true,
+      claims: ['claim-elsewhere'],
+      winner: 'claim-elsewhere',
+    }),
+  );
+  await assertNothingChanged();
+});
+
+// Linked found reports. item-lost belongs to finder.
 function linked(uid, matchedItemId, overrides = {}) {
   return item({ reporterId: uid, matchedItemId, ...overrides });
 }
@@ -1173,7 +1352,7 @@ test('MATCH: closed lost target is denied', async () => {
 });
 
 test('MATCH: linking your own lost item is denied', async () => {
-  await assertFails(createReport('alice', linked('alice', 'item-lost')));
+  await assertFails(createReport('finder', linked('finder', 'item-lost')));
 });
 
 test('MATCH: a lost report cannot carry a link', async () => {
@@ -1187,12 +1366,17 @@ test('MATCH: a path or non-text link is denied', async () => {
   await assertFails(createReport('bob', linked('bob', 7)));
 });
 
-test('MATCH: custodian moves a linked report to claimed and returned', async () => {
+test('MATCH: a linked report goes through receipt, approval and return', async () => {
   await assertSucceeds(createReport('bob', linked('bob', 'item-lost')));
   await closeLostItem();
-  const ref = doc(signedIn('custodian'), 'items', 'new-report');
+  await assertSucceeds(
+    newClaim(signedIn('alice'), claim({ itemId: 'new-report' })),
+  );
+  const db = signedIn('custodian');
+  const ref = doc(db, 'items', 'new-report');
 
-  await assertSucceeds(updateDoc(ref, { status: 'claimed' }));
+  await assertSucceeds(updateDoc(ref, { status: 'held' }));
+  await assertSucceeds(approval(db, 'new-report_alice', 'new-report'));
   await assertSucceeds(updateDoc(ref, { status: 'returned' }));
 });
 
