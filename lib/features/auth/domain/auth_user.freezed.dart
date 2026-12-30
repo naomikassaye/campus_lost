@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AuthUser {
 
- String get id; String get fullName; String get email; bool get isCustodian;
+ String get id; String get fullName; String get email; bool get isCustodian; bool get isEmailVerified;
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AuthUserCopyWith<AuthUser> get copyWith => _$AuthUserCopyWithImpl<AuthUser>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as AuthUser;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.isCustodian, _this.isCustodian) || other.isCustodian == _this.isCustodian));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.isCustodian, _this.isCustodian) || other.isCustodian == _this.isCustodian)&&(identical(other.isEmailVerified, _this.isEmailVerified) || other.isEmailVerified == _this.isEmailVerified));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AuthUser;
-  return Object.hash(runtimeType,_this.id,_this.fullName,_this.email,_this.isCustodian);
+  return Object.hash(runtimeType,_this.id,_this.fullName,_this.email,_this.isCustodian,_this.isEmailVerified);
 }
 
 @override
 String toString() {
   final _this = this as AuthUser;
-  return 'AuthUser(id: ${_this.id}, fullName: ${_this.fullName}, email: ${_this.email}, isCustodian: ${_this.isCustodian})';
+  return 'AuthUser(id: ${_this.id}, fullName: ${_this.fullName}, email: ${_this.email}, isCustodian: ${_this.isCustodian}, isEmailVerified: ${_this.isEmailVerified})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AuthUserCopyWith<$Res>  {
   factory $AuthUserCopyWith(AuthUser value, $Res Function(AuthUser) _then) = _$AuthUserCopyWithImpl;
 @useResult
 $Res call({
- String id, String fullName, String email, bool isCustodian
+ String id, String fullName, String email, bool isCustodian, bool isEmailVerified
 });
 
 
@@ -68,12 +68,13 @@ class _$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? email = null,Object? isCustodian = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? email = null,Object? isCustodian = null,Object? isEmailVerified = null,}) {
   return _then(AuthUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,isCustodian: null == isCustodian ? _self.isCustodian : isCustodian // ignore: cast_nullable_to_non_nullable
+as bool,isEmailVerified: null == isEmailVerified ? _self.isEmailVerified : isEmailVerified // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -159,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String email,  bool isCustodian)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String email,  bool isCustodian,  bool isEmailVerified)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.fullName,_that.email,_that.isCustodian);case _:
+return $default(_that.id,_that.fullName,_that.email,_that.isCustodian,_that.isEmailVerified);case _:
   return orElse();
 
 }
@@ -180,10 +181,10 @@ return $default(_that.id,_that.fullName,_that.email,_that.isCustodian);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String email,  bool isCustodian)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String email,  bool isCustodian,  bool isEmailVerified)  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser():
-return $default(_that.id,_that.fullName,_that.email,_that.isCustodian);case _:
+return $default(_that.id,_that.fullName,_that.email,_that.isCustodian,_that.isEmailVerified);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +201,10 @@ return $default(_that.id,_that.fullName,_that.email,_that.isCustodian);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String email,  bool isCustodian)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String email,  bool isCustodian,  bool isEmailVerified)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.fullName,_that.email,_that.isCustodian);case _:
+return $default(_that.id,_that.fullName,_that.email,_that.isCustodian,_that.isEmailVerified);case _:
   return null;
 
 }
@@ -215,13 +216,14 @@ return $default(_that.id,_that.fullName,_that.email,_that.isCustodian);case _:
 
 
 class _AuthUser implements AuthUser {
-  const _AuthUser({required this.id, required this.fullName, required this.email, this.isCustodian = false});
+  const _AuthUser({required this.id, required this.fullName, required this.email, this.isCustodian = false, this.isEmailVerified = true});
   
 
 @override final  String id;
 @override final  String fullName;
 @override final  String email;
 @override@JsonKey() final  bool isCustodian;
+@override@JsonKey() final  bool isEmailVerified;
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
@@ -233,18 +235,18 @@ _$AuthUserCopyWith<_AuthUser> get copyWith => __$AuthUserCopyWithImpl<_AuthUser>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.isCustodian, isCustodian) || other.isCustodian == isCustodian));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.isCustodian, isCustodian) || other.isCustodian == isCustodian)&&(identical(other.isEmailVerified, isEmailVerified) || other.isEmailVerified == isEmailVerified));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,fullName,email,isCustodian);
+    return Object.hash(runtimeType,id,fullName,email,isCustodian,isEmailVerified);
 }
 
 @override
 String toString() {
-    return 'AuthUser(id: $id, fullName: $fullName, email: $email, isCustodian: $isCustodian)';
+    return 'AuthUser(id: $id, fullName: $fullName, email: $email, isCustodian: $isCustodian, isEmailVerified: $isEmailVerified)';
 }
 
 
@@ -255,7 +257,7 @@ abstract mixin class _$AuthUserCopyWith<$Res> implements $AuthUserCopyWith<$Res>
   factory _$AuthUserCopyWith(_AuthUser value, $Res Function(_AuthUser) _then) = __$AuthUserCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String fullName, String email, bool isCustodian
+ String id, String fullName, String email, bool isCustodian, bool isEmailVerified
 });
 
 
@@ -272,12 +274,13 @@ class __$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? email = null,Object? isCustodian = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? email = null,Object? isCustodian = null,Object? isEmailVerified = null,}) {
   return _then(_AuthUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,isCustodian: null == isCustodian ? _self.isCustodian : isCustodian // ignore: cast_nullable_to_non_nullable
+as bool,isEmailVerified: null == isEmailVerified ? _self.isEmailVerified : isEmailVerified // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

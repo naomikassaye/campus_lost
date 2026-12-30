@@ -17,6 +17,9 @@ AuthException authExceptionFromFirebase(FirebaseAuthException e) {
     'user-not-found' => 'Incorrect email or password.',
     'email-already-in-use' => 'An account with this email already exists.',
     'weak-password' => 'Please choose a stronger password.',
+    'too-many-requests' =>
+      'Too many requests. Please wait a moment and try again.',
+    'user-token-expired' => 'Your session expired. Please sign in again.',
     'network-request-failed' => _noConnection,
     _ => 'Authentication failed. Please try again.',
   });
@@ -56,15 +59,25 @@ class FirebaseAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    final trimmedName = fullName.trim();
     final creation = _createAccount(
-      fullName.trim(),
+      trimmedName,
       email.trim().toLowerCase(),
       password,
     );
     _accountCreation = creation;
 
     try {
-      return await _signedInUser(await creation);
+      final user = await creation;
+      if (!user.emailVerified) {
+        return AuthUser(
+          id: user.uid,
+          fullName: trimmedName.isNotEmpty ? trimmedName : (user.email ?? ''),
+          email: user.email ?? '',
+          isEmailVerified: false,
+        );
+      }
+      return await _signedInUser(user);
     } on FirebaseAuthException catch (e) {
       throw authExceptionFromFirebase(e);
     } on FirebaseException {
@@ -86,7 +99,19 @@ class FirebaseAuthRepository implements AuthRepository {
     );
     final user = credential.user!;
 
-    await _users.doc(user.uid).set(_newProfile(fullName, email));
+    if (fullName.isNotEmpty) {
+      try {
+        await user.updateDisplayName(fullName);
+      } on FirebaseAuthException catch (_) {}
+    }
+
+    if (!user.emailVerified) {
+      try {
+        await user.sendEmailVerification();
+      } on FirebaseAuthException catch (_) {}
+    } else {
+      await _users.doc(user.uid).set(_newProfile(fullName, email));
+    }
 
     return user;
   }
@@ -97,6 +122,36 @@ class FirebaseAuthRepository implements AuthRepository {
     'role': 'student',
     'createdAt': Timestamp.now(),
   };
+
+  @override
+  Future<void> sendEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException('Please sign in first.');
+    }
+    try {
+      await user.sendEmailVerification();
+    } on FirebaseAuthException catch (e) {
+      throw authExceptionFromFirebase(e);
+    }
+  }
+
+  @override
+  Future<AuthUser?> reloadUser() async {
+    final user = _auth.currentUser;
+    if (user == null) return null;
+    try {
+      await user.reload();
+      final refreshed = _auth.currentUser;
+      if (refreshed == null) return null;
+      if (refreshed.emailVerified) {
+        await refreshed.getIdToken(true);
+      }
+      return await _signedInUser(refreshed);
+    } on FirebaseAuthException catch (e) {
+      throw authExceptionFromFirebase(e);
+    }
+  }
 
   @override
   Future<void> signOut() => _auth.signOut();
@@ -111,6 +166,19 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<AuthUser?> restoreSession() => authStateChanges().first;
 
   Future<AuthUser> _signedInUser(User user) async {
+    if (!user.emailVerified) {
+      final email = user.email ?? '';
+      final displayName = user.displayName?.trim();
+      return AuthUser(
+        id: user.uid,
+        fullName: (displayName != null && displayName.isNotEmpty)
+            ? displayName
+            : email,
+        email: email,
+        isEmailVerified: false,
+      );
+    }
+
     try {
       return await _loadProfile(user);
     } on AuthException {
@@ -143,10 +211,14 @@ class FirebaseAuthRepository implements AuthRepository {
       final snapshot = await document.get();
 
       if (!snapshot.exists) {
-        await document.set(_newProfile(email, email));
+        final displayName = user.displayName?.trim();
+        final fallbackName = (displayName != null && displayName.isNotEmpty)
+            ? displayName
+            : email;
+        await document.set(_newProfile(fallbackName, email));
         return AuthUser(
           id: user.uid,
-          fullName: email,
+          fullName: fallbackName,
           email: email,
           isCustodian: isCustodian,
         );

@@ -9,7 +9,8 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null
         && request.auth.token.email is string
-        && request.auth.token.email.matches('.*@aau[.]edu[.]et');
+        && request.auth.token.email.matches('.*@aau[.]edu[.]et')
+        && request.auth.token.get('email_verified', false) == true;
     }
 
     function isOwner(uid) {

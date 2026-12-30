@@ -38,7 +38,12 @@ final itemRepositoryProvider = Provider<ItemRepository>((ref) {
 class ItemsNotifier extends AsyncNotifier<List<ItemReport>> {
   @override
   Future<List<ItemReport>> build() {
-    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+    // An unverified account may not read items yet.
+    final userId = ref.watch(
+      currentUserProvider.select(
+        (user) => user != null && user.isEmailVerified ? user.id : null,
+      ),
+    );
     if (ref.watch(firebaseEnabledProvider) && userId == null) {
       return Future.value(const <ItemReport>[]);
     }

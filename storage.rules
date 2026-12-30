@@ -6,7 +6,9 @@ service firebase.storage {
     function isUniversityUser() {
       return request.auth != null
         && request.auth.token.email is string
-        && request.auth.token.email.matches('.*@aau[.]edu[.]et');
+        && request.auth.token.email.matches('.*@aau[.]edu[.]et')
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true;
     }
 
     match /item-photos/{uid}/{photoId} {

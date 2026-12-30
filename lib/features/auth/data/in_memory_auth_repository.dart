@@ -13,11 +13,14 @@ class _Account {
 /// In-memory authentication fake for development and testing.
 /// Plaintext mock passwords must never be used in production.
 class InMemoryAuthRepository implements AuthRepository {
-  InMemoryAuthRepository() {
+  InMemoryAuthRepository({this.verifyOnRegister = true}) {
     for (final account in _seed) {
       _accounts[account.user.email] = account;
     }
   }
+
+  final bool verifyOnRegister;
+  int verificationEmailsSent = 0;
 
   static const List<_Account> _seed = [
     _Account(
@@ -101,12 +104,35 @@ class InMemoryAuthRepository implements AuthRepository {
       id: 'user-${_nextId++}',
       fullName: fullName.trim(),
       email: key,
+      isEmailVerified: verifyOnRegister,
     );
 
     _accounts[key] = _Account(user, password);
     _setCurrent(user);
 
     return user;
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    if (_current == null) {
+      throw const AuthException('Please sign in first.');
+    }
+    verificationEmailsSent++;
+  }
+
+  @override
+  Future<AuthUser?> reloadUser() async => _current;
+
+  /// Marks an in-memory account as verified for tests.
+  void markVerified(String email) {
+    final key = _key(email);
+    final account = _accounts[key];
+    if (account == null) return;
+    final updated = account.user.copyWith(isEmailVerified: true);
+    _accounts[key] = _Account(updated, account.password);
+    // Like Firebase, no auth event: reloadUser picks the change up.
+    if (_current?.id == updated.id) _current = updated;
   }
 
   @override

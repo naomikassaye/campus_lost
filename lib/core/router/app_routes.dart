@@ -16,4 +16,5 @@ class AppRoutes {
   // Paths used when navigating to a specific item.
   static String itemDetails(String id) => '/items/$id';
   static String claimForm(String id) => '/items/$id/claim';
+  static const String verifyEmail = '/verify-email';
 }

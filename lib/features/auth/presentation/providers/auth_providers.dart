@@ -40,12 +40,14 @@ class AuthState {
     this.isLoading = false,
     this.isRestoring = false,
     this.error,
+    this.notice,
   });
 
   final AuthUser? user;
   final bool isLoading;
   final bool isRestoring;
   final String? error;
+  final String? notice;
 }
 
 class AuthController extends Notifier<AuthState> {
@@ -90,7 +92,13 @@ class AuthController extends Notifier<AuthState> {
       final user = await ref
           .read(authRepositoryProvider)
           .signIn(email: email, password: password);
-      state = AuthState(user: user);
+      state = AuthState(
+        user: user,
+        notice: user.isEmailVerified
+            ? null
+            : 'Verify ${user.email} to continue. Tap Resend verification email '
+                  'if you need a new link.',
+      );
       return true;
     } on AuthException catch (e) {
       state = AuthState(error: e.message);
@@ -113,7 +121,13 @@ class AuthController extends Notifier<AuthState> {
       final user = await ref
           .read(authRepositoryProvider)
           .register(fullName: fullName, email: email, password: password);
-      state = AuthState(user: user);
+      state = AuthState(
+        user: user,
+        notice: user.isEmailVerified
+            ? null
+            : 'Check ${user.email} for your verification link. If you do not '
+                  'see it, tap Resend verification email.',
+      );
       return true;
     } on AuthException catch (e) {
       state = AuthState(error: e.message);
@@ -121,6 +135,62 @@ class AuthController extends Notifier<AuthState> {
     } catch (_) {
       state = const AuthState(
         error: 'An unexpected error occurred. Please try again.',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> sendEmailVerification() async {
+    final current = state.user;
+    state = AuthState(user: current, isLoading: true);
+    try {
+      await ref.read(authRepositoryProvider).sendEmailVerification();
+      state = AuthState(
+        user: current,
+        notice:
+            'Verification email sent${current != null ? ' to ${current.email}' : ''}. '
+            'Open the link in your inbox, then tap I have verified my email.',
+      );
+      return true;
+    } on AuthException catch (e) {
+      state = AuthState(user: current, error: e.message);
+      return false;
+    } catch (_) {
+      state = AuthState(
+        user: current,
+        error: 'Could not send verification email. Please try again.',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> refreshEmailVerification() async {
+    final current = state.user;
+    state = AuthState(user: current, isLoading: true);
+    try {
+      final refreshed = await ref.read(authRepositoryProvider).reloadUser();
+      if (refreshed == null) {
+        state = const AuthState();
+        return false;
+      }
+      if (!refreshed.isEmailVerified) {
+        state = AuthState(
+          user: refreshed,
+          error:
+              'Your email is not verified yet. Open the link in your inbox, '
+              'then try again.',
+        );
+        return false;
+      }
+      state = AuthState(user: refreshed);
+      return true;
+    } on AuthException catch (e) {
+      state = AuthState(user: current, error: e.message);
+      return false;
+    } catch (_) {
+      state = AuthState(
+        user: current,
+        error: 'Could not check verification status. Please try again.',
       );
       return false;
     }

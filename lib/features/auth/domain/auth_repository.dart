@@ -18,6 +18,10 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  Future<void> sendEmailVerification();
+
+  Future<AuthUser?> reloadUser();
+
   Future<void> signOut();
 
   /// Emits the current user and subsequent authentication changes.
