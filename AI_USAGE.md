@@ -387,7 +387,7 @@ are available in Appendix A of MILESTONE.md.
 
 | Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
 | --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections and F-S3 contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections and F-S3 contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. Private release signing credentials and real user account passwords were not shared. | Naomi Kassaye Tuffa |
 | Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
 | Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
 | Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |

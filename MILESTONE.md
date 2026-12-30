@@ -97,7 +97,12 @@
 - Production Firestore security rules deployment.
 - Development and production Android build flavours.
 - Cloud image storage and upload.
-- Offline report creation and claim synchronization.
+- Offline report creation and claim synchronization were
+  outside the Milestone 2 implementation scope. Local
+  report draft creation, persistence and recovery were
+  subsequently implemented during the final milestone.
+  Automatic offline submission and remote synchronization
+  remain unsupported.
 - AI-based item matching.
 - Server-side duplicate-claim uniqueness has not been established;
   the claim form implements duplicate prevention.
@@ -135,7 +140,7 @@ and development on platforms without Firebase configuration.
 | Meron Mulugeta Mehari | Me1, Me2, Me3 | #15, #21, #24 |
 | Solyana Alemseged Zewdie | S1, S2 | #17, #20 |
 
-S### Final milestone contribution update — F-S3
+### Final milestone contribution update — F-S3
 
 F-S3 was originally assigned to Solyana Alemseged Zewdie
 in the final milestone plan.
@@ -303,7 +308,7 @@ The Milestone 1 tag remains unchanged at:
 | Campus location IDs and stored coordinates | Reports retain location text; supported campuses are resolved through approved public Nominatim object IDs. |
 | Claim proofText field | Claims store a claimant message in the implemented Firestore data model. |
 | General location lookup | Only three predefined public AAU campuses are supported to minimize external disclosure. |
-| Full offline synchronization | Read-through item caching and offline browsing are implemented; offline writes remain deferred. |
+| Full offline synchronization | Milestone 2 implemented read-through item caching and offline browsing. The final milestone added local report draft persistence and recovery. Restored drafts can be submitted manually after reconnecting; automatic offline submission and remote synchronization remain unsupported. |
 | Original team task allocation | Work packages were adjusted, including Naomi taking responsibility for S3. |
 
 AI-based item matching is not yet implemented.
@@ -469,8 +474,16 @@ submission by providing clearer offline feedback and an
 explicit retry path that preserves the entered report
 information.
 
-This addresses the current distinction between supported
-offline browsing and unsupported offline report submission.
+The subsequent final milestone implementation supports
+local report draft persistence and recovery.
+
+Users can enter and save report information while offline,
+restore saved drafts after application reinitialization
+and manually submit them when connectivity is restored.
+
+Automatic offline submission, background report
+synchronization and offline claim synchronization
+remain unsupported.
 
 ## 11. Final submission procedure
 
