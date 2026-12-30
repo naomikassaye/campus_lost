@@ -200,6 +200,7 @@ where drafting assistance was used.
 | Failure-path evidence | 2 | Reviewed existing regression tests and their assertions. | Naomi executed the targeted test suites and recorded the results. |
 | Android CI configuration | 3 | Suggested workflow configuration to execute both device tests and propagate failures. | Naomi updated the workflow and inspected the changes. |
 | Documentation | 3 | Assisted with drafting and revising verification evidence and limitations. | Naomi checked the documentation against actual implementation and test output. |
+| Emulator test-data cleanup | 3 | Assisted with drafting targeted cleanup logic, emulator access safeguards and cleanup error handling. | Naomi reviewed and applied the changes, corrected a syntax error and executed the updated Android integration test and static analysis. |
 
 ### Problems found and corrections
 
@@ -234,6 +235,20 @@ The test was corrected to unfocus the active text
 field using `FocusManager`, and the updated Android
 integration test subsequently passed.
 
+Further peer review identified that remote Firebase
+emulator resources were not removed after the test.
+
+Targeted cleanup was added for the synthetic test
+account, Firestore documents, uploaded photo and
+pending submission information.
+
+An extra closing brace introduced during the cleanup
+revision was identified and corrected.
+
+The revised integration test completed successfully,
+including the cleanup block, and static analysis
+reported no issues.
+
 No production application code changes were required.
 
 ### Human verification
@@ -248,6 +263,11 @@ No production application code changes were required.
 | Targeted regression tests | 21 passed |
 | Flutter static analysis | No issues found |
 | Git whitespace checks | Passed |
+| Emulator cleanup implementation revision | `7cd1a87` |
+| Cleanup-inclusive Android integration test | 1 passed (43 seconds) |
+| Firebase emulator command exit code | 0 |
+| Post-cleanup static analysis | No issues found |
+| Post-cleanup Git whitespace checks | Passed |
 
 The targeted regression tests cover failed submission,
 draft and form retention, photo-upload retry,
@@ -275,6 +295,11 @@ does not establish full Android process-death recovery.
 The complementary failure-path tests use fakes or
 in-memory dependencies. They are not a single
 end-to-end device failure-and-retry scenario.
+
+Targeted cleanup covers tracked resources and
+recoverable partial submissions. Independent
+post-cleanup inspection and recovery from every
+possible interruption were not verified.
 
 Updated CI verification and compatibility with the
 final integrated application remain pending.
@@ -386,8 +411,9 @@ are available in Appendix A of MILESTONE.md.
 
 Original Milestone 2 declaration date: 22 December 2026.
 
-Last updated: 29 December 2026 (F-S2 accessibility audit
-and Story 8 integration verification disclosures).
+Last updated: 30 December 2026 (F-S2 accessibility audit
+and Story 8 integration verification and peer-review
+corrections).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.

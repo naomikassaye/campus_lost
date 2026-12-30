@@ -388,6 +388,42 @@ recreated afterward.
 
 The test does not directly invoke `saveDraftNow()`.
 
+### Firebase emulator test-data cleanup
+
+Each test run uses a uniquely identified synthetic
+account and tracks the Firestore reports and Storage
+photo created during execution.
+
+The `finally` block performs targeted cleanup of:
+
+- Uploaded test photos.
+- Synthetic Lost and Found report documents.
+- The test user's Firestore profile.
+- The Firebase Authentication test account.
+- Pending local submission information.
+- Temporary database and image files.
+
+Cleanup also attempts to recover references from
+partially completed submissions before removing
+the associated resources.
+
+Firestore document deletion uses emulator-only
+administrative access, guarded by the development
+flavour and demo Firebase project identifier.
+
+The cleanup does not perform a global emulator wipe.
+Cleanup failures are reported as integration test
+failures.
+
+On 30 December 2026, the Android integration test
+including the updated cleanup completed successfully
+at revision `7cd1a87`.
+
+This verifies successful execution of the cleanup
+logic during the tested workflow. Independent
+post-cleanup inspection and recovery from every
+possible interruption were not performed.
+
 ### Failure-path and retry evidence
 
 Complementary regression coverage is provided by:
