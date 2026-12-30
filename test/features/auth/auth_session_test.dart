@@ -10,6 +10,12 @@ Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
 class _FailingRestoreRepository implements AuthRepository {
   @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<AuthUser?> reloadUser() async => null;
+
+  @override
   Stream<AuthUser?> authStateChanges() => Stream<AuthUser?>.error(
     const AuthException('Your profile could not be loaded. Try again.'),
   );

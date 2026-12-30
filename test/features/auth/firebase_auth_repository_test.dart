@@ -148,6 +148,7 @@ void main() {
       when(() => credential.user).thenReturn(account);
       when(() => account.uid).thenReturn('u1');
       when(() => account.email).thenReturn(_email);
+      when(() => account.emailVerified).thenReturn(true);
       when(() => account.getIdTokenResult(true)).thenAnswer(
         (_) =>
             Future.error(FirebaseAuthException(code: 'network-request-failed')),
@@ -269,6 +270,100 @@ void main() {
         ),
       );
       expect(auth.currentUser, isNull);
+    });
+  });
+
+  group('email verification', () {
+    Future<int> profiles() async =>
+        (await firestore.collection('users').get()).docs.length;
+
+    test('registering returns an unverified user without a profile', () async {
+      final repo = FirebaseAuthRepository(
+        auth: MockFirebaseAuth(verifyEmailAutomatically: false),
+        firestore: firestore,
+      );
+
+      final user = await repo.register(
+        fullName: 'New Student',
+        email: 'new@aau.edu.et',
+        password: 'password123',
+      );
+
+      expect(user.isEmailVerified, isFalse);
+      expect(user.fullName, 'New Student');
+      expect(await profiles(), 0);
+    });
+
+    test('an unverified sign-in stays signed in and unprivileged', () async {
+      final auth = MockFirebaseAuth(
+        mockUser: MockUser(
+          uid: 'u1',
+          email: _email,
+          isEmailVerified: false,
+          customClaim: {'custodian': true},
+        ),
+      );
+      final repo = FirebaseAuthRepository(auth: auth, firestore: firestore);
+
+      final user = await repo.signIn(email: _email, password: 'password123');
+
+      expect(user.isEmailVerified, isFalse);
+      expect(user.isCustodian, isFalse);
+      expect(auth.currentUser, isNotNull);
+      expect(await profiles(), 0);
+    });
+
+    test('reload creates the profile once the email is verified', () async {
+      final repo = FirebaseAuthRepository(
+        auth: MockFirebaseAuth(
+          signedIn: true,
+          mockUser: MockUser(
+            uid: 'u1',
+            email: _email,
+            displayName: 'Selam Kebede',
+          ),
+        ),
+        firestore: firestore,
+      );
+
+      final user = await repo.reloadUser();
+
+      expect(user?.isEmailVerified, isTrue);
+      expect(user?.fullName, 'Selam Kebede');
+      expect(await profiles(), 1);
+    });
+
+    test('reload keeps an unverified user unverified', () async {
+      final repo = FirebaseAuthRepository(
+        auth: MockFirebaseAuth(
+          signedIn: true,
+          mockUser: MockUser(uid: 'u1', email: _email, isEmailVerified: false),
+        ),
+        firestore: firestore,
+      );
+
+      expect((await repo.reloadUser())?.isEmailVerified, isFalse);
+    });
+
+    test('too many requests has its own message', () {
+      expect(
+        authExceptionFromFirebase(
+          FirebaseAuthException(code: 'too-many-requests'),
+        ).message,
+        contains('Too many requests'),
+      );
+    });
+
+    test('resending while signed out fails', () async {
+      final repo = FirebaseAuthRepository(
+        auth: MockFirebaseAuth(),
+        firestore: firestore,
+      );
+
+      await expectLater(
+        repo.sendEmailVerification(),
+        throwsA(isA<AuthException>()),
+      );
     });
   });
 

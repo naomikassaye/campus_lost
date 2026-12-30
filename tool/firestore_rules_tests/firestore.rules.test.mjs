@@ -79,6 +79,7 @@ function claim(overrides = {}) {
 function signedIn(uid, claims = uid === 'custodian' ? { custodian: true } : {}) {
   return env.authenticatedContext(uid, {
     email: `${uid}@aau.edu.et`,
+    email_verified: true,
     ...claims,
   }).firestore();
 }
@@ -973,12 +974,55 @@ test('ROLE: the claim must be the boolean true', async () => {
   );
 });
 
-test('ACCOUNT: a non-university account cannot read items', async () => {
+test('ACCOUNT: a verified university account can read items', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(getDocFromServer(doc(db, 'items', 'item-open')));
+});
+
+test('ACCOUNT: an unverified university account is denied', async () => {
+  for (const claims of [{}, { email_verified: false }, { email_verified: 'true' }]) {
+    const db = env
+      .authenticatedContext('unverified', {
+        email: 'unverified@aau.edu.et',
+        ...claims,
+      })
+      .firestore();
+
+    await assertFails(getDocFromServer(doc(db, 'items', 'item-open')));
+    await assertFails(
+      setDoc(doc(db, 'users', 'unverified'), profile('unverified')),
+    );
+    await assertFails(
+      setDoc(
+        doc(db, 'items', 'unverified-item'),
+        item({ reporterId: 'unverified' }),
+      ),
+    );
+    await assertFails(
+      newClaim(
+        db,
+        claim({ claimantId: 'unverified', claimantName: 'unverified' }),
+      ),
+    );
+  }
+});
+
+test('ACCOUNT: a non-university account cannot read items even if verified', async () => {
   const db = env
-    .authenticatedContext('outsider', { email: 'outsider@example.com' })
+    .authenticatedContext('outsider', {
+      email: 'outsider@example.com',
+      email_verified: true,
+    })
     .firestore();
 
   await assertFails(getDocFromServer(doc(db, 'items', 'item-open')));
+  await assertFails(
+    setDoc(
+      doc(db, 'users', 'outsider'),
+      profile('outsider', 'student', { email: 'outsider@example.com' }),
+    ),
+  );
 });
 
 test('CLAIM: a random document ID is denied', async () => {
