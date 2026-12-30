@@ -650,6 +650,77 @@ These results replace the earlier test runs on PR #46. Every number comes from
 running the commands on my computer, not from an AI guess. GitHub CI still
 needs to be checked after pushing the final commit.
 
+## Final integration and submission verification
+
+**Date:** 30 December 2026
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use levels:** 2 — Review; 3 — Draft and verify,
+where drafting assistance was used.
+
+### Scope of assistance
+
+| Area | AI-use level | AI assistance |
+| --- | --- | --- |
+| Integrated verification | 2 | Suggested verification commands and reviewed actual test output. |
+| Release troubleshooting | 2 | Reviewed the production build failure and suggested a clean rebuild. |
+| Documentation | 3 | Assisted with drafting and revising integrated verification evidence, project status, limitations and rubric self-assessment. |
+| Presentation | 3 | Assisted with drafting presentation slides, workflow diagrams and speaker notes. |
+
+### Files involved
+
+- `README.md`
+- `MILESTONE.md`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `docs/PRESENTATION_OUTLINE.md`
+
+### Problems found and corrections
+
+The initial AI-suggested production build command used
+`--no-pub` after the Android integration tests.
+
+The build failed because the generated Android plugin
+registrant referenced the integration test plugin.
+Stale generated plugin registration was identified as
+the suspected cause, and a clean rebuild was initiated.
+
+Documentation drafts were checked against actual test
+output to distinguish earlier peer-review results,
+independent integrated verification and outstanding
+production release requirements.
+
+### Human verification
+
+Naomi independently executed verification commands in a
+separate repository clone at revision `654d68b`.
+
+The recorded results were:
+
+- Flutter static analysis: no issues.
+- Flutter automated tests: 743 passed.
+- Line coverage: 77.90%.
+- Firestore security rules tests: 111 passed.
+- Storage security rules tests: 6 passed.
+- Android integration tests: 7 passed.
+
+Naomi reviewed the command output, inspected documentation
+changes and retained responsibility for the accuracy of
+the reported evidence.
+
+The Drift database instance warning and SQLite cache-clearing
+failure observed during Story 4 were retained in the
+verification record.
+
+Synthetic emulator account information and emulator-only
+verification links appeared in debugging output.
+
+Final signed release verification and final submission CI
+remain pending at this stage.
+
 ## Individual declaration
 
 The following files are examples of each member's own
@@ -774,10 +845,10 @@ are available in Appendix A of MILESTONE.md.
 
 Original Milestone 2 declaration date: 22 December 2026.
 
-Last updated: 30 December 2026 (F-S2 accessibility audit,
-F-S3 usability testing, F-N4 release preparation, Story 8
-integration verification, F-M4 authentication, claims and
-email verification, and associated peer-review corrections).
+Last updated: 30 December 2026 (F-S2 accessibility,
+F-S3 usability testing, F-N4 release preparation,
+F-M4 authentication and claims, Story 8 integration,
+and final submission verification).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.

@@ -323,9 +323,17 @@ flutter build apk --debug --flavor production
 
 The APKs are generated under `build/app/outputs/flutter-apk/`.
 
-The production flavour has been verified to build and initialize `campuslost-aau`. Production account creation, deployed security rules, Storage integration and release signing remain separate verification tasks.
+The production flavour has been verified to build and
+initialize `campuslost-aau`. The integrated signed production
+APK at revision `654d68b` was built, signature-verified,
+installed and launched on the Android emulator.
 
-The current production debug APK is not the signed final release artifact.
+Production email verification delivery, security rules
+deployment and production Storage access remain outstanding.
+Final-tag CI and publication of the verified APK remain
+separate submission tasks. See [RELEASE.md](RELEASE.md).
+
+The production debug APK is not the signed release artifact.
 
 ### Physical Android Devices
 
@@ -433,6 +441,13 @@ recreated afterward.
 
 The test does not directly invoke `saveDraftNow()`.
 
+The Story 8 Android integration test passed as part of
+the seven-suite integrated device test run on
+30 December 2026 at revision `654d68b`.
+
+Verification of the final submission revision remains
+separate.
+
 ### Firebase emulator test-data cleanup
 
 Each test run uses a uniquely identified synthetic
@@ -516,8 +531,8 @@ Full Android process-death recovery and native gallery
 interaction are outside the scope of this integration
 test.
 
-Updated CI and verification on the final integrated
-revision remain pending.
+Integrated device verification passed at revision `654d68b`.
+Verification of the final submission revision remains pending.
 
 ## REST Integration
 
@@ -860,6 +875,37 @@ synchronization are not implemented.
 
 Install dependencies before running the following checks.
 
+### Final milestone integrated verification
+
+Independent verification was performed on 30 December 2026
+at revision `654d68b`.
+
+| Check | Result |
+| --- | --- |
+| Flutter static analysis | No issues found |
+| Automated Flutter tests | 743 passed, 0 failed |
+| Line coverage | 77.90% (3,133 of 4,022 lines) |
+| Firestore security rules tests | 111 passed, 0 failed |
+| Storage security rules tests | 6 passed, 0 failed |
+| Android integration suites | 7 passed, 0 failed |
+| Integrated signed production APK | Built, signature-verified, installed and launched on Android emulator |
+| Final-tag CI and release attachment | Pending |
+
+The Firebase rules and Android integration tests were executed
+against local emulators, not production services. The device
+test run completed successfully, with an ADB uninstall
+failure, a Drift multiple-database-instance warning and a
+SQLite cache-clearing failure recorded for follow-up. See
+[RELEASE.md](RELEASE.md).
+
+These results apply to the stated integrated revision.
+Historical verification results below are retained for
+traceability.
+
+See [MILESTONE.md](MILESTONE.md) and
+[RELEASE.md](RELEASE.md) for detailed verification evidence
+and outstanding release requirements.
+
 ### Static analysis
 
 ```bash
@@ -1014,9 +1060,11 @@ d5d7804. The original integrated run recorded 1,848 covered
 lines and 78.17% coverage. The clean-clone run recorded
 1,849 covered lines and 78.21% coverage.
 
-Subsequent changes in this PR are documentation only.
-Automated verification will be repeated on merged main
-before tagging.
+Subsequent changes in the Milestone 2 documentation PR
+were documentation only.
+
+These results are historical and do not represent
+verification of the final milestone application.
 
 ## Integration tests
 
@@ -1153,7 +1201,9 @@ without coordinating with the team.
 - Cleartext HTTP access is restricted to the Android development flavour.
 - Service account private keys must not be committed.
 - Submitted item photos use Firebase Storage; unsubmitted photos stay local.
-- Storage rules and production access require final verification.
+- Storage security rules passed all six tests during
+  integrated local emulator verification. Production
+  Storage access and deployment remain outstanding.
 
 Further details about data collection, storage, third-party
 services, retention and deletion are documented in
@@ -1200,8 +1250,10 @@ services, retention and deletion are documented in
   photo uploads is not implemented.
 - Known usability findings and unresolved issues are
   documented in [USER_TEST.md](USER_TEST.md).
-- Real-device verification, final production release
-  verification and distribution remain outstanding.
+- Physical-device verification, production backend workflow
+  verification, final-tag CI and release publication remain
+  outstanding. The integrated signed APK passed the Android
+  emulator installation and startup smoke check.
 
 The final release evidence and deployment limitations
 are maintained in [RELEASE.md](RELEASE.md).

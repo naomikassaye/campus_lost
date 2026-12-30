@@ -4,7 +4,7 @@
 - **Milestone:** Final submission (in progress)
 - **Last updated:** 30 December 2026
 
-Checked boxes represent items verified during current development. Unchecked boxes identify work requiring completion or further verification before final release.
+Checked boxes represent verified items. Unchecked boxes identify work requiring completion or further verification. Section 11 records the latest integrated coursework release evidence; earlier sections preserve historical results.
 
 ## 1. Application identity
 
@@ -21,14 +21,14 @@ Checked boxes represent items verified during current development. Unchecked box
 - [ ] Verify branding on older supported Android versions.
 - [ ] Verify the final launcher icon on an installed release build.
 - [ ] Verify the launch screen and startup appearance.
-- [ ] Confirm final version and build number before distribution.
+- [x] Confirm production APK version 1.0.0, version code 1 (Section 11).
 
 ## 2. Configuration and backend
 
 - [x] Firebase initialization is configured for Android.
 - [x] Firebase environment selection uses Android flavours, with FIREBASE_EMULATOR_HOST available for development.
 - [x] Android emulator backend configuration supports host `10.0.2.2`, Authentication port `9099` and Firestore port `8081`.
-- [x] Firestore security rules are implemented and tested locally. The latest F-N4 verification recorded 89 passing Firestore rules tests on 30 December 2026. Repeat verification after final integration.
+- [x] Firestore security rules are implemented and tested locally. Integrated local emulator verification recorded 111 passing Firestore rules tests at revision `654d68b` (Section 11).
 - [x] Nominatim lookups are restricted to three predefined public AAU campus IDs and initiated on user request.
 - [x] Nominatim integration uses application-identifying request headers and OpenStreetMap attribution.
 - [x] Configure, build and launch both Android flavours.
@@ -50,7 +50,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Reject obsolete emulator flags and production emulator host overrides before Firebase initialization.
 - [x] Verify development and production REST repository wiring through automated tests without external network requests.
 - [x] Configured Firebase Storage and the development Storage emulator on port 9199.
-- [x] All four Storage security rules tests pass, including ownership, authenticated access, invalid uploads, overwrite prevention and deletion restrictions.
+- [x] All six Storage security rules tests pass in the integrated local emulator run (Section 11). Earlier tests included ownership, authenticated access, invalid uploads, overwrite prevention and deletion restrictions.
 - [x] Verified camera and gallery photo uploads, Firestore reference persistence and authenticated retrieval on the Android emulator.
 - [x] Verified failed upload recovery and retry without duplicate reports under tested conditions.
 - [ ] Verify recovery after ambiguous Firestore writes and cross-restart submission retries.
@@ -74,8 +74,8 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Verified offline browsing and network-error recovery under tested Android emulator conditions.
 - [x] Verified that clearing the local item cache preserves remote records and theme settings.
 - [ ] Test camera and photo selection when permissions are refused.
-- [ ] Run `flutter analyze --fatal-infos` on the final integrated commit.
-- [ ] Run `flutter test --coverage` and record the results in `MILESTONE.md`.
+- [x] Run `flutter analyze --fatal-infos` on integrated revision `654d68b`: no issues found.
+- [x] Run `flutter test --coverage` on integrated revision `654d68b`: 743 tests passed; 77.90% line coverage. See Section 11.
 - [x] Verified README setup from a clean clone at d5d7804; repeat final automated verification on merged main.
 - [x] F-N3 static analysis completed with no issues.
 - [x] F-N3 regression suite after review fixes: 349 passing Flutter tests with 79.04% line coverage.
@@ -103,24 +103,25 @@ Checked boxes represent items verified during current development. Unchecked box
 
 - [x] Android debug build has been successfully generated and installed.
 - [x] Configure a dedicated release signing key.
-- [x] Remove the temporary debug signing configuration from the release build type.
+- [x] Use the dedicated release key for production release; development release uses debug signing.
 - [x] Store signing credentials outside version control.
 - [x] Build, sign, install and launch the initial production APK.
 - [x] Verify the initial APK's release signature and SHA-256 checksum.
-- [x] Verify production signing validation with available credentials.
+- [x] Verify signing configuration presence and keystore-file validation; the successful signed build separately verifies credential usability.
 - [x] Verify missing signing credentials are explicitly rejected.
 - [ ] Back up the release keystore securely and document authorized access.
 - [ ] Review Firebase plugin Kotlin Gradle Plugin compatibility warnings before upgrading the Flutter toolchain.
-- [ ] Rebuild the signed production APK from the final integrated commit.
+- [x] Rebuild the signed production APK from integrated revision `654d68b`.
 - [ ] Evaluate release obfuscation and retain debugging symbols if enabled.
-- [ ] Record the final APK size.
-- [ ] Install and test the signed release APK on a clean test device.
+- [x] Record the integrated production APK size: 94.8 MB (Flutter build output).
+- [x] Install and launch the integrated signed APK on the Android emulator.
+- [ ] Verify installation on a clean physical test device.
 
 ## 6. Distribution
 
 Planned distribution: signed Android APK shared directly with testers and attached to the final GitHub release.
 
-- [ ] Prepare the signed APK.
+- [x] Prepare the signed APK and preserve a checksum-verified copy.
 - [ ] Provide installation instructions for Android testers.
 - [ ] Verify installation and update behaviour.
 - [ ] Verify the complete lost-and-found and claim workflows on the distributed build.
@@ -267,6 +268,8 @@ found-item photo requirements is deferred to F-N4.
 Repeat automated verification on the final integrated commit.
 
 ## 10. F-N4 — Initial signed production release verification
+
+This section preserves initial and pre-integration evidence. Section 11 records the subsequent integrated verification and current outstanding requirements.
 
 - **Date:** 28 December 2026
 - **Owner:** Naomi Kassaye Tuffa
@@ -655,7 +658,9 @@ remains outstanding.
 No application security requirements have been relaxed to
 work around the billing limitation.
 
-### Remaining verification
+### Remaining verification at the pre-integration stage
+
+See Section 11 for the current status.
 
 - Complete final integration and regression testing.
 - Deploy and verify the approved production rules.
@@ -667,3 +672,101 @@ work around the billing limitation.
 - Rebuild, install and verify the final signed APK.
 - Publish the final APK and its SHA-256 checksum with the
   final Git release.
+
+## 11. Final milestone integrated release verification
+
+### Independent regression verification — 30 December 2026
+
+**Verifier:** Naomi Kassaye Tuffa
+
+**Tested revision:** `654d68b3bf6ff6d31d152ded442e00744ba69c87`
+
+Verification was performed in a separate repository clone
+after the final feature pull requests were merged.
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues found |
+| Flutter automated tests | 743 passed, 0 failed |
+| Line coverage | 77.90% (3,133 of 4,022 lines) |
+| Firestore security rules tests | 111 passed, 0 failed |
+| Storage security rules tests | 6 passed, 0 failed |
+| Android integration tests | 7 passed, 0 failed |
+| Integrated user story coverage | Stories 1–8 |
+
+All Firebase security and Android integration tests used
+the isolated development emulator environment.
+
+The Android integration command completed with exit code 0.
+An ADB uninstall failure occurred during the run, which
+continued to completion. A Drift multiple database instance warning and a SQLite
+cache-clearing failure were observed during Story 4.
+
+These did not cause the integration test to fail, but
+require follow-up investigation.
+
+### Integrated production APK build
+
+The first integrated production release build failed
+during Java compilation because the generated Android
+plugin registrant referenced the integration test plugin.
+Stale generated plugin registration was suspected.
+
+A clean rebuild using `flutter build apk --flavor production
+--release` with dependency resolution enabled completed
+successfully without application source-code changes.
+
+| Property | Result |
+| --- | --- |
+| Tested source revision | `654d68b3bf6ff6d31d152ded442e00744ba69c87` |
+| Build flavour | Production release |
+| Application ID | `et.edu.aau.campuslost` |
+| Application label | CampusLost |
+| Version | 1.0.0 (version code 1) |
+| APK size | 94.8 MB (Flutter build output) |
+| Signature verification | Passed (APK Signature Scheme v2) |
+| Signing key | RSA, 2048-bit; one signer |
+| Android emulator installation | Successful |
+| Startup smoke check | Successful; expected app screen visually confirmed |
+| Preserved APK filename | `CampusLost-1.0.0-production-release.apk` |
+| Preserved APK checksum | Matches the built APK |
+
+APK SHA-256:
+
+`EC7503FC0D9CB75D51A930E9C2126B6E09187719B0F3FF1B07FFCF1423431056`
+
+Signing certificate SHA-256:
+
+`80834fd0ab5967499212b4d5c8a5cbaf093d71656ecd0976f02372b8526d392d`
+
+This confirms the integrated production APK builds, is
+signed, installs and launches on the tested emulator.
+It does not establish end-to-end production backend
+availability or physical-device compatibility.
+
+### Remaining submission and production requirements
+
+Before publishing the coursework release:
+
+- Confirm that the final submission revision contains the
+  verified application inputs, or repeat affected checks
+  and rebuild if application inputs change.
+- Verify CI on the final submission revision and `final` tag.
+- Confirm secure signing-key backup and authorized access.
+- Attach the verified production APK and its SHA-256 checksum
+  to the final GitHub release.
+
+Production service readiness remains separate:
+
+- Confirm AAU email verification delivery.
+- Deploy and verify the approved Firestore security rules.
+- Provision and verify production Storage if billing is
+  authorized; do not relax security rules to bypass this
+  limitation.
+- Verify production networking and end-to-end workflows.
+
+Production Storage access remains unavailable under the
+selected Spark billing configuration, affecting workflows
+requiring photo uploads. Successful emulator verification
+and the signed APK startup check do not establish full
+production service availability.

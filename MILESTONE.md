@@ -1,4 +1,4 @@
-# Milestone 2 Report - CampusLost
+# CampusLost — Milestone 2 and Final Project Report
 
 Sections 1–11 primarily preserve the Milestone 2
 implementation, verification evidence and development
@@ -98,7 +98,11 @@ final integrated release.
 - Added the coverage summary utility and six supporting tests.
 - Prepared README.md, PRIVACY.md, ACCESSIBILITY.md and RELEASE.md.
 
-### Not yet completed
+### Not yet completed at Milestone 2
+
+The following list preserves the historical Milestone 2
+status. See Section 12 for the subsequent implementation
+and integrated verification.
 
 - Production Firestore security rules deployment.
 - Development and production Android build flavours.
@@ -510,7 +514,7 @@ and tagging procedure at that time.
 
 ## 12. Final project implementation and verification
 
-**Final submission date:** 30 December 2026
+**Final milestone report date:** 30 December 2026
 
 This section records final-milestone implementation and
 verification separately from the historical Milestone 2
@@ -539,8 +543,9 @@ photo uploads.
 
 ### 12.2 Verification limitations
 
-- Production email verification delivery must be confirmed
-  before deploying the final authentication restrictions.
+- Production email verification delivery must be confirmed;
+  the approved production Firestore rules still require
+  deployment and verification.
 - Production Cloud Storage access is unavailable under
   the selected Spark billing configuration.
 - Local offline draft creation, persistence and recovery
@@ -550,13 +555,19 @@ photo uploads.
   independently established by the Story 8 integration test.
 - Legacy claim migration limitations are documented in
   `docs/F-M4_MIGRATION.md`.
-- Unresolved usability findings are documented in
-  `USER_TEST.md`.
+- Unresolved usability findings, including the observed
+  image-selection freeze and theme discoverability issue,
+  are documented in `USER_TEST.md`.
+- The offline integration scenario disables Firestore
+  connectivity, rather than disconnecting the whole device.
+- Final-tag CI, publication of the signed APK, secure
+  signing-key backup confirmation and physical-device
+  verification remain outstanding.
 - Final integrated verification and signed production
   release evidence are recorded separately from earlier
   development and peer-review results.
 
-  ### 12.3 Final milestone individual contributions
+### 12.3 Final milestone individual contributions
 
 | Member | Authored pull requests | Main contributions |
 | --- | --- | --- |
@@ -578,8 +589,9 @@ Detailed AI-assisted contributions are disclosed in
 
 ### 12.4 Final milestone peer-review evidence
 
-The following records identify formal GitHub review
-activity observed during the final milestone.
+The following records distinguish formal GitHub review
+submissions from discussion-based review activity observed
+during the final milestone.
 
 | Reviewer | Pull requests reviewed | Recorded activity |
 | --- | --- | --- |
@@ -623,6 +635,128 @@ distinguished from formal GitHub review submissions.
 Naomi formally approved PR #46 after reviewing university
 email verification, security enforcement, cross-PR
 integration corrections, test evidence and AI disclosures.
+
+### 12.5 Final project rubric self-assessment
+
+The official 100-point rubric awards points according to
+(level / 4) × the area's maximum. Every criterion for an
+awarded level must be met.
+
+The following is a provisional **target self-assessment**,
+not a confirmed score. Level 4 entries remain conditional
+where a criterion has not yet been confirmed. Testing and
+Release in particular cannot be finalized before final-tag
+CI and release publication.
+
+| Area | Maximum | Proposed level | Proposed points | Evidence and remaining checks |
+| --- | ---: | ---: | ---: | --- |
+| Functionality | 20 | 4 | 20 | All eight stories have passing development integration coverage; confirm all required empty, offline and invalid-input states and account for the unresolved image-selection freeze and production service restrictions. |
+| Architecture and code quality | 15 | 4 | 15 | Feature-first folders, Riverpod, immutable Freezed models, repository interfaces and clean analysis support Level 4; confirm every repository has an interface and widgets contain no business logic. |
+| Data and backend | 15 | 4 | 15 | Drift and SharedPreferences persistence, interface-backed REST and Firebase sources, screen-state tests and 111 passing Firestore rules tests support Level 4; confirm all required screen states and the final tracked-file credential review. |
+| Testing | 15 | 4 | 15 | 743 Flutter tests, 77.90% coverage, seven device suites covering eight stories and failure-path and screen-state tests support Level 4; confirm exhaustive repository and screen coverage and green CI on the final tag. |
+| Device feature | 5 | 4 | 5 | Camera and gallery are implemented behind a service interface with fake-based tests; confirm distinct handling of every permission outcome. |
+| AI feature | 5 | 4 | 5 | On-device category suggestions provide consent, disclosure, slow/error handling, confirmation and manual override, with fake-service tests and AI_FEATURE.md. |
+| User experience and accessibility | 10 | 4 | 10 | Responsive 360dp/900dp tests, theme and contrast checks, semantics labels and usability improvements support Level 4; confirm the complete icon-only label and layout requirements. |
+| Documentation | 5 | 4 | 5 | README setup steps, screenshots and architecture diagram, five documented decisions and individual AI-use disclosures support Level 4; check all generated-file disclosures before submission. |
+| Process | 5 | 2 | 2.5 | All members authored merged work, but complete peer-review evidence is not established for all required milestone contributions. |
+| Release | 5 | 4 | 5 | Separate flavours, branding, versioning, privacy documentation and a verified signed production APK support Level 4; confirm the release asset is attached to the final tag and the data-safety table matches the app. |
+| **Total** | **100** | | **97.5** | **Conditional target; not a verified final score.** |
+
+Functionality evidence is based on the Android development
+workflow against local emulators. The production backend
+restrictions and unresolved usability findings must be
+considered when awarding the final Functionality level.
+A successful emulator test run does not establish that
+every rubric requirement has been satisfied.
+
+Before tagging, the team must confirm the outstanding rubric
+criteria and adjust any proposed level that is not supported.
+The testing and release assessments remain conditional on
+the CI result and signed artifact publication. The instructor
+determines the awarded mark.
+
+### 12.6 Independent integrated verification
+
+On 30 December 2026, Naomi Kassaye Tuffa independently
+verified the integrated application using a separate
+repository clone after the final feature pull requests
+(#45, #46, #47 and #48) were merged.
+
+**Tested revision:** `654d68b3bf6ff6d31d152ded442e00744ba69c87`
+
+**Environment:** Windows, Flutter 3.47.7, Dart 3.13.5
+and local Firebase emulators using `demo-campuslost`.
+
+| Verification | Result |
+| --- | --- |
+| Dependency resolution | Successful |
+| Flutter static analysis | No issues found |
+| Flutter automated tests | 743 passed, 0 failed |
+| Lines covered | 3,133 of 4,022 |
+| Line coverage | 77.90% |
+| Firestore security rules tests | 111 passed, 0 failed, 0 skipped |
+| Storage security rules tests | 6 passed, 0 failed, 0 skipped |
+| Android device integration suites | 7 passed, 0 failed |
+| Integrated signed production APK | Built, signature-verified, installed and launched successfully on Android emulator |
+| Final submission revision and final-tag CI | Pending verification |
+| Publication of verified APK | Pending |
+
+The Android integration run completed successfully with
+exit code 0. An ADB uninstall failure occurred during the
+run, which continued to completion. The run also reported
+a Drift multiple database instance warning and a SQLite
+cache-clearing failure during Story 4. These did not fail
+the test but require follow-up investigation.
+
+The independently obtained Flutter and Firebase security
+test results match the verification results previously
+reported by Maryamawit in the F-M4 contribution disclosure.
+
+These results exceed the required 60% line coverage
+threshold by 17.90 percentage points.
+
+The recorded results apply to the tested integrated
+revision and do not automatically establish verification
+of subsequent changes or the final submission tag.
+
+### 12.7 Integrated signed production APK and submission status
+
+The first integrated production APK build failed because a
+generated Android plugin registrant referenced the integration
+test plugin. A clean rebuild with dependency resolution
+enabled completed successfully without application
+source-code changes.
+
+| Release check | Result |
+| --- | --- |
+| Source revision | `654d68b3bf6ff6d31d152ded442e00744ba69c87` |
+| Build | Production release, 94.8 MB |
+| Application ID | `et.edu.aau.campuslost` |
+| Version | 1.0.0 (version code 1) |
+| APK signature | Verified, APK Signature Scheme v2; RSA 2048-bit |
+| Android emulator installation | Successful |
+| Startup | Expected app screen visually confirmed |
+| Preserved artifact | `CampusLost-1.0.0-production-release.apk` |
+| Artifact SHA-256 | `EC7503FC0D9CB75D51A930E9C2126B6E09187719B0F3FF1B07FFCF1423431056` |
+
+The preserved copy has the same SHA-256 checksum as the
+built artifact. This is evidence of successful signed
+release packaging, installation and startup, not complete
+production workflow verification.
+
+Remaining coursework submission tasks:
+
+- Confirm application build inputs match the verified
+  revision or repeat affected checks and rebuild if needed.
+- Complete documentation and rubric review.
+- Verify final submission CI and preserve the existing
+  `m1` and `m2` tags.
+- Confirm secure signing-key backup and authorized access.
+- Publish the verified APK and its checksum with the
+  `final` GitHub release and verify final-tag CI.
+
+Production deployment and end-to-end production service
+availability are assessed separately in `RELEASE.md`.
 
 ## Appendix A. Individual file contributions
 
@@ -813,7 +947,8 @@ photo-reference security enforcement and release verification.
 ### Contributions
 
 - Configured a dedicated Android release signing key.
-- Removed temporary debug signing from release builds.
+- Removed debug signing from production release builds
+  and separated development and production signing configurations.
 - Protected private signing files from accidental commits.
 - Added explicit production signing validation.
 - Built, installed and verified the initial signed APK.
@@ -855,9 +990,10 @@ Pre-final-integration revision: `213c50c`.
 The initial signed release candidate was successfully
 verified and installed.
 
-Full production release completion remains dependent
-on final integration, backend verification and the
-documented production Storage limitation.
+Section 12 records the subsequent integrated regression
+and signed APK verification. Production backend deployment,
+Storage provisioning, secure signing-key backup confirmation
+and final release publication remain outstanding.
 
 Detailed evidence is maintained in `RELEASE.md`.
 AI assistance is disclosed in `AI_USAGE.md`.
