@@ -27,6 +27,56 @@ import 'package:campus_lost/features/feed/presentation/providers/items_provider.
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 import 'package:campus_lost/features/report_item/presentation/providers/report_item_provider.dart';
+import 'package:campus_lost/features/report_item/data/local/pending_submission_store.dart';
+
+Future<void> _deleteEmulatorDocument(String collection, String id) async {
+  if (appFlavor != 'development' ||
+      Firebase.app().options.projectId != AppEnvironment.developmentProjectId) {
+    throw StateError('Cleanup requires the development Firebase emulator.');
+  }
+
+  if (collection != 'items' && collection != 'users') {
+    throw ArgumentError('Unsupported cleanup collection: $collection');
+  }
+
+  final uri = Uri(
+    scheme: 'http',
+    host: AppEnvironment.emulatorHost,
+    port: AppEnvironment.firestoreEmulatorPort,
+    pathSegments: [
+      'v1',
+      'projects',
+      AppEnvironment.developmentProjectId,
+      'databases',
+      '(default)',
+      'documents',
+      collection,
+      id,
+    ],
+  );
+
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+
+  try {
+    final request = await client.deleteUrl(uri);
+    request.headers.set('authorization', 'Bearer owner');
+
+    final response = await request.close().timeout(const Duration(seconds: 15));
+
+    final body = await response.transform(utf8.decoder).join();
+
+    if (response.statusCode != 200 &&
+        response.statusCode != 204 &&
+        response.statusCode != 404) {
+      throw StateError(
+        'Emulator document cleanup failed: '
+        '${response.statusCode} $body',
+      );
+    }
+  } finally {
+    client.close(force: true);
+  }
+}
 
 class _FixtureImagePicker implements ImagePickerService {
   _FixtureImagePicker(this.file);
@@ -199,6 +249,9 @@ void main() {
       await fixturePhoto.writeAsBytes(photoBytes);
 
       String? savedPhotoPath;
+      String? testUserId;
+      final createdItemIds = <String>{};
+      final uploadedPhotoPaths = <String>{};
 
       final stamp = DateTime.now().millisecondsSinceEpoch;
 
@@ -229,6 +282,7 @@ void main() {
         final user = firstContainer.read(currentUserProvider)!;
 
         final uid = user.id;
+        testUserId = uid;
 
         // Seed an item through the real Firebase repository.
         final remote = firstContainer.read(remoteItemRepositoryProvider);
@@ -246,6 +300,8 @@ void main() {
             status: ItemStatus.open,
           ),
         );
+
+        createdItemIds.add(cachedItem.id);
 
         // Load the Feed online and populate the Drift cache.
         firstContainer.invalidate(itemsProvider);
@@ -444,6 +500,15 @@ void main() {
             .where('title', isEqualTo: draftTitle)
             .get(const GetOptions(source: Source.server));
 
+        for (final document in result.docs) {
+          createdItemIds.add(document.id);
+
+          final imageUrl = document.data()['imageUrl'];
+          if (imageUrl is String && imageUrl.isNotEmpty) {
+            uploadedPhotoPaths.add(imageUrl);
+          }
+        }
+
         expect(result.docs, hasLength(1));
 
         final submitted = result.docs.single.data();
@@ -483,24 +548,166 @@ void main() {
 
         expect(clearedDraft, isNull);
       } finally {
-        // Restore connectivity even if an assertion fails.
-        await firestore.enableNetwork();
+        final cleanupErrors = <String>[];
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-
-        await database?.close();
-        if (savedPhotoPath != null) {
-          final savedPhoto = File(savedPhotoPath);
-          if (await savedPhoto.exists()) {
-            await savedPhoto.delete();
+        Future<void> cleanup(
+          String description,
+          Future<void> Function() action,
+        ) async {
+          try {
+            await action();
+          } catch (error) {
+            cleanupErrors.add('$description: $error');
           }
         }
 
-        await FirebaseAuth.instance.signOut();
+        // Reconnect before performing remote cleanup.
+        await cleanup('Restore Firestore connectivity', () async {
+          await firestore.enableNetwork();
+        });
 
-        if (await directory.exists()) {
-          await directory.delete(recursive: true);
+        await cleanup('Dispose application widget tree', () async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
+
+        final auth = FirebaseAuth.instance;
+        final currentUser = auth.currentUser;
+
+        // Registration may have completed before an earlier assertion failed.
+        if (currentUser?.email == email) {
+          testUserId ??= currentUser!.uid;
+        }
+
+        final cleanupUid = testUserId;
+
+        if (cleanupUid != null) {
+          // Find a partially recorded submission before clearing local state.
+          await cleanup('Read pending submission', () async {
+            final pending = await SharedPreferencesPendingSubmissionStore()
+                .load(cleanupUid);
+
+            if (pending != null) {
+              createdItemIds.add(pending.id);
+
+              final imageUrl = pending.imageUrl;
+              if (imageUrl != null) {
+                uploadedPhotoPaths.add(imageUrl);
+              }
+            }
+          });
+
+          // Discover any reports created by this unique test account
+          // before an earlier assertion failed.
+          if (auth.currentUser?.uid == cleanupUid &&
+              auth.currentUser?.email == email) {
+            await cleanup('Find remaining test reports', () async {
+              final documents = await firestore
+                  .collection('items')
+                  .where('reporterId', isEqualTo: cleanupUid)
+                  .get(const GetOptions(source: Source.server))
+                  .timeout(const Duration(seconds: 30));
+
+              for (final document in documents.docs) {
+                createdItemIds.add(document.id);
+
+                final imageUrl = document.data()['imageUrl'];
+
+                if (imageUrl is String && imageUrl.isNotEmpty) {
+                  uploadedPhotoPaths.add(imageUrl);
+                }
+              }
+            });
+          }
+
+          // Delete only photo references belonging to the test account.
+          // The account must remain authenticated until this is complete.
+          for (final path in uploadedPhotoPaths) {
+            await cleanup('Delete test photo $path', () async {
+              final expectedPath = RegExp(
+                '^item-photos/${RegExp.escape(cleanupUid)}'
+                '/[a-f0-9]{32}\$',
+              );
+
+              if (!expectedPath.hasMatch(path)) {
+                throw StateError(
+                  'Refusing to delete an unexpected photo path.',
+                );
+              }
+
+              try {
+                await campusStorage()
+                    .ref(path)
+                    .delete()
+                    .timeout(const Duration(seconds: 30));
+              } on FirebaseException catch (error) {
+                if (error.code != 'object-not-found') {
+                  rethrow;
+                }
+              }
+            });
+          }
+
+          // Firestore documents require emulator administrative access
+          // because application security rules prohibit client deletion.
+          for (final itemId in createdItemIds) {
+            await cleanup('Delete test report $itemId', () async {
+              await _deleteEmulatorDocument('items', itemId);
+            });
+          }
+
+          await cleanup('Delete test user profile', () async {
+            await _deleteEmulatorDocument('users', cleanupUid);
+          });
+
+          await cleanup('Clear pending submission', () async {
+            await SharedPreferencesPendingSubmissionStore().clear(cleanupUid);
+          });
+
+          // Never delete an account unless it matches this test.
+          await cleanup('Delete test authentication account', () async {
+            final user = auth.currentUser;
+
+            if (user == null || user.uid != cleanupUid || user.email != email) {
+              throw StateError(
+                'Unable to confirm the authenticated test account.',
+              );
+            }
+
+            await user.delete().timeout(const Duration(seconds: 30));
+          });
+        }
+
+        await cleanup('Sign out', () async {
+          await auth.signOut();
+        });
+
+        await cleanup('Close local database', () async {
+          await database?.close();
+        });
+
+        await cleanup('Delete persistent local photo', () async {
+          final path = savedPhotoPath;
+
+          if (path != null) {
+            final savedPhoto = File(path);
+
+            if (await savedPhoto.exists()) {
+              await savedPhoto.delete();
+            }
+          }
+        });
+
+        await cleanup('Delete temporary directory', () async {
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        });
+
+        if (cleanupErrors.isNotEmpty) {
+          throw TestFailure(
+            'Integration cleanup failed:\n${cleanupErrors.join('\n')}',
+          );
         }
       }
     },
