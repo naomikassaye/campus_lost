@@ -173,113 +173,118 @@ The contributors remain responsible for reviewing the AI
 suggestions, the implemented code, test quality and the
 accuracy of the audit documentation.
 
-## Individual declaration
 
-The following files are examples of each member's own
-contributions. Some files were modified by more than one
-member.
+## Final user testing and usability improvements — F-S3 (PRs #44 and #45)
 
-The lists do not mean that every listed file was generated
-or reviewed by AI. The complete individual contribution lists
-are available in Appendix A of MILESTONE.md.
+**Date:** 28–29 December 2026
 
-### Naomi Kassaye Tuffa
+**Contributor:** Naomi Kassaye Tuffa
 
-- lib/core/errors/app_exception.dart
-- lib/core/router/app_router.dart
-- lib/core/widgets/error_retry_view.dart
-- lib/core/widgets/loading_view.dart
-- lib/features/feed/domain/item_local_data_source.dart
-- lib/features/feed/presentation/feed_screen.dart
-- lib/features/item_details/data/nominatim_place_repository.dart
-- test/accessibility/extended_screen_accessibility_test.dart
-- lib/features/review_claims/presentation/widgets/claim_review_card.dart
-- lib/features/review_claims/presentation/review_claims_screen.dart
-- lib/features/profile/presentation/profile_screen.dart
-- .github/workflows/ci.yml
-- lib/features/item_details/presentation/place_section.dart
-- lib/features/report_item/presentation/widgets/report_type_selector.dart
-- lib/main.dart
-- firebase.json
-- firestore.rules
-- test/accessibility/screen_accessibility_test.dart
-- tool/coverage_summary.dart
-- test/tool/coverage_summary_test.dart
-- tool/firestore_rules_tests/firestore.rules.test.mjs
-- README.md
-- PRIVACY.md
-- ACCESSIBILITY.md
-- RELEASE.md
-- MILESTONE.md
-- AI_USAGE.md
+**AI tool:** ChatGPT
 
-### Solyana Alemseged Zewdie
+**AI-use level:** 3 — Draft and verify.
 
-- lib/features/item_details/data/models/nominatim_place_dto.dart
-- lib/features/item_details/data/services/nominatim_service.dart
-- lib/features/item_details/data/nominatim_place_repository.dart
-- lib/features/item_details/presentation/place_lookup_provider.dart
-- lib/features/item_details/presentation/place_section.dart
-- lib/features/item_details/presentation/item_details_screen.dart
-- test/features/item_details/data/nominatim_place_repository_test.dart
-- test/features/item_details/presentation/place_section_test.dart
+### Scope of assistance
 
-### Meron Mulugeta Mehari
+AI assistance was used during the review of usability
+improvements, troubleshooting, regression test preparation
+and revision of the user testing documentation.
 
-- lib/features/feed/data/local/app_database.dart
-- lib/features/feed/data/local/cached_items.dart
-- lib/features/feed/data/local/drift_item_local_data_source.dart
-- lib/features/feed/data/cached_item_repository.dart
-- lib/features/profile/data/shared_preferences_settings_repository.dart
-- lib/features/profile/data/shared_preferences_cache_maintenance.dart
-- lib/features/profile/data/combined_cache_maintenance.dart
-- lib/core/theme/theme_mode_provider.dart
-- test/features/feed/drift_item_local_data_source_test.dart
-- test/features/feed/cached_item_repository_test.dart
-- test/features/profile/shared_preferences_repositories_test.dart
-- test/features/profile/combined_cache_maintenance_test.dart
-- test/flows/cached_feed_offline_test.dart
+| Files / work | AI assistance | Human contribution and verification |
+| --- | --- | --- |
+| Item category and registration improvements (PR #44) | Implementation suggestions, regression test drafts and troubleshooting guidance. | Naomi implemented and reviewed the changes, executed the tests and verified application behaviour. |
+| `USER_TEST.md` (PR #45) | Suggested usability tasks, report structure, documentation drafts and revisions following peer review. | Naomi recruited participants, obtained consent, moderated both sessions and recorded actual observations. |
+| `README.md` and `RELEASE.md` | Reviewed documentation and suggested corrections concerning category compatibility and production rules deployment. | Naomi checked the documentation against the implementation and known limitations. |
+| Git and peer-review corrections | Provided troubleshooting commands and suggestions for addressing review findings. | Naomi executed the commands, inspected the results and verified the corrections. |
 
-### Maryamawit Lemma
+### Files involved
 
-- lib/core/firebase/firebase_enabled_provider.dart
-- lib/core/firebase/firestore_helpers.dart
-- lib/features/auth/data/firebase_auth_repository.dart
-- lib/features/auth/presentation/providers/auth_providers.dart
-- lib/features/feed/data/firestore_item_repository.dart
-- lib/features/feed/data/dto/item_dto.dart
-- lib/features/feed/data/cached_item_repository.dart
-- lib/features/claim/data/firestore_claim_repository.dart
-- lib/features/claim/data/dto/claim_dto.dart
-- lib/features/claim/presentation/providers/claims_provider.dart
-- lib/features/claim/presentation/claim_form_screen.dart
-- lib/features/feed/presentation/providers/items_provider.dart
-- lib/features/review_claims/presentation/providers/review_claims_providers.dart
-- test/features/auth/firebase_auth_repository_test.dart
-- test/features/claim/data/firestore_claim_repository_test.dart
-- test/features/feed/data/firestore_item_repository_test.dart
-- test/features/claim/approval_cache_review_test.dart
-- test/flows/student_submits_claim_test.dart
-- test/flows/custodian_approves_claim_test.dart
-- test/flows/cached_feed_offline_test.dart
+- `USER_TEST.md`
+- `README.md`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `MILESTONE.md`
+- `firestore.rules`
+- `lib/features/report_item/domain/models/report_item_enums.dart`
+- `lib/features/auth/presentation/widgets/auth_form.dart`
+- `test/features/auth/auth_form_test.dart`
+- `test/features/image_labelling/category_suggestion_test.dart`
+- `test/features/report_item/report_draft_recovery_test.dart`
+- `tool/firestore_rules_tests/firestore.rules.test.mjs`
+- `test/features/report_item/report_draft_local_data_source_test.dart`
 
-### Declaration
+### Human verification
 
-| Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
-| --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3 and N4 contributions listed above | No, synthetic test credentials and contributor information appeared in debugging logs | Naomi Kassaye Tuffa |
-| Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
-| Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
-| Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
+Naomi personally conducted two moderated usability sessions
+with anonymized volunteers who agreed to anonymous
+documentation of their feedback.
 
-Original Milestone 2 declaration date: 22 December 2026.
+P01 was tested on 28 December 2026 at revision `c939066`.
+The implemented improvements were subsequently retested
+at revision `29fbf5a`.
 
-Last updated: 30 December 2026 (including F-N4 release
-preparation and peer-review verification).
+P02 was tested on 29 December 2026 at revision `b2bac8e`.
 
-The Milestone 1 disclosure remains available through the
-original `m1` tag.
+Verification of PR #44 included:
 
+- Successful participant retesting of password guidance.
+- Successful manual verification of the Other category.
+- 448 Flutter tests passed on the final verified PR branch.
+- 75.29% line coverage.
+- 65 Firestore security rules tests passed.
+- No Flutter static analysis issues.
+- Successful Flutter and Firestore CI checks.
+
+PR #44 was merged at revision
+`8b3674ca6fe1d7b40335ff7853ceb0ce7d7a19e1`.
+
+Participant observations, consent, feedback and verification
+results were supplied by Naomi through actual testing.
+
+AI was not used to simulate participants or generate
+fictional usability testing results.
+
+### Problems and corrections
+
+The initial documentation required corrections to distinguish
+participant enquiries and functional coverage limitations
+from directly observed usability problems.
+
+The initial report also described PR #44 as open and
+mergeable. This wording was updated using the actual
+GitHub merge record after the pull request was merged.
+
+Following peer-review feedback, Naomi conducted a second
+participant session, which identified two additional
+problems:
+
+- An application freeze following gallery image selection.
+- Difficulty locating the theme selector.
+
+The documentation was reviewed to ensure that successful
+draft recovery was not presented as a permanent fix for
+the application freeze.
+
+The proposed theme discoverability improvement was also
+recorded as pending rather than completed.
+
+All reported testing results and implementation statuses
+were checked against the actual observations and available
+verification evidence.
+
+### Contribution ownership
+
+F-S3 was originally allocated to Solyana Alemseged Zewdie.
+
+On 27 December 2026, during a team meeting on Telegram,
+the team agreed to reassign F-S3 to Naomi Kassaye Tuffa.
+
+Naomi conducted the usability sessions, implemented the
+improvements in PR #44 and prepared the usability testing
+report and supporting evidence in PR #45.
+
+Naomi remains responsible for the accuracy of the reported
+observations, implementation and verification evidence.
 
 ## Final production readiness and Android release — F-N4 (PR #47)
 
@@ -450,3 +455,118 @@ verification and release documentation.
 The contributor remains responsible for understanding
 the implementation, reviewing AI-assisted changes
 and ensuring the accuracy of the verification evidence.
+
+## Individual declaration
+
+The following files are examples of each member's own
+contributions. Some files were modified by more than one
+member.
+
+The lists do not mean that every listed file was generated
+or reviewed by AI. The complete individual contribution lists
+are available in Appendix A of MILESTONE.md.
+
+### Naomi Kassaye Tuffa
+
+- lib/core/errors/app_exception.dart
+- lib/core/router/app_router.dart
+- lib/core/widgets/error_retry_view.dart
+- lib/core/widgets/loading_view.dart
+- lib/features/feed/domain/item_local_data_source.dart
+- lib/features/feed/presentation/feed_screen.dart
+- lib/features/item_details/data/nominatim_place_repository.dart
+- test/accessibility/extended_screen_accessibility_test.dart
+- lib/features/review_claims/presentation/widgets/claim_review_card.dart
+- lib/features/review_claims/presentation/review_claims_screen.dart
+- lib/features/profile/presentation/profile_screen.dart
+- .github/workflows/ci.yml
+- lib/features/item_details/presentation/place_section.dart
+- lib/features/report_item/presentation/widgets/report_type_selector.dart
+- lib/main.dart
+- firebase.json
+- firestore.rules
+- test/accessibility/screen_accessibility_test.dart
+- tool/coverage_summary.dart
+- test/tool/coverage_summary_test.dart
+- tool/firestore_rules_tests/firestore.rules.test.mjs
+- README.md
+- PRIVACY.md
+- ACCESSIBILITY.md
+- RELEASE.md
+- MILESTONE.md
+- AI_USAGE.md
+- USER_TEST.md
+- lib/features/report_item/domain/models/report_item_enums.dart
+- lib/features/auth/presentation/widgets/auth_form.dart
+- test/features/auth/auth_form_test.dart
+- test/features/image_labelling/category_suggestion_test.dart
+- test/features/report_item/report_draft_recovery_test.dart
+- test/features/report_item/report_draft_local_data_source_test.dart
+
+### Solyana Alemseged Zewdie
+
+- lib/features/item_details/data/models/nominatim_place_dto.dart
+- lib/features/item_details/data/services/nominatim_service.dart
+- lib/features/item_details/data/nominatim_place_repository.dart
+- lib/features/item_details/presentation/place_lookup_provider.dart
+- lib/features/item_details/presentation/place_section.dart
+- lib/features/item_details/presentation/item_details_screen.dart
+- test/features/item_details/data/nominatim_place_repository_test.dart
+- test/features/item_details/presentation/place_section_test.dart
+
+### Meron Mulugeta Mehari
+
+- lib/features/feed/data/local/app_database.dart
+- lib/features/feed/data/local/cached_items.dart
+- lib/features/feed/data/local/drift_item_local_data_source.dart
+- lib/features/feed/data/cached_item_repository.dart
+- lib/features/profile/data/shared_preferences_settings_repository.dart
+- lib/features/profile/data/shared_preferences_cache_maintenance.dart
+- lib/features/profile/data/combined_cache_maintenance.dart
+- lib/core/theme/theme_mode_provider.dart
+- test/features/feed/drift_item_local_data_source_test.dart
+- test/features/feed/cached_item_repository_test.dart
+- test/features/profile/shared_preferences_repositories_test.dart
+- test/features/profile/combined_cache_maintenance_test.dart
+- test/flows/cached_feed_offline_test.dart
+
+### Maryamawit Lemma
+
+- lib/core/firebase/firebase_enabled_provider.dart
+- lib/core/firebase/firestore_helpers.dart
+- lib/features/auth/data/firebase_auth_repository.dart
+- lib/features/auth/presentation/providers/auth_providers.dart
+- lib/features/feed/data/firestore_item_repository.dart
+- lib/features/feed/data/dto/item_dto.dart
+- lib/features/feed/data/cached_item_repository.dart
+- lib/features/claim/data/firestore_claim_repository.dart
+- lib/features/claim/data/dto/claim_dto.dart
+- lib/features/claim/presentation/providers/claims_provider.dart
+- lib/features/claim/presentation/claim_form_screen.dart
+- lib/features/feed/presentation/providers/items_provider.dart
+- lib/features/review_claims/presentation/providers/review_claims_providers.dart
+- test/features/auth/firebase_auth_repository_test.dart
+- test/features/claim/data/firestore_claim_repository_test.dart
+- test/features/feed/data/firestore_item_repository_test.dart
+- test/features/claim/approval_cache_review_test.dart
+- test/flows/student_submits_claim_test.dart
+- test/flows/custodian_approves_claim_test.dart
+- test/flows/cached_feed_offline_test.dart
+
+### Declaration
+
+| Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
+| --- | --- | --- | --- |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections, F-S3 and F-N4 contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. No private API keys, access tokens, Firebase service-account credentials, release signing credentials or real user account passwords were shared with AI tools. | Naomi Kassaye Tuffa |
+| Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
+| Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
+| Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
+
+Original Milestone 2 declaration date: 22 December 2026.
+
+Last updated: 30 December 2026 (F-S2 accessibility audit,
+F-S3 usability testing, F-N4 release preparation and
+associated peer-review corrections).
+
+The Milestone 1 disclosure remains available through the
+original `m1` tag.
