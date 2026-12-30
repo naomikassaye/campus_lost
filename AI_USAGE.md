@@ -1,14 +1,19 @@
-# AI Usage Disclosure - Milestone 2
+# AI Usage Disclosure — Milestone 2 and Final Milestone
 
 ## Tools used
 
 | Tool | Version / model | Used for |
 | --- | --- | --- |
-| Claude | Sonnet 5.5 | Understanding code, debugging and development assistance. |
-| ChatGPT | GPT 5.6 | Debugging, Git troubleshooting, code review and drafting assistance. |
+| Claude | Sonnet 5.5 | Understanding code, debugging and development assistance (Milestone 2). |
+| Claude | Sonnet 5.6 | Final-milestone code review, debugging and drafting assistance, as reported by the team. |
+| Gemini | Model not specified | Maryamawit’s reported Git conflict resolution, emulator debugging and implementation assistance; detailed F-M4 examples are recorded below. |
+| ChatGPT | GPT 5.6 (previously recorded); model not recorded for every interaction | Debugging, Git troubleshooting, code review and drafting assistance. |
 
-Claude was used by all four group members. ChatGPT was
-used by Naomi and Meron.
+The original Milestone 2 tool record is retained above.
+For the final milestone, Naomi confirmed that all four
+members used ChatGPT and Claude for review and drafting
+assistance, including Claude Sonnet 5.6. Maryamawit also
+reported Gemini assistance.
 
 ## What was generated and where
 
@@ -427,7 +432,9 @@ Naomi inspected the Gradle signing report and repeated
 the task-graph checks, confirming the intended signing
 assignments and validation dependency isolation.
 
-Final signed artifact verification remains pending.
+Final signed artifact verification was pending at this
+pre-integration stage; see the final integration section
+for the subsequent successful signed APK verification.
 
 ### Privacy and limitations
 
@@ -441,9 +448,9 @@ under the selected billing configuration.
 
 The initial signed release candidate has been verified.
 
-Final integrated verification, production backend
-verification, secure signing-key backup confirmation
-and final distribution remain outstanding.
+At this pre-integration stage, integrated verification,
+production backend verification, secure signing-key backup
+confirmation and distribution remained outstanding.
 
 ### Contribution ownership
 
@@ -584,8 +591,9 @@ recoverable partial submissions. Independent
 post-cleanup inspection and recovery from every
 possible interruption were not verified.
 
-Updated CI verification and compatibility with the
-final integrated application remain pending.
+At this stage, updated CI verification and integrated
+compatibility were pending; the subsequent local integrated
+device run is recorded below.
 
 The contributor remains responsible for understanding
 the integration test, its assertions, the CI
@@ -668,7 +676,8 @@ where drafting assistance was used.
 | Integrated verification | 2 | Suggested verification commands and reviewed actual test output. |
 | Release troubleshooting | 2 | Reviewed the production build failure and suggested a clean rebuild. |
 | Documentation | 3 | Assisted with drafting and revising integrated verification evidence, project status, limitations and rubric self-assessment. |
-| Presentation | 3 | Assisted with drafting presentation slides, workflow diagrams and speaker notes. |
+| Presentation (separate from PR #49) | 3 | Assisted with drafting presentation slides, workflow diagrams and speaker notes. |
+| PR #49 peer-review follow-up | 3 | Assisted with reconciling privacy, milestone, AI-use, release and README documentation against supplied source documents, PR records and verification output. |
 
 ### Files involved
 
@@ -676,7 +685,7 @@ where drafting assistance was used.
 - `MILESTONE.md`
 - `RELEASE.md`
 - `AI_USAGE.md`
-- `docs/PRESENTATION_OUTLINE.md`
+- `PRIVACY.md` (PR #49 peer-review follow-up)
 
 ### Problems found and corrections
 
@@ -686,7 +695,9 @@ The initial AI-suggested production build command used
 The build failed because the generated Android plugin
 registrant referenced the integration test plugin.
 Stale generated plugin registration was identified as
-the suspected cause, and a clean rebuild was initiated.
+the suspected cause. A clean rebuild with dependency
+resolution enabled successfully produced the signed
+production APK without application source-code changes.
 
 Documentation drafts were checked against actual test
 output to distinguish earlier peer-review results,
@@ -718,8 +729,64 @@ verification record.
 Synthetic emulator account information and emulator-only
 verification links appeared in debugging output.
 
-Final signed release verification and final submission CI
-remain pending at this stage.
+At revision `654d68b`, Naomi built the signed production
+APK, verified its v2 signature, installed and launched it
+on the Android emulator, visually confirmed the expected
+screen, and verified that the preserved copy matched the
+built APK SHA-256. See `RELEASE.md`. Physical-device
+verification, final revision rebuild and verification,
+GitHub release attachment and final-tag CI remain pending.
+Secure signing-key backup and production backend deployment
+and workflow verification remain separate outstanding work.
+
+## Additional final milestone AI-use disclosures
+
+On 30 December 2026, Naomi reported the team's confirmed
+use of ChatGPT and Claude, including Sonnet 5.6, for review
+and drafting assistance during the final milestone. She
+also confirmed that Maryamawit's documented F-M4 tools
+and assistance extended to her other final-milestone PRs;
+Gemini is recorded for Maryamawit only.
+
+**Levels:** 2 — review of existing work; 3 — drafting
+followed by human checking and adaptation. Level 3
+applies wherever an assistant drafted implementation,
+tests or documentation; review-only interactions are
+Level 2. The detailed earlier disclosures remain in
+place. The table below records the reported assistance
+by contribution scope, not exclusive file ownership or
+a claim that every file in a PR was AI-generated.
+
+| Contributor and PR | Contribution / affected files or areas | AI tools and level | Reported assistance and human verification evidence |
+| --- | --- | --- | --- |
+| Naomi — #28 | CI workflow (`.github/workflows/ci.yml`), README and coverage checks | ChatGPT, Claude; 2/3 | Review and drafting assistance for CI setup and troubleshooting; Maryamawit's formal review confirmed formatting, whitespace, lockfile, Flutter and rules checks passed. |
+| Naomi — #29 | Android flavour configuration, manifest and environment wiring | ChatGPT, Claude; 2/3 | Configuration review and drafting assistance; Maryamawit verified both debug flavours built, installed side by side and selected the intended Firebase environments at revision `4a4efda`. |
+| Naomi — #33 | Camera and gallery service, report photo upload, `lib/features/report_item/`, Storage rules, tests and release documentation | ChatGPT, Claude; 2/3 | Implementation, error-handling and test review/drafting assistance; Naomi recorded emulator and regression evidence in RELEASE.md, and Meron recorded successful Flutter tests and review findings. |
+| Naomi — #43 | `DECISIONS.md` and presentation planning | ChatGPT, Claude; 2/3 | Review and drafting assistance for architecture decisions, documentation and presentation planning; Naomi retained responsibility for checking the decisions against the actual implementation. |
+| Meron — #32 | Cache reliability and persistence, including `cached_item_repository.dart` and local data-source tests | ChatGPT, Claude; 2/3 | Code review, troubleshooting and drafting assistance; Naomi independently reviewed the concurrency corrections and verified 373 passing tests, 79.92% coverage and clean analysis. |
+| Meron — #37 | Persistent offline drafts, local draft database and image persistence in `lib/features/report_item/` | ChatGPT, Claude; 2/3 | Implementation and review/drafting assistance; draft persistence, recovery and photo persistence were subsequently exercised by the integrated Story 8 test. |
+| Meron — #41 | Failure-path regression tests | ChatGPT, Claude; 2/3 | Test drafting and review assistance; regression evidence is included in the integrated Flutter test run and documented failure-path evidence. |
+| Meron — #42 | Possible-match workflow and linking Lost and Found reports | ChatGPT, Claude; 2/3 | Implementation and review/drafting assistance; the linked-report workflow was exercised by the integrated Story 4 device test. |
+| Solyana — #31 | Branding assets, Android launcher icons and splash resources | ChatGPT, Claude; 2/3 | Review and drafting assistance for branding integration; Naomi and Maryamawit requested corrections, and Maryamawit subsequently approved the regenerated assets and verified both Android flavours. |
+| Solyana — #39 | Accessibility audit and related evidence | ChatGPT, Claude; 2/3 | Review and drafting assistance for the audit; Naomi's separately documented follow-up independently exercised responsive layout, semantics, contrast and enlarged-text accessibility tests. |
+| Maryamawit — #30 | On-device image labelling service, bundled classifier, training/evaluation and AI feature documentation | ChatGPT, Claude Sonnet 5.6, Gemini; 2/3 | Review and drafting assistance; Naomi independently reviewed inference, consent checks, manual category control and the model limitations, and approved the corrected documentation. |
+| Maryamawit — #34 | AI consent and category suggestion form, `lib/features/image_labelling/`, report-item widgets and supporting tests | ChatGPT, Claude Sonnet 5.6, Gemini; 2/3 | Review and drafting assistance; Meron independently reported clean analysis and 350 passing Flutter tests, and approved through a PR discussion comment. |
+| Maryamawit — #40 | REST server configuration, `tool/campus_rest_server/`, repository wiring and supporting tests | ChatGPT, Claude Sonnet 5.6, Gemini; 2/3 | Review and drafting assistance; Naomi formally approved environment isolation, failure/retry behaviour, endpoint validation and regression tests. The standalone Node suite later passed 17 tests. |
+| Maryamawit — #46 | Authentication, claims, security enforcement and integrated tests | ChatGPT, Claude Sonnet 5.6, Gemini; 2/3 | Review and Level 3 drafting assistance; detailed generated files, corrections and human checks are in the F-M4 section above. |
+
+Verification results in this table distinguish contributors'
+reported AI use from independent reviewer and integrated
+test evidence. No missing PR-specific AI error is invented;
+actual errors and corrections are retained in the detailed
+disclosures above. Exact file-level authorship remains
+available in the linked PR histories and MILESTONE.md.
+
+The previously signed individual declarations are preserved.
+This reported final-milestone supplement does not create a
+new signature or change the existing declarations about
+passwords, keys or personal information. Each member remains
+responsible for confirming their disclosure and explaining
+their own work.
 
 ## Individual declaration
 
@@ -728,8 +795,11 @@ contributions. Some files were modified by more than one
 member.
 
 The lists do not mean that every listed file was generated
-or reviewed by AI. The complete individual contribution lists
-are available in Appendix A of MILESTONE.md.
+or reviewed by AI. The individual Milestone 2 contribution lists and final
+milestone PR records are available in MILESTONE.md.
+The additional final milestone disclosures above supplement
+the original signed declarations and identify final-milestone
+contributions for each member. They do not create new signatures.
 
 ### Naomi Kassaye Tuffa
 

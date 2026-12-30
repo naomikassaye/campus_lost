@@ -9,9 +9,11 @@ with campus custodians.
 
 ## Screenshots
 
-The following Android screenshots were captured during
-user testing and illustrate the implemented usability
-improvements.
+The following Android screenshots are historical user-testing
+evidence of the PR #44 usability improvements, not screenshots
+of every screen in the final integrated app. The report-form
+image (`other-report.png`) illustrates UT-02 before the later
+PR #46 campus-filter changes.
 
 | Registration guidance | Item category selection | Report form |
 | --- | --- | --- |
@@ -174,8 +176,10 @@ The Firebase CLI defaults to the isolated `demo-campuslost`
 project. Production deployment must explicitly select
 `--project production` to target `campuslost-aau`.
 
-Production deployment and release signing remain part
-of F-N4.
+Production release signing was implemented in F-N4 and
+the integrated signed APK was verified on the Android
+emulator at `654d68b`. Production backend deployment and
+workflow verification remain outstanding.
 
 ### Android flavours
 
@@ -809,6 +813,7 @@ restrictions.
       main.dart
       firebase_options.dart
       core/
+        config/
         errors/
         firebase/
         router/
@@ -818,7 +823,9 @@ restrictions.
         auth/
         claim/
         feed/
+        image_labelling/
         item_details/
+        my_activity/
         profile/
         report_item/
         review_claims/
@@ -830,16 +837,28 @@ restrictions.
       flows/
       tool/
 
+    integration_test/
+
     tool/
+      admin/
+      campus_rest_server/
       coverage_summary.dart
       firestore_rules_tests/
+      training/
 
     android/
     firebase.json
     firestore.rules
+    storage.rules
     ACCESSIBILITY.md
+    AI_FEATURE.md
+    AI_USAGE.md
+    DECISIONS.md
+    MILESTONE.md
     PRIVACY.md
+    README.md
     RELEASE.md
+    USER_TEST.md
 
 This is a simplified overview of the integrated project.
 
@@ -1094,8 +1113,15 @@ The workflow runs on pull requests targeting `main`, pushes to `main`, pushes of
 
 It contains two jobs:
 
-- Flutter dependency lockfile verification, Dart formatting, pull request whitespace checks, static analysis, automated tests and line coverage verification.
-- Firestore security rules tests against the local Firebase emulator.
+- Flutter dependency lockfile verification, Dart formatting, pull request whitespace checks, static analysis, dedicated accessibility runs at 360dp and 900dp, automated tests and line coverage verification.
+- Campus REST server tests (`node --test tool/campus_rest_server/server.test.mjs`), Firestore rules tests and Storage rules tests (`test:storage`) against the local Firebase emulators.
+
+The separate `.github/workflows/story4-device.yml` workflow
+runs Story 4 and Story 8 Android integration tests using
+the Auth, Firestore and Storage emulators. It runs on pull
+requests targeting main, pushes of the final tag and manual
+requests; it does not trigger on ordinary main pushes. The
+full seven-suite local integration run is documented above.
 
 The workflow uses Flutter 3.47.7. The Firestore test job uses Node.js 24.13.0, Java 25 and Firebase CLI 15.40.0.
 
@@ -1128,7 +1154,10 @@ git ls-files -z -- \
 
 The Firestore tests use the isolated `demo-campuslost` project and do not require access to production Firebase data.
 
-Both CI jobs must pass and a peer must review the pull request before merging. This is currently a team policy and is not automatically enforced through branch protection.
+The two CI jobs and the Android integration workflow must
+pass before merging, together with peer review. Final-tag
+CI must be verified separately. This is a team policy and
+is not automatically enforced through branch protection.
 ## Troubleshooting
 
 ### Java is not recognized

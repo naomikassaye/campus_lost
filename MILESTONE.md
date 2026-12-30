@@ -571,7 +571,7 @@ photo uploads.
 
 | Member | Authored pull requests | Main contributions |
 | --- | --- | --- |
-| Naomi Kassaye Tuffa | #28, #29, #33, #43, #44, #45, #47, #48 | CI, Android flavours, camera and photo uploads, architecture decisions, presentation planning, usability improvements, user testing, production signing and Story 8 integration verification |
+| Naomi Kassaye Tuffa | #28, #29, #33, #43, #44, #45, #47, #48; #49 open at review snapshot | CI, Android flavours, camera and photo uploads, architecture decisions, presentation planning, usability improvements, user testing, production signing and Story 8 integration verification |
 | Maryamawit Lemma | #30, #34, #40, #46 | On-device image classifier, AI consent and category suggestion, development REST environment, authentication, claim authorization, custodian workflow and integration testing |
 | Meron Mulugeta Mehari | #32, #37, #41, #42 | Cache reliability, persistent offline drafts, failure-path regression testing and possible-match workflow |
 | Solyana Alemseged Zewdie | #31, #39 | Application branding, Android branding integration and accessibility audit |
@@ -589,52 +589,52 @@ Detailed AI-assisted contributions are disclosed in
 
 ### 12.4 Final milestone peer-review evidence
 
-The following records distinguish formal GitHub review
-submissions from discussion-based review activity observed
-during the final milestone.
+The following table records GitHub PR metadata exported on
+30 December 2026, including closed, unmerged PRs and the
+then-open documentation PR #49. Formal reviews and
+discussion-based review comments are distinguished.
+"None recorded" means no peer review was present in the
+exported review and conversation records; it does not
+assert that no informal team review took place.
 
-| Reviewer | Pull requests reviewed | Recorded activity |
-| --- | --- | --- |
-| Naomi Kassaye Tuffa | #30, #31, #32, #40 | Approvals and requested changes |
-| Maryamawit Lemma | #28, #29, #31 | Approvals and requested changes |
-| Meron Mulugeta Mehari | #33 | Review comments |
-| Solyana Alemseged Zewdie | Pending confirmation | Formal review evidence requires confirmation |
+| PR | Title | Author | Recorded reviewer / review type | State | Merged by |
+| --- | --- | --- | --- | --- | --- |
+| #28 | F-N1: Set up continuous integration | Naomi | Maryamawit — formal approval | Merged | Maryamawit |
+| #29 | F-N2: Configure development and production flavours | Naomi | Maryamawit — formal approval | Merged | Maryamawit |
+| #30 | Feat/final mlkit image labels | Maryamawit | Naomi — formal changes requested, then approval | Merged | Naomi |
+| #31 | F-S1: CampusLost branding assets and Android integration | Solyana | Naomi — formal changes requested; Maryamawit — formal changes requested, then approval | Merged | Maryamawit |
+| #32 | feat: complete local cache and persistence reliability | Meron | Naomi — formal approval | Merged | Naomi |
+| #33 | F-N3: Camera capture, permissions and Firebase Storage uploads | Naomi | Meron — formal review comment with conditional approval (not APPROVED state) | Merged | Meron |
+| #34 | feat: add AI consent and category suggestion to report form | Maryamawit | Meron — discussion comment approving after independent analysis and 350 tests | Merged | Meron |
+| #35 | fix: correct CampusLost branding assets (F-S1) | Naomi | None recorded | Closed | Not merged |
+| #36 | feat: integrate Android launcher and splash branding (F-S1) | Naomi | None recorded | Closed | Not merged |
+| #37 | Feat/final offline drafts | Meron | None recorded | Merged | Naomi |
+| #38 | Test/f me3 failure paths | Meron | None recorded | Closed | Not merged |
+| #39 | docs: finalize integrated accessibility audit | Solyana | Naomi — discussion comment documenting follow-up corrections and verification (not formal approval) | Merged | Maryamawit |
+| #40 | Feat/final rest environments | Maryamawit | Naomi — formal approval | Merged | Naomi |
+| #41 | Test/f me3 failure paths | Meron | None recorded | Merged | Maryamawit |
+| #42 | Feat/f me4 possible match | Meron | None recorded | Merged | Maryamawit |
+| #43 | docs: finalize architecture decisions and presentation outline (F-S4) | Naomi | None recorded | Merged | Solyana |
+| #44 | fix: improve item categories and registration guidance | Naomi | None recorded | Merged | Meron |
+| #45 | F-S3: Final user testing and usability evidence | Naomi | None recorded | Merged | Maryamawit |
+| #46 | Fix/final auth claims flows | Maryamawit | Naomi — formal approval | Merged | Naomi |
+| #47 | F-N4: Production readiness and signed Android release | Naomi | None recorded | Merged | Maryamawit |
+| #48 | test: verify Story 8 offline workflow and persistence | Naomi | None recorded | Merged | Maryamawit |
+| #49 | Final project submission documentation | Naomi | None recorded | Open | Not merged |
 
-Some pull requests also received review feedback
-through discussion and team communication.
+A merger is not automatically a reviewer. PRs #35, #36
+and #38 were closed without merging, so are not counted
+as merged contributions. PR #49 is recorded as open in
+this snapshot; subsequent review and merge activity must
+be checked in GitHub before submission.
 
-A merge alone is not treated as evidence of formal
-approval. Where formal review records are absent,
-additional team-confirmed review evidence must be
-identified separately.
-
-PRs #45, #47 and #48 were merged by Maryamawit,
-rather than by their author.
-
-Formal approvals are available for PRs #28 and #29.
-Other pull requests may contain review discussions
-in conversation comments rather than formal GitHub
-review submissions.
-
-The absence of a formal approval is recorded
-transparently. Merge authorship alone is not
-considered proof of peer review.
-
-Meron additionally reviewed PR #34 through a GitHub
-conversation comment, reporting independent static
-analysis and 350 passing Flutter tests before approving.
-
-Naomi documented extended accessibility verification
-and corrections in the PR #39 discussion, including
-responsive layouts, text scaling, theme coverage and
-authenticated-screen accessibility testing.
-
-Discussion-based review and verification evidence is
-distinguished from formal GitHub review submissions.
-
-Naomi formally approved PR #46 after reviewing university
-email verification, security enforcement, cross-PR
-integration corrections, test evidence and AI disclosures.
+The export records formal approvals by Naomi and Maryamawit,
+a formal review comment by Meron, and Meron's discussion
+approval of #34. No final-milestone peer review
+by Solyana was recorded in the export. The final Process
+self-assessment therefore does not claim complete review
+coverage. Naomi's discussion comment on #39 documents
+follow-up testing and corrections, not a formal approval.
 
 ### 12.5 Final project rubric self-assessment
 
@@ -648,32 +648,32 @@ where a criterion has not yet been confirmed. Testing and
 Release in particular cannot be finalized before final-tag
 CI and release publication.
 
-| Area | Maximum | Proposed level | Proposed points | Evidence and remaining checks |
+| Area | Maximum | Proposed level | Proposed points | Evidence |
 | --- | ---: | ---: | ---: | --- |
-| Functionality | 20 | 4 | 20 | All eight stories have passing development integration coverage; confirm all required empty, offline and invalid-input states and account for the unresolved image-selection freeze and production service restrictions. |
-| Architecture and code quality | 15 | 4 | 15 | Feature-first folders, Riverpod, immutable Freezed models, repository interfaces and clean analysis support Level 4; confirm every repository has an interface and widgets contain no business logic. |
-| Data and backend | 15 | 4 | 15 | Drift and SharedPreferences persistence, interface-backed REST and Firebase sources, screen-state tests and 111 passing Firestore rules tests support Level 4; confirm all required screen states and the final tracked-file credential review. |
-| Testing | 15 | 4 | 15 | 743 Flutter tests, 77.90% coverage, seven device suites covering eight stories and failure-path and screen-state tests support Level 4; confirm exhaustive repository and screen coverage and green CI on the final tag. |
-| Device feature | 5 | 4 | 5 | Camera and gallery are implemented behind a service interface with fake-based tests; confirm distinct handling of every permission outcome. |
-| AI feature | 5 | 4 | 5 | On-device category suggestions provide consent, disclosure, slow/error handling, confirmation and manual override, with fake-service tests and AI_FEATURE.md. |
-| User experience and accessibility | 10 | 4 | 10 | Responsive 360dp/900dp tests, theme and contrast checks, semantics labels and usability improvements support Level 4; confirm the complete icon-only label and layout requirements. |
-| Documentation | 5 | 4 | 5 | README setup steps, screenshots and architecture diagram, five documented decisions and individual AI-use disclosures support Level 4; check all generated-file disclosures before submission. |
-| Process | 5 | 2 | 2.5 | All members authored merged work, but complete peer-review evidence is not established for all required milestone contributions. |
-| Release | 5 | 4 | 5 | Separate flavours, branding, versioning, privacy documentation and a verified signed production APK support Level 4; confirm the release asset is attached to the final tag and the data-safety table matches the app. |
-| **Total** | **100** | | **97.5** | **Conditional target; not a verified final score.** |
+| Functionality | 20 | 4 | 20 | Seven passing development Android integration suites exercise all eight stories, with offline and validation coverage and documented production and usability limitations. |
+| Architecture and code quality | 15 | 4 | 15 | Feature-first modules, Riverpod state, immutable Freezed models, repository interfaces and clean static analysis support the architecture assessment. |
+| Data and backend | 15 | 4 | 15 | Drift and SharedPreferences persistence, interface-backed REST and Firebase sources, tested screen states and 111 passing Firestore rules tests support the data layer. |
+| Testing | 15 | 4 | 15 | The integrated revision passed 743 Flutter tests at 77.90% line coverage and seven device suites, with repository failure-path and screen-state tests. |
+| Device feature | 5 | 4 | 5 | Camera and gallery use a service interface with fake-based tests for cancellation, denied, blocked and restricted access messages. |
+| AI feature | 5 | 4 | 5 | The on-device category suggestion has per-photo consent, disclosure, slow/error handling, explicit confirmation, manual override and fake-service tests documented in AI_FEATURE.md. |
+| User experience and accessibility | 10 | 4 | 10 | The 360dp and 900dp accessibility runs, 160 extended tests, theme and contrast checks, semantics tests and usability improvements provide responsive-layout evidence. |
+| Documentation | 5 | 4 | 5 | README screenshots, setup instructions and architecture diagram, five documented decisions and the individual AI-use disclosures provide documentation evidence. |
+| Process | 5 | 2 | 2.5 | Every member authored merged work, but the GitHub export does not establish complete peer-review evidence across milestones. |
+| Release | 5 | 4 | 5 | Separate Android flavours, branding, version 1.0.0, privacy documentation and an emulator-verified signed production APK support the release assessment. |
+| **Total** | **100** | | **97.5** | **Conditional target, not an awarded or verified final score.** |
 
-Functionality evidence is based on the Android development
-workflow against local emulators. The production backend
-restrictions and unresolved usability findings must be
-considered when awarding the final Functionality level.
-A successful emulator test run does not establish that
-every rubric requirement has been satisfied.
-
-Before tagging, the team must confirm the outstanding rubric
-criteria and adjust any proposed level that is not supported.
-The testing and release assessments remain conditional on
-the CI result and signed artifact publication. The instructor
-determines the awarded mark.
+The target is provisional rather than a claim that every
+Level 4 condition has been met. Remaining evidence gaps
+include full repository/interface and widget-logic inspection,
+exhaustive screen-state and failure-path coverage, the
+tracked-file credential review, complete accessibility and
+permission-outcome coverage, and all required AI-use
+declarations. The production service restrictions and
+unresolved image-selection freeze must be considered in
+Functionality. Testing and Release remain conditional on
+final-tag CI and attachment of the matching signed APK.
+The team must adjust any unsupported level before submission;
+the instructor determines the awarded mark.
 
 ### 12.6 Independent integrated verification
 
@@ -700,6 +700,91 @@ and local Firebase emulators using `demo-campuslost`.
 | Integrated signed production APK | Built, signature-verified, installed and launched successfully on Android emulator |
 | Final submission revision and final-tag CI | Pending verification |
 | Publication of verified APK | Pending |
+
+#### Executed commands and recorded output excerpts
+
+The following commands and output excerpts are from Naomi's
+30 December verification of `654d68b`. PowerShell logging
+pipes and unrelated warning lines are omitted; no output
+is presented as a new test run.
+
+```powershell
+flutter pub get
+flutter analyze --fatal-infos
+flutter test --coverage
+dart run tool/coverage_summary.dart
+```
+
+Recorded output:
+
+```text
+No issues found! (ran in 133.6s)
+01:28 +743: All tests passed!
+Lines found: 4022
+Lines hit: 3133
+Line coverage: 77.90%
+```
+
+```powershell
+firebase emulators:exec --project demo-campuslost --only firestore "npm.cmd --prefix tool/firestore_rules_tests test"
+firebase emulators:exec --project demo-campuslost --only storage "npm.cmd --prefix tool/firestore_rules_tests run test:storage"
+```
+
+Recorded Firestore summary:
+
+```text
+pass 111
+fail 0
+skipped 0
+Script exited successfully (code 0)
+```
+
+Recorded Storage summary:
+
+```text
+pass 6
+fail 0
+skipped 0
+Script exited successfully (code 0)
+```
+
+```powershell
+firebase emulators:exec --project demo-campuslost --only auth,firestore,storage "flutter test integration_test --flavor development -d emulator-5554 --dart-define=WIPE_EMULATORS=true --no-pub --reporter expanded"
+```
+
+Recorded Android device integration summary:
+
+```text
+10:30 +7: All tests passed!
+Script exited successfully (code 0)
+```
+
+The successful clean release rebuild and signature/checksum
+commands were:
+
+```powershell
+flutter build apk --flavor production --release
+& "$($buildTools.FullName)\apksigner.bat" verify --verbose --print-certs $apk
+(Get-FileHash -Path $apk -Algorithm SHA256).Hash
+```
+
+Here `$buildTools` was selected from the installed Android
+SDK build-tools directories and `$apk` was the resolved
+production APK path. Recorded excerpts:
+
+```text
+Built build\app\outputs\flutter-apk\app-production-release.apk (94.8MB)
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Number of signers: 1
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+EC7503FC0D9CB75D51A930E9C2126B6E09187719B0F3FF1B07FFCF1423431056
+```
+
+Installation returned `Success` and launch injected one
+launcher event; the expected app screen was visually
+confirmed. Section 12.7 records the artifact details.
 
 The Android integration run completed successfully with
 exit code 0. An ADB uninstall failure occurred during the
@@ -746,8 +831,8 @@ production workflow verification.
 
 Remaining coursework submission tasks:
 
-- Confirm application build inputs match the verified
-  revision or repeat affected checks and rebuild if needed.
+- Reverify merged main and rebuild the signed APK from
+  the exact final submission revision before tagging.
 - Complete documentation and rubric review.
 - Verify final submission CI and preserve the existing
   `m1` and `m2` tags.
@@ -848,7 +933,6 @@ Selected final milestone contributions — F-S3 (PRs #44 and #45):
 
 Generated or tooling-maintained files:
 
-- android/app/google-services.json
 - lib/features/item_details/domain/place_location.freezed.dart
 - lib/firebase_options.dart
 - linux/flutter/generated_plugin_registrant.cc

@@ -38,14 +38,22 @@ Checked boxes represent verified items. Unchecked boxes identify work requiring 
 - [x] Verified on Android that production rejects emulator host overrides and development rejects the obsolete emulator flag.
 - [x] Verified Android startup logs identify `demo-campuslost` for development and `campuslost-aau` for production.
 - [x] Environment resolution and validation are tested independently, and the environment provider requires an explicit override.
-- [ ] Complete and verify local REST test server integration.
+- [x] Verified local REST server integration through the
+  Flutter smoke test and Story 5 Android integration test.
+  The standalone Node.js server suite also passed all
+  17 tests on 30 December 2026 at revision `843d063`.
 - [ ] Verify production networking on the signed release build.
 - [x] Verified integrated Firebase Authentication and Firestore workflows using local emulators.
 - [ ] Verify production Firebase Authentication and Firestore repository integration.
 - [ ] Deploy and verify the approved Firestore security rules.
 - [ ] Confirm that production builds do not connect to development emulators.
 - [ ] Review network requests, error messages and debug logging in release builds.
-- [ ] Verify that no passwords, service-account credentials, signing keys or other private secrets are tracked in the repository.
+- [x] Performed targeted tracked-file credential checks
+  at revision `843d063` on 30 December 2026. No matching
+  sensitive filenames, private-key indicators or Firebase
+  service-account credential indicators were found.
+  This is not a comprehensive secret-scanning audit;
+  repeat the checks against the final merged revision.
 - [ ] Review Firebase access policies and Nominatim usage-policy compliance after final integration.
 - [x] Reject obsolete emulator flags and production emulator host overrides before Firebase initialization.
 - [x] Verify development and production REST repository wiring through automated tests without external network requests.
@@ -62,7 +70,9 @@ Checked boxes represent verified items. Unchecked boxes identify work requiring 
 - [x] Accessibility widget tests cover Login, Feed and Report Item in light and dark themes.
 - [x] Android and iOS touch-target guidelines are tested.
 - [x] Semantic labels and text contrast are tested.
-- [x] All 42 accessibility tests pass, including 200% text-scaling regression tests.
+- [x] Original 42-test accessibility suite passed at 360dp and 900dp on revision `2f56f72`, including enlarged text scaling.
+- [x] The 160 extended scenarios in `test/accessibility/extended_screen_accessibility_test.dart` passed at `2f56f72` (see AI_USAGE.md and ACCESSIBILITY.md).
+- [x] Integrated Flutter regression suite includes `test/accessibility/receipts_and_campus_accessibility_test.dart` and `test/features/auth/email_verification_test.dart` (743 total tests at `654d68b`; individual counts not asserted).
 - [x] Manual large-text checks have been performed on the Android 17 emulator.
 - [x] First-pass accessibility findings are documented in `ACCESSIBILITY.md`.
 - [x] Coverage summary tool and its six tests are implemented.
@@ -92,12 +102,12 @@ Checked boxes represent verified items. Unchecked boxes identify work requiring 
 - [x] Verified selected photos remain local until submission under tested development conditions.
 - [x] Verified authorized image retrieval and anonymous access denial through Storage emulator tests.
 - [ ] Verify production Storage access controls after deployment.
-- [ ] Review the merged Android release manifest, including plugin-added permissions.
+- [x] Reviewed the merged Android production release manifest and plugin-added permissions on 29 December (Section 10). Repeat inspection of the final packaged APK.
 - [ ] Review camera and photo-picker permission behaviour on supported devices.
-- [ ] Verify development-only cleartext configuration is not included in the production release manifest.
+- [x] Earlier merged production manifest inspection confirmed cleartext disabled and development network configuration absent (Section 10). Final packaged manifest inspection remains outstanding.
 - [x] Updated the data-safety table after Firebase and local-storage integration.
 - [ ] Review the retention policy and authorized account/data deletion mechanism.
-- [ ] Confirm privacy disclosures match any features added before final submission.
+- [x] Updated PRIVACY.md with final-milestone data handling, local emulator security test counts and on-device AI disclosure aligned with AI_FEATURE.md. Final packaged-build privacy verification remains outstanding.
 
 ## 5. Release build and signing
 
@@ -748,9 +758,10 @@ availability or physical-device compatibility.
 
 Before publishing the coursework release:
 
-- Confirm that the final submission revision contains the
-  verified application inputs, or repeat affected checks
-  and rebuild if application inputs change.
+- Reverify the exact merged main submission revision and
+  rebuild and verify its signed production APK, including
+  the packaged manifest and tracked-file credential review,
+  before creating the final tag.
 - Verify CI on the final submission revision and `final` tag.
 - Confirm secure signing-key backup and authorized access.
 - Attach the verified production APK and its SHA-256 checksum

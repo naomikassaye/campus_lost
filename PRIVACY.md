@@ -3,7 +3,7 @@
 **Project:** CampusLost
 **Milestone:** Final submission (in progress)
 **Version:** Environment configuration revision
-**Last updated:** 26 December 2026
+**Last updated:** 30 December 2026
 
 ## 1. Purpose
 
@@ -14,9 +14,11 @@ recover belongings through authorized custodians.
 The application processes information necessary for
 these functions.
 
-This document describes the integrated Milestone 2 data
-handling arrangements. Backend and device workflows have
-been verified locally. Production deployment remains pending.
+This document describes the final-milestone application
+and its data handling arrangements. Backend and device
+workflows have been verified against local emulators at
+revision `654d68b`; production deployment and end-to-end
+production service verification remain outstanding.
 
 ## 2. Data inventory
 
@@ -29,7 +31,8 @@ been verified locally. Production deployment remains pending.
 | Item title, description, category and status | Lost and found reporting | Firestore and local Drift item cache | No for reporting | Yes, in production | Not yet |
 | Item location and handover point | Locate and recover items | Firestore and local item cache; only predefined public campus IDs are sent to Nominatim for requested lookups | Location required; handover point depends on report type | Yes, in production | Not yet |
 | Claimant identity, claim message and status | Evaluate ownership claims | Firestore; accessible to the claimant and authorized custodians | No for submitting a claim | Yes, in production | Not yet |
-| Selected item photo | Preview and publish an item image | Local until submission; uploaded to Firebase Storage and readable by signed-in app users | Required for found reports, optional for lost reports | HTTPS in production; development emulator uses local HTTP | Remove before submission; remote deletion process pending |
+| Selected item photo | Preview and publish an item image | Local until submission; uploaded to Firebase Storage and readable by authorized verified university accounts under the implemented rules | Required for found reports, optional for lost reports | HTTPS in production; development emulator uses local HTTP | Remove before submission; remote deletion process pending |
+| On-device AI category suggestion, per-photo consent and transient label/confidence | Optional category recommendation from the selected photo | Processed on the device using the bundled ML Kit model; consent and suggestion are held in memory only, labels are not saved, and no photo is sent to an AI server | Yes; the user initiates analysis and confirms or rejects the suggestion | Not transmitted by the AI feature | Withdraw consent or dismiss the suggestion; consent resets for a new photo |
 | Theme preference | Preserve appearance settings | Local SharedPreferences storage (`theme_mode`) | Yes | Not transmitted to the backend | Can select system theme; no dedicated deletion action |
 | Link from a found report to a lost report (`matchedItemId`) | Tell the owner of a lost item about a possible match | Firestore, local item cache and unsent draft; readable by signed-in users as part of the item report | Yes | Yes, in production | Draft link can be removed before submission; a submitted link cannot |
 | Cached item reports | Provide offline access | Local Drift/SQLite database | Part of the caching feature | Not applicable to local storage | Sign-out or Clear Cached Data action |
@@ -67,13 +70,15 @@ client access policy:
 Custodian roles are provisioned through authorized
 administrative access, not client registration.
 
-The security rules have been verified using 58 passing
-automated tests against the local Firestore emulator.
+At integrated revision `654d68b` on 30 December 2026,
+111 Firestore and 6 Storage security rules tests passed
+against their respective local emulators. These results
+do not establish deployment or enforcement in production.
 
 Integrated backend workflows were also verified on the
 Android emulator. Production deployment remains pending.
 
-Rules implementation: `firestore.rules`
+Rules implementation: `firestore.rules` and `storage.rules`
 
 Test implementation:
 `tool/firestore_rules_tests/firestore.rules.test.mjs`
@@ -116,6 +121,26 @@ Production network configuration:
 
 No production passwords, service-account keys or other
 private credentials should be committed to the repository.
+
+### On-device image labelling (Google ML Kit)
+
+The optional category suggestion uses Google ML Kit image
+labelling and the bundled TensorFlow Lite model
+`assets/ml/item_classifier.tflite`. Inference is performed
+on the selected photo locally. No name, email, claim,
+location or photo is sent to an AI server for this feature.
+
+Consent is requested for each photo and is held in memory
+only. The transient label and confidence are not saved.
+Users may decline or withdraw consent, dismiss a suggestion
+or choose a category manually. Only explicit Use confirmation
+changes the report category; that category is stored as
+ordinary report data when the user submits.
+
+AI consent and inference are separate from Firebase Storage
+photo upload: accepting AI does not upload the photo and
+declining AI does not prevent submission. See
+[AI_FEATURE.md](AI_FEATURE.md) for limitations.
 
 ### OpenStreetMap Nominatim
 
@@ -256,8 +281,10 @@ or claim messages.
 
 Photo bytes are uploaded to Firebase Storage when the user submits a report.
 Firestore stores only the relative object reference in imageUrl.
-Authenticated users can read shared item photos; only the uploading account
-can create or delete its own objects under the proposed Storage rules.
+Verified university accounts can read shared item photos; only the uploading
+account can create or delete its own objects under the implemented Storage
+rules, subject to the applicable restrictions. The rules have passed local
+emulator tests; production access and deployment are not yet verified.
 The app does not generate public download links. Selected photos may contain
 original image metadata; metadata stripping has not been verified. Do not
 submit private proofs, personal identification details, or images of people.
@@ -270,6 +297,7 @@ identified in the current project setup.
 ## 8. Relevant source files
 
 - firestore.rules
+- storage.rules
 - firebase.json
 - lib/main.dart
 - android/app/src/development/AndroidManifest.xml
@@ -287,6 +315,12 @@ identified in the current project setup.
 - lib/features/claim/presentation/providers/claims_provider.dart
 - lib/features/profile/data/combined_cache_maintenance.dart
 - lib/features/profile/presentation/providers/profile_providers.dart
+- lib/features/image_labelling/
+- assets/ml/item_classifier.tflite
+- lib/features/report_item/data/firebase_report_photo_repository.dart
+- lib/features/report_item/data/local/report_draft_local_data_source.dart
+- lib/features/report_item/data/local/pending_submission_store.dart
+- lib/features/item_details/data/services/nominatim_service.dart
 - lib/features/report_item/presentation/report_item_screen.dart
 - tool/firestore_rules_tests/firestore.rules.test.mjs
 
