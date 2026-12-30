@@ -20,6 +20,8 @@ import 'package:campus_lost/features/auth/presentation/providers/auth_providers.
 import 'package:campus_lost/features/report_item/data/services/image_picker_service.dart';
 import 'package:campus_lost/features/report_item/domain/models/report_item_enums.dart';
 
+import 'support/harness.dart' show verifyThroughEmailLink;
+
 /// The gallery needs a person, so the test supplies a tiny real PNG.
 class _Picker implements ImagePickerService {
   @override
@@ -101,9 +103,21 @@ Future<void> _authenticate(
 
   for (var i = 0; i < 150; i++) {
     await tester.pump(const Duration(milliseconds: 200));
-    if (_container(tester).read(currentUserProvider) != null) return;
+    if (_container(tester).read(currentUserProvider) != null) break;
   }
-  fail('Sign in did not finish for $email');
+  final user = _container(tester).read(currentUserProvider);
+  if (user == null) fail('Sign in did not finish for $email');
+  if (user.isEmailVerified) return;
+
+  await verifyThroughEmailLink(email);
+  await _tap(tester, find.text('I have verified my email'));
+  for (var i = 0; i < 150; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+    if (_container(tester).read(currentUserProvider)?.isEmailVerified == true) {
+      return;
+    }
+  }
+  fail('Verification did not finish for $email');
 }
 
 Future<void> _signOut(WidgetTester tester) async {
@@ -190,9 +204,9 @@ void main() {
 
     // User B finds it.
     await _authenticate(tester, finderEmail, register: true);
-    _container(
-      tester,
-    ).read(routerProvider).push(AppRoutes.itemDetails(lost.id));
+    _container(tester)
+        .read(routerProvider)
+        .push(AppRoutes.itemDetails(lost.id));
     await _tap(tester, find.text('I found this'));
     await _tap(tester, find.text('Continue'));
     await _waitFor(tester, find.text('Linked to a lost report'));

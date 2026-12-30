@@ -29,6 +29,16 @@ void main() {
 
     await typeInto(tester, find.byKey(const Key('auth-email')), email);
     await tapOn(tester, find.byKey(const Key('auth-submit')));
+    await waitFor(tester, find.text('Verify your email'));
+
+    // Other screens stay closed until the address is verified.
+    await goTo(tester, AppRoutes.feed);
+    await waitFor(tester, find.text('Verify your email'));
+    await tapOn(tester, find.text('I have verified my email'));
+    await waitFor(tester, find.textContaining('not verified yet'));
+
+    await verifyThroughEmailLink(email);
+    await tapOn(tester, find.text('I have verified my email'));
     await waitFor(tester, find.text('No items have been reported yet.'));
     expect(containerOf(tester).read(currentUserProvider)?.email, email);
     expect(containerOf(tester).read(currentUserProvider)?.isCustodian, false);

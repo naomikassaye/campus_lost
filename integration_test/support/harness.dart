@@ -73,7 +73,7 @@ Future<void> startHarness() async {
   );
 }
 
-Future<void> _send(String method, String url, [Object? body]) async {
+Future<String> _send(String method, String url, [Object? body]) async {
   final client = HttpClient();
   try {
     final request = await client.openUrl(method, Uri.parse(url));
@@ -87,12 +87,13 @@ Future<void> _send(String method, String url, [Object? body]) async {
     if (response.statusCode >= 300) {
       throw StateError('$method $url: ${response.statusCode} $text');
     }
+    return text;
   } finally {
     client.close();
   }
 }
 
-/// Creates a synthetic account and returns its UID. Ends signed out.
+/// Creates a synthetic verified account and returns its UID. Ends signed out.
 Future<String> createUser(
   String email,
   String fullName, {
@@ -107,19 +108,37 @@ Future<String> createUser(
     email: email,
     password: password,
   );
-  if (custodian) {
-    await _send(
-      'POST',
-      'http://$_host:${AppEnvironment.authEmulatorPort}'
-          '/identitytoolkit.googleapis.com/v1/projects/$_project/accounts:update',
-      {
-        'localId': user.id,
-        'customAttributes': jsonEncode({'custodian': true}),
-      },
-    );
-  }
+  await _send(
+    'POST',
+    'http://$_host:${AppEnvironment.authEmulatorPort}'
+        '/identitytoolkit.googleapis.com/v1/projects/$_project/accounts:update',
+    {
+      'localId': user.id,
+      'emailVerified': true,
+      if (custodian) 'customAttributes': jsonEncode({'custodian': true}),
+    },
+  );
+  // A new sign-in gets a verified token and creates the profile.
+  await auth.signOut();
+  await auth.signIn(email: email, password: password);
   await auth.signOut();
   return user.id;
+}
+
+/// Opens the verification link that the Auth emulator "sent" to [email].
+Future<void> verifyThroughEmailLink(String email) async {
+  final response = await _send(
+    'GET',
+    'http://$_host:${AppEnvironment.authEmulatorPort}'
+        '/emulator/v1/projects/$_project/oobCodes',
+  );
+  final codes = (jsonDecode(response) as Map<String, dynamic>)['oobCodes'];
+  final code = (codes as List).cast<Map<String, dynamic>>().lastWhere(
+    (entry) =>
+        entry['email'] == email && entry['requestType'] == 'VERIFY_EMAIL',
+  );
+  final link = Uri.parse(code['oobLink'] as String).replace(host: _host);
+  await _send('GET', link.toString());
 }
 
 /// Saves a report as [email] through the real repository and rules.
