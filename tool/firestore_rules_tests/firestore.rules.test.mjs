@@ -389,6 +389,32 @@ test('ITEM: invalid photo identifier is denied', async () => {
   );
 });
 
+test('ITEM: photo reference with extra path segments is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({
+        imageUrl: `item-photos/alice/${'a'.repeat(32)}/extra`,
+      }),
+    ),
+  );
+});
+
+test('ITEM: uppercase photo identifier is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({
+        imageUrl: `item-photos/alice/${'A'.repeat(32)}`,
+      }),
+    ),
+  );
+});
+
 test('ITEM: external photo URL is denied', async () => {
   const db = signedIn('alice');
 
@@ -434,6 +460,37 @@ test('ITEM: legacy found report can still be marked returned', async () => {
     }),
   );
 });
+
+test('ITEM: custodian cannot change photo reference during status update', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+
+    await setDoc(
+      doc(db, 'items', 'photo-protected-item'),
+      item({
+        status: 'claimed',
+        imageUrl: `item-photos/alice/${'a'.repeat(32)}`,
+      }),
+    );
+  });
+
+  const db = signedIn('custodian');
+  const itemRef = doc(db, 'items', 'photo-protected-item');
+
+  await assertFails(
+    updateDoc(itemRef, {
+      status: 'returned',
+      imageUrl: `item-photos/alice/${'b'.repeat(32)}`,
+    }),
+  );
+
+  await assertSucceeds(
+    updateDoc(itemRef, {
+      status: 'returned',
+    }),
+  );
+});
+
 test('ITEM: forged reporter ID is denied', async () => {
   const db = signedIn('alice');
 
