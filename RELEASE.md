@@ -2,7 +2,7 @@
 
 - **Application:** CampusLost
 - **Milestone:** Final submission (in progress)
-- **Last updated:** 28 December 2026
+- **Last updated:** 30 December 2026
 
 Checked boxes represent items verified during current development. Unchecked boxes identify work requiring completion or further verification before final release.
 
@@ -28,7 +28,7 @@ Checked boxes represent items verified during current development. Unchecked box
 - [x] Firebase initialization is configured for Android.
 - [x] Firebase environment selection uses Android flavours, with FIREBASE_EMULATOR_HOST available for development.
 - [x] Android emulator backend configuration supports host `10.0.2.2`, Authentication port `9099` and Firestore port `8081`.
-- [x] Firestore security rules are implemented, with 58 passing local emulator security tests, including atomic approval and rollback tests, recorded in the README. Retest on the final integrated commit.
+- [x] Firestore security rules are implemented and tested locally. The latest F-N4 verification recorded 89 passing Firestore rules tests on 30 December 2026. Repeat verification after final integration.
 - [x] Nominatim lookups are restricted to three predefined public AAU campus IDs and initiated on user request.
 - [x] Nominatim integration uses application-identifying request headers and OpenStreetMap attribution.
 - [x] Configure, build and launch both Android flavours.
@@ -327,9 +327,24 @@ flutter build apk --release --flavor production
 
 The release build must use the authorized CampusLost signing
 key. A debug key must not substitute for the release key.
-An explicit production signing validation task checks
-that all required signing properties are present and
-that the keystore file exists.
+
+The `verifyProductionReleaseSigning` Gradle task checks
+that the following required signing properties are non-empty:
+
+- `storeFile`
+- `storePassword`
+- `keyAlias`
+- `keyPassword`
+
+It also checks that the configured keystore file exists.
+
+This is a configuration-presence and keystore-file check.
+It does not independently verify the correctness of the
+passwords, the existence of the configured key alias within
+the keystore or the validity of the signing certificate.
+
+Successful release signing is established separately
+through an actual signed build and APK signature verification.
 
 Verification on 28 December 2026 confirmed that:
 
@@ -341,6 +356,32 @@ Verification on 28 December 2026 confirmed that:
 - The missing-configuration test returned exit code 1.
 
 The private signing configuration was restored after testing.
+
+### Production signing task dependencies
+
+On 30 December 2026, both production release Gradle
+task graphs were inspected using `--dry-run`.
+
+| Production build path | Signing validation dependency |
+| --- | --- |
+| `:app:assembleProductionRelease` | Confirmed |
+| `:app:bundleProductionRelease` | Confirmed |
+
+Both task graphs included
+`:app:verifyProductionReleaseSigning`.
+
+The dry-run checks establish task dependency inclusion.
+They do not execute the validation task or produce signed
+release artifacts.
+
+The APK remains the intended coursework distribution
+artifact. An App Bundle task graph was also checked,
+but a signed App Bundle was not generated or verified
+as part of this additional check.
+
+The initial signed APK build provides separate evidence
+that the configured signing credentials worked at the
+time of that build.
 
 ### Initial APK checksum
 
@@ -439,6 +480,68 @@ exists.
 
 Production deployment and verification on the final integrated
 revision remain pending.
+
+### Photo-reference compatibility and additional regression tests
+
+The additional Firestore regression tests verified on
+30 December 2026 were committed at revision `ec044eb`.
+
+On 30 December 2026, the application photo-reference
+generation was inspected against the Firestore create rule.
+
+The `FirebaseReportPhotoRepository.upload` implementation
+constructs photo references using the following expression:
+
+`item-photos/$ownerId/${newReportIdentifier()}`
+
+The `newReportIdentifier()` function generates 16 random
+bytes using `Random.secure()`. Each byte is converted into
+two lowercase hexadecimal characters, producing an
+identifier of exactly 32 characters.
+
+The application's `isReportPhotoPath()` function validates
+the same path structure required by the Firestore rule:
+
+`item-photos/{uid}/{32 lowercase hexadecimal characters}`
+
+The Firestore rule additionally requires the owner segment
+to match the authenticated reporter's UID.
+
+Source inspection confirmed that the generated reference
+format is compatible with the new Firestore validation.
+
+Three additional Firestore regression tests were introduced
+following peer review.
+
+| Additional regression case | Result |
+| --- | --- |
+| Photo reference with extra path segments | Denied |
+| Uppercase hexadecimal photo identifier | Denied |
+| Photo-reference modification during custodian status update | Denied |
+| Legitimate status-only update in the same regression test | Accepted |
+
+The complete Firestore security rules suite was rerun
+using the isolated `demo-campuslost` emulator.
+
+| Verification | Result |
+| --- | --- |
+| Date | 30 December 2026 |
+| Firestore tests passed | 89 |
+| Failed | 0 |
+| Skipped | 0 |
+| Command exit code | 0 |
+
+These results extend the earlier 86-test pre-integration
+baseline. No application photo repository or Firestore
+rule changes were required for these additional tests.
+
+Source inspection establishes reference-format compatibility.
+The security tests exercise synthetic references and do
+not independently establish that a referenced Storage
+object exists or that production Storage uploads succeed.
+
+Final integrated verification and production deployment
+remain pending.
 
 ### Pre-final-integration regression verification
 
