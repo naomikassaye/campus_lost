@@ -1,6 +1,22 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties()
+
+val keystorePropertiesFile = File(
+    System.getProperty("user.home"),
+    ".campuslost-signing/key.properties"
+)
+
+if (keystorePropertiesFile.isFile) {
+    keystorePropertiesFile.inputStream().use {
+        keystoreProperties.load(it)
+    }
 }
 
 android {
@@ -25,6 +41,17 @@ android {
         resValues = true
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = keystoreProperties.getProperty("storeFile")?.let {
+                file(it)
+            }
+            storePassword = keystoreProperties.getProperty("storePassword")
+        }
+    }
+
     flavorDimensions += "environment"
 
     productFlavors {
@@ -33,20 +60,62 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "CampusLost Dev")
+
+            signingConfig = signingConfigs.getByName("debug")
         }
 
         create("production") {
             dimension = "environment"
             resValue("string", "app_name", "CampusLost")
+
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
     buildTypes {
         release {
-            // Temporary signing configuration.
-            // Replace with production signing in F-N4.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signing is selected by the product flavour.
+            signingConfig = null
         }
+    }
+}
+
+val missingSigningProperties = listOf(
+    "storeFile",
+    "storePassword",
+    "keyAlias",
+    "keyPassword"
+).filter {
+    keystoreProperties.getProperty(it).isNullOrBlank()
+}
+
+val releaseKeystoreFile =
+    keystoreProperties.getProperty("storeFile")?.let { file(it) }
+
+val verifyProductionReleaseSigning =
+    tasks.register("verifyProductionReleaseSigning") {
+        doLast {
+            if (missingSigningProperties.isNotEmpty() ||
+                releaseKeystoreFile?.isFile != true
+            ) {
+                throw GradleException(
+                    "Production release signing requires a valid " +
+                    "~/.campuslost-signing/key.properties file " +
+                    "and release keystore."
+                )
+            }
+        }
+    }
+
+tasks.configureEach {
+    if (name in setOf(
+        "validateSigningProductionRelease",
+        "signProductionReleaseBundle",
+        "assembleProductionRelease",
+        "bundleProductionRelease",
+        "packageProductionRelease"
+    )) {
+        dependsOn(verifyProductionReleaseSigning)
     }
 }
 

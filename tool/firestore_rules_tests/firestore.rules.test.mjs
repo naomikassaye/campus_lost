@@ -45,15 +45,20 @@ function profile(uid, role = 'student', overrides = {}) {
 }
 
 function item(overrides = {}) {
+  const reporterId = overrides.reporterId ?? 'alice';
+  const type = overrides.type ?? 'found';
+
   return {
-    type: 'found',
+    type,
     title: 'Calculator',
     description: 'Found outside the library',
     category: 'calculators',
     location: 'Library',
     handoverPoint: 'Campus security office',
-    imageUrl: null,
-    reporterId: 'alice',
+    imageUrl: type === 'found'
+      ? `item-photos/${reporterId}/${'a'.repeat(32)}`
+      : null,
+    reporterId,
     createdAt,
     status: 'open',
     ...overrides,
@@ -305,6 +310,184 @@ test('ITEM: nullable and omitted optional fields are valid', async () => {
 
   await assertSucceeds(
     setDoc(doc(db, 'items', 'new-item'), report),
+  );
+});
+test('ITEM: found report with owned photo reference is accepted', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(
+    setDoc(doc(db, 'items', 'new-item'), item()),
+  );
+});
+
+test('ITEM: found report with null photo is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ imageUrl: null }),
+    ),
+  );
+});
+
+test('ITEM: found report with omitted photo is denied', async () => {
+  const db = signedIn('alice');
+  const report = item();
+
+  delete report.imageUrl;
+
+  await assertFails(
+    setDoc(doc(db, 'items', 'new-item'), report),
+  );
+});
+
+test('ITEM: lost report with owned photo is accepted', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({
+        type: 'lost',
+        imageUrl: `item-photos/alice/${'a'.repeat(32)}`,
+      }),
+    ),
+  );
+});
+
+test('ITEM: lost report with null photo is accepted', async () => {
+  const db = signedIn('alice');
+
+  await assertSucceeds(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ type: 'lost', imageUrl: null }),
+    ),
+  );
+});
+
+test('ITEM: empty photo reference is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ imageUrl: '' }),
+    ),
+  );
+});
+
+test('ITEM: invalid photo identifier is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ imageUrl: 'item-photos/alice/invalid' }),
+    ),
+  );
+});
+
+test('ITEM: photo reference with extra path segments is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({
+        imageUrl: `item-photos/alice/${'a'.repeat(32)}/extra`,
+      }),
+    ),
+  );
+});
+
+test('ITEM: uppercase photo identifier is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({
+        imageUrl: `item-photos/alice/${'A'.repeat(32)}`,
+      }),
+    ),
+  );
+});
+
+test('ITEM: external photo URL is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({ imageUrl: 'https://example.com/photo.jpg' }),
+    ),
+  );
+});
+
+test('ITEM: another users photo reference is denied', async () => {
+  const db = signedIn('alice');
+
+  await assertFails(
+    setDoc(
+      doc(db, 'items', 'new-item'),
+      item({
+        imageUrl: `item-photos/bob/${'a'.repeat(32)}`,
+      }),
+    ),
+  );
+});
+
+test('ITEM: legacy found report can still be marked returned', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+
+    await setDoc(
+      doc(db, 'items', 'legacy-item'),
+      item({
+        status: 'claimed',
+        imageUrl: null,
+      }),
+    );
+  });
+
+  const db = signedIn('custodian');
+
+  await assertSucceeds(
+    updateDoc(doc(db, 'items', 'legacy-item'), {
+      status: 'returned',
+    }),
+  );
+});
+
+test('ITEM: custodian cannot change photo reference during status update', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+
+    await setDoc(
+      doc(db, 'items', 'photo-protected-item'),
+      item({
+        status: 'claimed',
+        imageUrl: `item-photos/alice/${'a'.repeat(32)}`,
+      }),
+    );
+  });
+
+  const db = signedIn('custodian');
+  const itemRef = doc(db, 'items', 'photo-protected-item');
+
+  await assertFails(
+    updateDoc(itemRef, {
+      status: 'returned',
+      imageUrl: `item-photos/alice/${'b'.repeat(32)}`,
+    }),
+  );
+
+  await assertSucceeds(
+    updateDoc(itemRef, {
+      status: 'returned',
+    }),
   );
 });
 

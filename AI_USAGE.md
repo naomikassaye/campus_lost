@@ -286,6 +286,176 @@ report and supporting evidence in PR #45.
 Naomi remains responsible for the accuracy of the reported
 observations, implementation and verification evidence.
 
+## Final production readiness and Android release — F-N4 (PR #47)
+
+**Date:** 28–30 December 2026
+
+**Contributor:** Naomi Kassaye Tuffa
+
+**AI tool:** ChatGPT
+
+**AI-use levels:** 2 — Review; 3 — Draft and verify,
+where drafting assistance was used.
+
+### Files involved
+
+- `.gitignore`
+- `android/app/build.gradle.kts`
+- `firestore.rules`
+- `tool/firestore_rules_tests/firestore.rules.test.mjs`
+- `RELEASE.md`
+- `AI_USAGE.md`
+- `MILESTONE.md`
+
+### Scope of assistance
+
+| Area | AI-use level | AI assistance | Human contribution and verification |
+| --- | --- | --- | --- |
+| Android release signing | 3 | Configuration review, validation task drafts and troubleshooting. | Naomi configured signing, generated the release keystore and verified the signed APK. |
+| Credential protection | 2 | Reviewed signing credential storage and repository ignore rules. | Naomi maintained private signing files outside the repository and checked tracked files. |
+| Firestore security rules | 3 | Reviewed photo-reference validation and provided regression test drafts. | Naomi applied the corrections, reviewed the rules and executed the security tests. |
+| Android manifest | 2 | Reviewed production manifest output and networking configuration. | Naomi generated and inspected the merged manifest. |
+| Regression verification | 2 | Reviewed test output and identified verification gaps. | Naomi executed the tests and inspected the actual results. |
+| Release documentation | 3 | Assisted with drafting and reviewing verification evidence and limitations. | Naomi checked the documentation against actual implementation and test results. |
+| Git integration | 2 | Reviewed merge conflicts and provided troubleshooting guidance. | Naomi resolved conflicts and verified the integrated changes. |
+
+### Problems found and corrections
+
+Review of the Android signing configuration identified
+a duplicated buildTypes block and formatting issues.
+
+The duplicate configuration was removed, and explicit
+production signing configuration validation was introduced.
+
+Naomi verified that the validation task succeeded when
+the required configuration was available and failed when
+the configuration was unavailable.
+
+The private signing configuration was restored after
+the negative test.
+
+Review of the Firestore rules also identified missing
+photo-reference ownership validation and mandatory photo
+references for new Found reports.
+
+The rules were strengthened and verified through regression
+testing while preserving legitimate status transitions
+for existing reports.
+
+### Human verification
+
+The initial signed Android release candidate was built
+using signing configuration revision `49db33d`.
+
+APK signature verification, installation and application
+startup were successful.
+
+Pre-final-integration verification was performed on
+29 December 2026 at revision `213c50c`.
+
+| Verification | Result |
+| --- | --- |
+| Flutter static analysis | No issues found |
+| Flutter regression suite | 685 passed |
+| Lines covered | 2893 of 3772 |
+| Line coverage | 76.70% |
+| Firestore security rules tests | 86 passed |
+| Storage security rules tests | 4 passed |
+| Story 4 Android device integration | Passed |
+| GitHub CI | 3 of 3 checks passed |
+| Production merged manifest generation | Passed |
+| Production cleartext traffic | Disabled |
+
+### Additional peer-review verification — 30 December 2026
+
+The additional Firestore regression tests verified on
+30 December 2026 were committed at revision `ec044eb`.
+
+The release documentation was corrected to distinguish
+signing configuration-presence checks from independent
+validation of passwords and key aliases.
+
+Naomi inspected both production release Gradle task graphs
+using dry-run commands and confirmed that APK assembly
+and App Bundle generation include the signing validation
+task.
+
+The dry-run checks did not generate additional signed
+release artifacts.
+
+Source inspection also confirmed that the application's
+generated photo-reference format matches the Firestore
+validation rule.
+
+Three additional Firestore regression tests were added
+following peer review:
+
+- Rejection of references containing extra path segments.
+- Rejection of uppercase hexadecimal photo identifiers.
+- Rejection of photo-reference modifications during
+  custodian status updates.
+
+Naomi reviewed the additional tests and executed the
+complete Firestore security rules suite.
+
+| Verification | Result |
+| --- | --- |
+| Production APK signing task dependency | Confirmed |
+| Production App Bundle signing task dependency | Confirmed |
+| Photo-reference format compatibility | Confirmed by source inspection |
+| Firestore security rules tests | 89 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+
+These results were obtained through actual local execution.
+They extend the earlier pre-integration verification and
+do not establish verification of the final integrated
+production release.
+
+Further peer review identified that both release flavours
+initially used the dedicated production signing configuration.
+
+Signing configurations were separated by flavour. A
+subsequent Gradle task-graph inspection identified an
+unnecessary production validation dependency in the
+development release path.
+
+The dependency was restricted to production-specific
+signing and packaging tasks.
+
+Naomi inspected the Gradle signing report and repeated
+the task-graph checks, confirming the intended signing
+assignments and validation dependency isolation.
+
+Final signed artifact verification remains pending.
+
+### Privacy and limitations
+
+Private signing credentials are maintained outside
+the Git repository and are not included in the release
+documentation.
+
+The production Firebase project remains on the Spark
+plan. Production Cloud Storage access is unavailable
+under the selected billing configuration.
+
+The initial signed release candidate has been verified.
+
+Final integrated verification, production backend
+verification, secure signing-key backup confirmation
+and final distribution remain outstanding.
+
+### Contribution ownership
+
+Naomi Kassaye Tuffa is responsible for the F-N4
+contribution, including Android release signing,
+Firestore security rule corrections, regression
+verification and release documentation.
+
+The contributor remains responsible for understanding
+the implementation, reviewing AI-assisted changes
+and ensuring the accuracy of the verification evidence.
+
 ## Offline workflow integration verification — Story 8 (PR #48)
 
 **Date:** 29–30 December 2026
@@ -524,7 +694,7 @@ are available in Appendix A of MILESTONE.md.
 
 | Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes/no) | Signature |
 | --- | --- | --- | --- |
-| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections, F-S3 and Story 8 integration verification contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. No private API keys, access tokens, Firebase service-account credentials, release signing credentials or real user account passwords were shared with AI tools. | Naomi Kassaye Tuffa |
+| Naomi Kassaye Tuffa | N1, N2, N3, campus map corrections, S3, N4, F-S2 follow-up corrections, F-S3, F-N4 and Story 8 integration verification contributions listed above | No — synthetic development-test email addresses and passwords, together with contributor names, were shared during debugging and documentation assistance. No private API keys, access tokens, Firebase service-account credentials, release signing credentials or real user account passwords were shared with AI tools. | Naomi Kassaye Tuffa |
 | Solyana Alemseged Zewdie | S1 and S2 contributions listed above | Yes | Solyana Alemseged Zewdie |
 | Meron Mulugeta Mehari | Me1, Me2 and Me3 contributions listed above | Yes | Meron Mulugeta Mehari |
 | Maryamawit Lemma | M1, M2 and M3 contributions listed above | Yes | Maryamawit Lemma |
@@ -532,8 +702,8 @@ are available in Appendix A of MILESTONE.md.
 Original Milestone 2 declaration date: 22 December 2026.
 
 Last updated: 30 December 2026 (F-S2 accessibility audit,
-F-S3 usability testing, Story 8 integration verification
-and associated peer-review corrections).
+F-S3 usability testing, F-N4 release preparation, Story 8
+integration verification and associated peer-review corrections).
 
 The Milestone 1 disclosure remains available through the
 original `m1` tag.
